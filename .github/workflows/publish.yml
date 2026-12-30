@@ -2,6 +2,8 @@ name: Build and Publish to PyPI
 
 on:
   push:
+    branches: [main]
+    paths: [".github/workflows/publish.yml"]
     tags:
       - "v*"
 
@@ -15,13 +17,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            cibw_arch: "x86_64"
-          - os: windows-latest
-            cibw_arch: "AMD64"
-          - os: macos-latest
-            cibw_arch: "arm64"
+        # Check the Windows toolchain on main. Version tags build all platforms.
+        include: >-
+          ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') &&
+          '[{"os":"ubuntu-latest","cibw_arch":"x86_64"},
+          {"os":"windows-latest","cibw_arch":"AMD64"},
+          {"os":"macos-latest","cibw_arch":"arm64"}]' ||
+          '[{"os":"windows-latest","cibw_arch":"AMD64"}]') }}
 
     steps:
       - uses: actions/checkout@v6
@@ -41,15 +43,15 @@ jobs:
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-gcc-fortran
 
       - name: Add MSYS2 gfortran to PATH (Windows)
         if: runner.os == 'Windows'
         shell: bash
-        run: echo "D:/a/_temp/msys64/mingw64/bin" >> "$GITHUB_PATH"
+        run: echo "D:/a/_temp/msys64/ucrt64/bin" >> "$GITHUB_PATH"
 
       - name: Install gfortran and detect macOS deployment target
         if: runner.os == 'macOS'
@@ -119,7 +121,7 @@ jobs:
           CIBW_BEFORE_BUILD_MACOS: >
             gfortran --version
           CIBW_ENVIRONMENT_WINDOWS: >
-            PATH="D:/a/_temp/msys64/mingw64/bin;$PATH"
+            PATH="D:/a/_temp/msys64/ucrt64/bin;$PATH"
           CIBW_ENVIRONMENT_MACOS: >
             PATH="/opt/homebrew/bin:$PATH" MACOSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET"
           CIBW_TEST_COMMAND: >
@@ -134,6 +136,7 @@ jobs:
 
   build_sdist:
     name: Build source distribution
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -157,6 +160,7 @@ jobs:
 
   publish:
     name: Publish to PyPI
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [build_wheels, build_sdist]
     runs-on: ubuntu-latest
     environment:
