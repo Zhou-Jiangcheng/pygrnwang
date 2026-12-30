@@ -2,6 +2,37 @@ import numpy as np
 from scipy import signal
 
 
+def _shift_window(data, offset):
+    """Sample the last axis at input index i + offset, keeping the same shape.
+
+    A positive offset advances the trace by starting the window later.
+    Fractional offsets use linear interpolation only between recorded
+    samples. Times outside the record are zero. A zero offset returns the
+    input array itself.
+    """
+    n = data.shape[-1]
+    # Ignore roundoff when converting a time difference into sample units.
+    nearest = round(offset)
+    if abs(offset - nearest) <= 8 * np.finfo(float).eps * max(1, abs(offset)):
+        offset = nearest
+    if offset == 0:
+        return data
+    out = np.zeros_like(data)
+    if abs(offset) >= n:
+        return out
+    # A fractional sample needs both neighbors inside the record.
+    left = int(np.floor(offset))
+    fraction = offset - left
+    i = max(0, -left)
+    j = min(n, n - left - int(fraction != 0))
+    if i < j:
+        src = data[..., i + left:j + left]
+        if fraction:
+            src = src + fraction * (data[..., i + left + 1:j + left + 1] - src)
+        out[..., i:j] = src
+    return out
+
+
 def taper(data, taper_length=None, max_percentage=0.05) -> np.ndarray:
     """Apply a Hann taper to both ends of a one-dimensional trace.
 
@@ -26,9 +57,11 @@ def taper(data, taper_length=None, max_percentage=0.05) -> np.ndarray:
 
     Notes
     -----
-    The function copies the input. For very short traces, supply a compatible explicit taper_length.
+    The function copies the input and converts integer and boolean samples
+    to floating point. For short traces, supply a compatible taper_length.
     """
-    data = data.copy()
+    data = np.asarray(data)
+    data = data.astype(float) if data.dtype.kind in "biu" else data.copy()
     if taper_length is None:
         taper_length = max(2, round(len(data) * max_percentage))
     taper_window = signal.windows.hann(2 * taper_length)
@@ -43,9 +76,9 @@ def cal_sos(srate, freq_band, butter_order=4):
     Parameters
     ----------
     srate : float
-        Positive output sampling rate in Hz.
+        Sampling rate of the input signal in Hz.
     freq_band : sequence of float or None
-        Two cutoff frequencies [low, high] in Hz. None disables filtering in readers; a missing corner selects lowpass or highpass.
+        Cutoff pair [low, high] in Hz. Use None or zero for an open end.
     butter_order : int, optional
         Butterworth filter order. Default: 4.
 
@@ -61,7 +94,8 @@ def cal_sos(srate, freq_band, butter_order=4):
 
     Notes
     -----
-    Supply a two-element freq_band. None or zero at a corner means no cutoff there. A high corner at or above Nyquist is ignored; a nonzero low corner then selects highpass.
+    A high cutoff at or above Nyquist is ignored. A nonzero low cutoff
+    then selects a highpass filter.
     """
     fn = srate / 2
     low = 0 if freq_band[0] is None else freq_band[0]
@@ -90,13 +124,14 @@ def filter_butter(data: np.ndarray, srate, freq_band, butter_order=4, zero_phase
     data : numpy.ndarray
         Signal array; filtering acts along the final axis. The input is copied.
     srate : float
-        Positive output sampling rate in Hz.
+        Sampling rate of the input signal in Hz.
     freq_band : sequence of float or None
-        Two cutoff frequencies [low, high] in Hz. None disables filtering in readers; a missing corner selects lowpass or highpass.
+        Cutoff pair [low, high] in Hz. Use None or zero for an open end.
     butter_order : int, optional
         Butterworth filter order. Default: 4.
     zero_phase : bool, optional
-        True applies forward/backward filtering; False uses causal filtering. Default: False.
+        Filter forward and backward if True. The default single forward
+        pass is causal and can shift the timing of waveform features.
 
     Returns
     -------
@@ -110,7 +145,8 @@ def filter_butter(data: np.ndarray, srate, freq_band, butter_order=4, zero_phase
 
     Notes
     -----
-    Unlike the reader wrappers, this function requires a two-element freq_band; use [None, None] to disable it. Forward/backward filtering requires enough samples for padding.
+    Use [None, None] to skip filtering. Forward and backward filtering
+    requires enough samples for padding along the last axis.
     """
     data = data.copy()
     sos = cal_sos(srate, freq_band, butter_order)
@@ -134,13 +170,15 @@ def resample(data, srate_old: float, srate_new: float, zero_phase=True):
     srate_new : float
         Desired positive sampling rate in Hz.
     zero_phase : bool, optional
-        True applies forward/backward filtering; False uses causal filtering. Default: True.
+        Use zero-phase resampling and filtering by default. False selects
+        causal filters, which can introduce a delay.
 
     Returns
     -------
     resampled : numpy.ndarray
-        One-dimensional output at srate_new; length is determined by the selected
-        SciPy method (polyphase uses a ceiling, FFT uses the requested rounded length).
+        The length is len(data) * srate_new / srate_old, rounded up for
+        polyphase resampling and FIR decimation or to the nearest integer
+        for FFT resampling.
 
     Raises
     ------
@@ -149,7 +187,14 @@ def resample(data, srate_old: float, srate_new: float, zero_phase=True):
 
     Notes
     -----
-    With zero_phase=True, integer sampling rates use polyphase resampling; other rates use FFT resampling followed by filtering. With zero_phase=False, integer downsampling uses causal FIR decimation. See the signal-processing guide.
+    With zero_phase=True, two integer rates use polyphase resampling.
+    Otherwise the zero-phase path uses Fourier resampling and applies a
+    lowpass filter after upsampling.
+
+    With zero_phase=False, downsampling by an integer factor uses FIR
+    decimation. Other rate changes use Fourier resampling with a causal
+    lowpass filter before downsampling or after upsampling. Fourier
+    resampling assumes the trace repeats periodically.
     """
     if zero_phase:
         if float(srate_old).is_integer() and float(srate_new).is_integer():

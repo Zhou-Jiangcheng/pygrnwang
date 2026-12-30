@@ -110,19 +110,11 @@ def moment_from_moment_tensor(mt):
     -----
     See the scientific conventions guide. NED means north, east, down; waveform output uses different axis conventions.
     """
-    m0 = np.sqrt(
-        1
-        / 2
-        * (
-            mt[0] ** 2
-            + 2 * mt[1] ** 2
-            + 2 * mt[2] ** 2
-            + mt[3] ** 2
-            + 2 * mt[4] ** 2
-            + mt[5] ** 2
-        )
-    )
-    return m0
+    # Promote before arithmetic and avoid squaring large physical moments.
+    mt = np.asarray(mt, dtype=np.float64)
+    diagonal = np.hypot(np.hypot(mt[0], mt[3]), mt[5]) / np.sqrt(2.0)
+    shear = np.hypot(np.hypot(mt[1], mt[2]), mt[4])
+    return np.hypot(diagonal, shear)
 
 
 def check_convert_fm(focal_mechanism):
@@ -162,8 +154,10 @@ def check_convert_fm(focal_mechanism):
         [M11, M12, M13, M22, M23, M33] = focal_mechanism
     elif len(focal_mechanism) == 7:
         M0 = focal_mechanism[0]
-        temp = np.array(focal_mechanism[1:])
+        temp = np.asarray(focal_mechanism[1:], dtype=np.float64)
         M0_temp = moment_from_moment_tensor(temp)
+        if not np.isfinite(M0_temp) or M0_temp == 0:
+            raise ValueError("Tensor shape must have a finite, nonzero scalar moment")
         temp = temp / M0_temp
         M11 = M0 * temp[0]
         M12 = M0 * temp[1]
@@ -194,19 +188,7 @@ def cal_m0_from_mt(mt):
     -----
     See the scientific conventions guide. NED means north, east, down; waveform output uses different axis conventions.
     """
-    m0 = np.sqrt(
-        1
-        / 2
-        * (
-            mt[0] ** 2
-            + 2 * mt[1] ** 2
-            + 2 * mt[2] ** 2
-            + mt[3] ** 2
-            + 2 * mt[4] ** 2
-            + mt[5] ** 2
-        )
-    )
-    return m0
+    return moment_from_moment_tensor(mt)
 
 
 def mt2plane(mt):
@@ -255,13 +237,8 @@ def mt2plane(mt):
     n = ignore_small_angle_vector(n)
     d = ignore_small_angle_vector(d)
 
-    # print(eigenvalues)
-    # print(eigenvectors)
-    # print(t, b, p)
-    # print(n,d)
-
     def nd2plane(n_in, d_in):
-        # 保证n朝上
+        # In NED coordinates, an upward normal has a negative down component.
         if n_in[2] > 0:
             n_in = -n_in
             d_in = -d_in
@@ -392,7 +369,7 @@ def plane2nd(strike, dip, rake) -> Tuple[np.ndarray, np.ndarray]:
         ]
     )
     d = np.array([d_nwu[0], -d_nwu[1], -d_nwu[2]])
-    if n[2] > 0:  # 保证n朝上
+    if n[2] > 0:  # In NED coordinates, an upward normal has a negative down component.
         n = -n
         d = -d
     return n, d

@@ -322,8 +322,8 @@ def convert_sub_faults_geo2ned(sub_faults, source_point, approximate=True):
     :param approximate:
     :return: sub_faults_ned (unit m)
     """
-    sub_faults_c = sub_faults.copy()
-    source_point_c = source_point.copy()
+    sub_faults_c = np.array(sub_faults, dtype=float, copy=True)
+    source_point_c = np.array(source_point, dtype=float, copy=True)
     sub_faults_c[:, 2] = sub_faults_c[:, 2] * 1e3
     source_point_c[2] = source_point_c[2] * 1e3
     sub_faults_ned = np.zeros_like(sub_faults_c)
@@ -335,11 +335,8 @@ def convert_sub_faults_geo2ned(sub_faults, source_point, approximate=True):
     else:
         for n in range(sub_faults_c.shape[0]):
             x = (sub_faults_c[n, 0] - source_point_c[0]) * d2m
-            y = (
-                (sub_faults_c[n, 1] - source_point_c[1])
-                * d2m
-                * np.cos(np.deg2rad(sub_faults_c[n, 0]))
-            )
+            delta_lon = (sub_faults_c[n, 1] - source_point_c[1] + 180) % 360 - 180
+            y = delta_lon * d2m * np.cos(np.deg2rad(sub_faults_c[n, 0]))
             z = sub_faults_c[n, 2] - source_point_c[2]
             sub_faults_ned[n, :] = np.array([x, y, z])
     return sub_faults_ned
@@ -482,7 +479,7 @@ def rotate_symmetric_tensor_series(tensor, gamma):
     rotated_A = np.einsum("ij,njk,kl->nil", R.T, A, R)
 
     # Extract the independent components from the rotated tensors.
-    rotated_tensor = np.empty((n, 6), dtype=tensor.dtype)
+    rotated_tensor = np.empty((n, 6), dtype=rotated_A.dtype)
     rotated_tensor[:, 0] = rotated_A[:, 0, 0]
     rotated_tensor[:, 1] = rotated_A[:, 0, 1]
     rotated_tensor[:, 2] = rotated_A[:, 0, 2]

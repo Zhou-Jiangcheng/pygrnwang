@@ -7,7 +7,6 @@ import subprocess
 import numpy as np
 import pandas as pd
 
-from .signal_process import linear_interp
 from .pytaup import cal_first_p_s
 from . import geo
 
@@ -55,6 +54,7 @@ def cal_grid(v_min, v_max, delta):
     Returns
     -------
     grid : numpy.ndarray
+        Equally spaced points up to and including the first value at or above v_max.
 
     Raises
     ------
@@ -65,6 +65,7 @@ def cal_grid(v_min, v_max, delta):
 
     Notes
     -----
+    The last point can exceed v_max when the interval is not a multiple of delta.
     """
     n = math.ceil((v_max - v_min) / delta) + 1
     return v_min + np.arange(n) * delta
@@ -80,6 +81,14 @@ def group(inp_list, num_in_each_group):
     return group_list
 
 
+def resolve_shift_model(path_green, model_name):
+    """Use the same velocity model as the library's travel-time tables."""
+    if model_name is not None:
+        return os.fspath(model_name)
+    local = os.path.join(path_green, "noQ.nd")
+    return local if os.path.isfile(local) else "ak135"
+
+
 def shift_green2real_tpts(
     seismograms,
     tpts_table,
@@ -90,43 +99,46 @@ def shift_green2real_tpts(
     receiver_depth_km=0,
     model_name="ak135",
 ):
+    """Move P and S arrivals without changing the current window or sample count.
+
+    green_before_p is measured from the start of the supplied trace, after
+    any cropping or padding. Table and recalculated times are in seconds
+    from the source origin. If S is missing, translate the trace by the P
+    correction alone. Floating-point input may be modified in place.
+    """
     first_p, first_s = cal_first_p_s(
         event_depth_km=event_depth_km,
         dist_km=dist_in_km,
         receiver_depth_km=receiver_depth_km,
         model_name=model_name,
     )
-    p_count = round(green_before_p * srate)
-    s_count = round(
-        (tpts_table["s_onset"] - tpts_table["p_onset"] + green_before_p) * srate
-    )
-    p_count_new = round((first_p - tpts_table["p_onset"] + green_before_p) * srate)
-    s_count_new = min(
-        len(seismograms[0]),
-        round((first_s - tpts_table["p_onset"] + green_before_p) * srate),
-    )
-    if s_count == p_count or s_count_new == p_count_new:
-        return seismograms, first_p, first_s
-
-    n_samples = seismograms.shape[1]
-    for i in range(seismograms.shape[0]):
-        # own local name: green_before_p must stay the scalar parameter
-        before_p_part = seismograms[i][:p_count]
-        p_s = linear_interp(seismograms[i][p_count:s_count], s_count_new - p_count_new)
-        after_s = seismograms[i][s_count:]
-        if len(after_s) > 0:
-            after_s = linear_interp(
-                after_s, max(0, n_samples - len(before_p_part) - len(p_s))
+    # Invert the time mapping on the existing output grid. The origin of
+    # the selected window stays fixed, including when pad_zeros=True.
+    p_old, s_old = tpts_table["p_onset"], tpts_table["s_onset"]
+    if not np.all(np.isfinite([p_old, first_p, green_before_p])):
+        raise ValueError("Travel-time correction requires finite P arrivals")
+    p_in = round(green_before_p * srate)
+    p_out = round((green_before_p + first_p - p_old) * srate)
+    samples = np.arange(seismograms.shape[1], dtype=float)
+    source = samples + (p_in - p_out)
+    if np.isfinite(s_old) and np.isfinite(first_s):
+        s_in = round((green_before_p + s_old - p_old) * srate)
+        s_out = round((green_before_p + first_s - p_old) * srate)
+        if s_in > p_in and s_out > p_out:
+            # Stretch only between P and S. Outside the two arrivals
+            # translate the trace without dilating the coda.
+            between = (samples >= p_out) & (samples < s_out)
+            source[between] = p_in + (samples[between] - p_out) * (
+                (s_in - p_in) / (s_out - p_out)
             )
-            row = np.concatenate([before_p_part, p_s, after_s])
-        else:
-            row = np.concatenate([before_p_part, p_s])
-        # the pieces do not always add up to the original length, e.g. when after_s
-        # is empty and the real S is earlier than the one in the library
-        if len(row) < n_samples:
-            row = np.concatenate([row, np.zeros(n_samples - len(row))])
-        seismograms[i] = row[:n_samples]
+            after = samples >= s_out
+            source[after] = samples[after] + (s_in - s_out)
 
+    if seismograms.dtype.kind in "biu":
+        seismograms = seismograms.astype(float)
+    if samples.size:
+        for row in seismograms:
+            row[:] = np.interp(source, samples, row, left=0, right=0)
     return seismograms, first_p, first_s
 
 
@@ -231,19 +243,24 @@ def read_nd(path_nd, with_Q=False):
     ValueError
         Numeric rows do not match the requested column layout.
     """
+    width = 6 if with_Q else 4
+    rows = []
     with open(path_nd, "r") as fr:
-        lines = fr.readlines()
-    lines_new = []
-    for i in range(len(lines)):
-        temp = lines[i].split()
-        if len(temp) > 1:
-            for j in range(len(temp)):
-                lines_new.append(float(temp[j]))
-    if with_Q:
-        nd_model = np.array(lines_new).reshape(-1, 6)
-    else:
-        nd_model = np.array(lines_new).reshape(-1, 4)
-    return nd_model
+        for number, line in enumerate(fr, 1):
+            fields = line.split()
+            if not fields:
+                continue
+            if len(fields) == 1:
+                try:
+                    float(fields[0])
+                except ValueError:
+                    continue  # Named discontinuity.
+            if len(fields) != width:
+                raise ValueError(
+                    f"{path_nd} line {number} expected {width} columns, got {len(fields)}"
+                )
+            rows.append([float(value) for value in fields])
+    return np.asarray(rows, dtype=float).reshape(-1, width)
 
 
 def read_material_nd(model_name, depth):
@@ -252,7 +269,7 @@ def read_material_nd(model_name, depth):
     Parameters
     ----------
     model_name : str
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library.
+        Built-in ak135fc or a four-column ND file such as noQ.nd.
     depth : float
         Material lookup depth in km, positive down.
 
@@ -318,7 +335,9 @@ def read_layerd_material(path_layerd_dat, depth_in_km):
         The table cannot be read.
     """
     depth_in_m = depth_in_km * 1e3
-    dat = np.loadtxt(path_layerd_dat)
+    dat = np.loadtxt(path_layerd_dat, ndmin=2)
+    if not len(dat) or dat.shape[1] != 6:
+        raise ValueError("Expected a nonempty six-column layer table")
     inds = np.argwhere((np.cumsum(dat[:, 0]) - depth_in_m) >= 0)
     # below the bottom of the model: use its deepest layer
     ind = inds[0][0] if len(inds) > 0 else len(dat) - 1

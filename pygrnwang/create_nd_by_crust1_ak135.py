@@ -71,6 +71,8 @@ def create_nd_by_crust1_ak135(
         qp_list.append(927.34)
         qs_list.append(599.99)
 
+    if len(dep_list) < 2 or "mantle" not in crust1_dict:
+        raise ValueError("CRUST1.0 model must contain crust and mantle rows")
     nd_crust1 = np.concatenate(
         [
             np.array([dep_list]),
@@ -88,11 +90,28 @@ def create_nd_by_crust1_ak135(
 
     nd_ak135 = read_nd(path_ak135, True)
     N_ak135 = len(nd_ak135)
-    ind_cut = 0
-    for i in range(N_ak135):
-        if nd_ak135[i, 0] >= np.max(nd_crust1[:, 0]):
-            ind_cut = i
-            break
+    # Use the mantle side of the named interface even if the local crust
+    # is thinner than AK135's. Unlabelled no-water AK135 uses 35 km.
+    mantle_start = 0
+    with open(path_ak135, "r") as model:
+        for line in model:
+            fields = line.split()
+            if len(fields) > 1:
+                mantle_start += 1
+            elif fields and fields[0].lower() in ("mantle", "moho"):
+                break
+        else:
+            boundary = np.flatnonzero(nd_ak135[:, 0] == 35.0)
+            if len(boundary) < 2:
+                raise ValueError("AK135 model needs a mantle label or a 35 km interface")
+            mantle_start = int(boundary[-1])
+    moho_depth = float(nd_crust1[-1, 0])
+    ind_cut = max(mantle_start, int(np.searchsorted(nd_ak135[:, 0], moho_depth)))
+    if ind_cut >= N_ak135:
+        raise ValueError("AK135 model has no mantle rows at or below the Moho")
+    # At an exact discontinuity, the lower side is the first retained value.
+    if nd_ak135[ind_cut, 0] == moho_depth:
+        ind_cut = int(np.searchsorted(nd_ak135[:, 0], moho_depth, side="right")) - 1
     if no_low_velo_layer:
         ind_cut_new = ind_cut
         for i in range(ind_cut_new, N_ak135):
@@ -115,15 +134,11 @@ def create_nd_by_crust1_ak135(
         else:
             ind_cut = ind_cut_new
 
-    if len(nd_crust1) < 2:
-        raise ValueError("CRUST1.0 model must contain crust and mantle rows")
-
     # CRUST1.0 supplies one constant-property value per layer at the layer
     # top. An nd file, however, linearly interpolates between adjacent rows.
     # Repeat each interface depth to preserve CRUST1.0's stepwise layering.
     crust_rows = nd_crust1[:-1]
     crust_mantle_row = nd_crust1[-1].copy()
-    moho_depth = float(crust_mantle_row[0])
     if np.any(np.diff(crust_rows[:, 0]) <= 0) or moho_depth <= crust_rows[-1, 0]:
         raise ValueError("CRUST1.0 layer-top depths must increase toward the mantle")
 
@@ -145,7 +160,7 @@ def create_nd_by_crust1_ak135(
     mantle_rows = nd_ak135[ind_cut:, :].copy()
     if not len(mantle_rows):
         raise ValueError("AK135 model has no rows at or below the Moho")
-    if not np.isclose(mantle_rows[0, 0], moho_depth):
+    if mantle_rows[0, 0] != moho_depth:
         # When no_low_velo_layer skips deeper into AK135, retain the CRUST1.0
         # mantle value at the Moho so the named boundary remains well formed.
         crust_mantle_row[0] = moho_depth

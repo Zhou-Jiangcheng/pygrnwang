@@ -22,7 +22,7 @@ def read_syn(
     pad_zeros: bool = False,
     shift: bool = False,
     only_seismograms: bool = True,
-    model_name: str = "ak135fc",
+    model_name: Union[str, None] = None,
     green_info: Union[dict, None] = None,
     interpolate_type: int = 0,
     freq_band=None,
@@ -56,13 +56,16 @@ def read_syn(
     before_p : float or None, optional
         Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Start the returned array at source time zero. Samples outside
+        the stored record are zero. Leave before_p unset. Default: False.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Adjust phase arrivals to the requested geometry. Leave this False
+        when comparing native arrival times from different solvers.
     only_seismograms : bool, optional
         Return just the waveform array when True; False returns the array and six metadata fields. Default: True.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+    model_name : str or None, optional
+        TauP name or model path for shift=True. None uses the library's
+        noQ.nd when available and the built-in ak135 otherwise.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
     interpolate_type : int, optional

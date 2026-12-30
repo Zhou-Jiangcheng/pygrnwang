@@ -55,29 +55,30 @@ def _get_model(model_name, rebuild_npz=False):
     """
     Retrieve a cached TauPyModel instance (obspy backend only).
     """
-    if model_name in _MODEL_CACHE:
-        return _MODEL_CACHE[model_name]
-
+    model_name = os.fspath(model_name)
     real_model_path = model_name
-
-    # Auto-build logic: if input is an .nd file
     if model_name.endswith(".nd"):
-        nd_file = model_name
-        npz_file = os.path.splitext(nd_file)[0] + ".npz"
+        real_model_path = os.path.splitext(model_name)[0] + ".npz"
+        if (rebuild_npz or not os.path.exists(real_model_path)
+                or os.stat(model_name).st_mtime_ns > os.stat(real_model_path).st_mtime_ns):
+            _taup_create_npz_file_obspy(model_name)
 
-        # Check/Build .npz
-        if not os.path.exists(npz_file) or rebuild_npz:
-            # Only allow building in the main process logic or ensure file lock (simplified here)
-            # The calling function ensures this is done before forking in most cases.
-            _taup_create_npz_file_obspy(nd_file)
-
-        real_model_path = npz_file
+    # Cache .nd and .npz aliases under the same absolute path. A worker
+    # can outlive a model rebuilt by a different process.
+    key, version = real_model_path, None
+    if real_model_path.endswith(".npz"):
+        key = os.path.normcase(os.path.abspath(real_model_path))
+        stat = os.stat(key)
+        version = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+    cached = _MODEL_CACHE.get(key)
+    if not rebuild_npz and cached is not None and cached[0] == version:
+        return cached[1]
 
     try:
         from obspy.taup import TauPyModel
 
         model_instance = TauPyModel(model=real_model_path)
-        _MODEL_CACHE[model_name] = model_instance
+        _MODEL_CACHE[key] = (version, model_instance)
         return model_instance
     except Exception as e:
         raise RuntimeError(f"Error loading model '{real_model_path}': {e}") from e
@@ -99,6 +100,7 @@ def _taup_create_npz_file_obspy(nd_file):
         )
         taup_creator.load_velocity_model()
         taup_creator.run()
+        _MODEL_CACHE.pop(os.path.normcase(os.path.abspath(npz_file)), None)
     except Exception as e:
         raise RuntimeError(f"Model build failed for '{nd_file}': {e}") from e
     return npz_file
