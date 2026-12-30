@@ -8,7 +8,6 @@ these guides to prepare your own models, read results and expand a calculation.
 
 models
 reading
-spherical-timing
 backend-comparison
 taup
 parallel

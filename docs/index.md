@@ -41,10 +41,6 @@ The [scientific conventions](conventions.md) are part of the interface. In parti
 
 ## Compare displacement and stress
 
-[Check QSSP and SPGRN timing](guides/spherical-timing.md) before shifting
-a waveform. The worked example shows why peak indices can differ by one
-sample even when both displacement and velocity agree best at zero lag.
-
 The [fresh backend comparison](guides/backend-comparison.md) shows displacement
 from all five dynamic backends and six-component QSEIS2025/QSSP2020 stress at
 300, 600 and 900 km. It includes matched-source controls, downloadable arrays

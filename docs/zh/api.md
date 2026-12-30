@@ -25,8 +25,8 @@ def vertical_velocity(library):
     return enu[2]
 ```
 
-这个例子适用于[时间对照](spherical-timing.md)的 0.10 s 库。
-使用自己的库时，先核对实际深度、距离范围和采样率。
+`library` 指向 SPGRN2020 库根目录。示例以 10 Hz 读取竖向速度，单位为 m/s。
+使用自己的库时，先核对震源深度、接收深度、距离范围和采样率。
 
 ## 建库、转换与完整性检查
 

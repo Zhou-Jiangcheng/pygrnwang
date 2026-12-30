@@ -25,13 +25,22 @@ python -m sphinx -b html -W --keep-going docs/zh docs/_build/html/zh
 python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/html
 ```
 
-先构建英文版，再构建中文版。中文版使用英文版生成的接口索引，两个站点各有独立的目录和搜索。
-打开[中文手册首页](http://127.0.0.1:8000/zh/index.html)。按 Ctrl+C 停止预览。
-文档构建直接导入本地源码，读取已有示例图，不编译 Fortran 或启动建库任务。
+请按顺序运行两条 `sphinx` 命令，确保中文手册中的函数链接指向本地接口参考。
+打开[中文手册首页](http://127.0.0.1:8000/zh/index.html)，按 Ctrl+C 停止预览。
+预览使用已有示例图。如需验证本机能否完成计算，请运行[入门算例](quickstart.md)。
 
-## 检查接口说明
+## 核对已安装版本的接口
 
-新增或修改参数时，在英文函数文档字符串中说明单位、缺省行为、返回形状、
-副作用和异常。同步核对中英文指南、示例、`docs/api/public-api.json`
-和[中文接口表](api.md)。数值行为发生变化时，用已知输入补充回归测试，
-并说明已有数据是否需要重新生成。
+如果脚本提示参数名无效，先在运行脚本的环境中确认包的版本、导入路径和函数签名。
+
+```python
+from inspect import signature
+
+import pygrnwang
+from pygrnwang.read_syn import read_syn
+
+print(pygrnwang.__version__, pygrnwang.__file__)
+print(signature(read_syn))
+```
+
+对照[接口表](api.md)和[参数说明](parameters.md)，核实脚本使用的参数是否适用于这个版本。

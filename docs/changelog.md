@@ -6,7 +6,7 @@
 
 - QSSP2020 now samples rates from the start of the record. A rounding
   error could also skip individual samples, including in integrated traces.
-  [Regenerate affected time series](guides/spherical-timing.md) from
+  Regenerate affected time series from
   compatible spectra. Remove any manual one-sample compensation.
 - SPGRN reads the stored start of each record before interpolating between
   nodes. Existing files can be read again. Check the stored distance grid

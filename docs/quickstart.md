@@ -1,6 +1,6 @@
 # Quickstart: QSEIS2025
 
-This example computes a small Green's-function library, synthesizes displacement and writes a figure. It uses the AK135 model content included with pygrnwang, one source depth, one receiver depth and three distances. Computation is serial. The source is 10 km deep, receivers are at the surface and distances are 300, 600 and 900 km. The native library uses a 4 s sampling interval, a 0.125 Hz Nyquist limit and a 4092 s window containing 1024 samples, with the flat-Earth transformation enabled. After synthesis, the example saves 0–1020 s inclusive, giving 256 samples without changing the underlying library. The layered calculation uses the first 24 numeric model rows, down to 809.5 km. Constant Qp=600 and Qs=300 are illustrative tutorial choices, not the full AK135-F attenuation model. The source is a normalized 64 s squared half-sinusoid moment-rate pulse. The mechanism is strike 30°, dip 45°, rake 90°, scaled to M0 = 10^15 N m.
+Build a QSEIS2025 library and plot east, north and up displacement at three surface stations. The regional calculation takes a few minutes on a single computer. For a quick installation check, [run the short example](#shorter-introductory-calculation) first.
 
 ## 1. Prepare the environment
 
@@ -18,11 +18,37 @@ On Windows with Conda, the equivalent non-interactive command is:
 conda run -n pygrnwang python examples/qseis2025.py --regional --output-dir examples/output/qseis2025-regional
 ```
 
-The script prepares a local model, writes solver input, installs the 64 s source samples, runs QSEIS2025 and converts the library. It then reads the selected source mechanism with `output_type="disp"` and saves displacement curves. It checks that arrays have the expected components and contain finite values. All generated files stay below the selected output directory; no files from `test/` are required. The solver run takes a few minutes.
+Use an empty output directory for the first run. The script prepares a layered model, runs QSEIS2025, converts the results to binary and synthesizes displacement with `output_type="disp"`.
+
+| Setting | Regional example |
+| --- | --- |
+| Model | First 24 numeric rows of AK135 down to 809.5 km, with the flat-Earth transformation. The example uses constant Qp = 600 and Qs = 300. |
+| Source | Depth 10 km, strike 30°, dip 45°, rake 90°, moment 10¹⁵ N m, 64 s squared half-sine moment-rate pulse. |
+| Receivers | At the surface, 300, 600 and 900 km from the epicentre. |
+| Sampling | 4 s per sample, Nyquist frequency 0.125 Hz. The library retains all 1024 samples from 0 to 4092 s. |
 
 ## 3. Inspect the result
 
-Look for `disp.png`, `disp.npz`, `source_time_function.json` and `summary.json` in the output directory. The saved displacement array has shape `(3, 3, 256)`: three distances, three components and samples from 0 to 1020 s inclusive. The summary records the environment, calculation time, array dimensions and output size. The underlying library retains its full 1024-sample solver output, geometry metadata and converted binary arrays.
+Open `disp.png` to see the traces. The `library/` directory holds the Green's functions. See `summary.json` for the run time and array dimensions and `source_time_function.json` for the source pulse.
+
+Run this check from the repository root. If you changed `--output-dir`, adjust the path to `disp.npz` first.
+
+```python
+import numpy as np
+
+with np.load("examples/output/qseis2025-regional/disp.npz") as data:
+    values, time_s = data["values"], data["time_s"]
+    assert values.shape == (3, 3, 256)
+    np.testing.assert_array_equal(data["distance_km"], [300, 600, 900])
+    np.testing.assert_array_equal(data["components"], ["E", "N", "U"])
+    assert time_s.shape == (3, 256)
+    assert np.all(time_s == np.arange(256) * 4.0)
+    assert np.isfinite(values).all()
+    assert np.any(values != 0, axis=(1, 2)).all()
+    print(np.max(np.abs(values[1, 2])), data["unit"].item())
+```
+
+The axes of `values` are distance, component and time. The final line prints the peak absolute vertical displacement at 600 km in metres. Plot `values[1, 2]` against `time_s[1]` for that station.
 
 ```{figure} _static/examples/qseis2025-regional.png
 :alt: QSEIS2025 example displacement traces at 300, 600 and 900 km from a small AK135 Green's-function library.
@@ -57,7 +83,10 @@ Use a fresh output directory after changing calculation parameters. Reuse reload
 
 ## The complete script
 
-The executable script is included directly here, so the documentation and the tested example share one source.
+Run `examples/qseis2025.py` from the repository root. Keep `common.py`,
+`source_time_function.py` and `spectral_settings.py` alongside it. Use
+`--regional` for the 300, 600 and 900 km stations shown above. For a quick
+installation check, omit that flag and use the shorter calculation below.
 
 ```{literalinclude} ../examples/qseis2025.py
 :language: python

@@ -82,7 +82,7 @@ s/km convention nor TauP ray parameter in s/radian.
 
 For repeated queries, use `GridGFCache` with `synthesize_from_cache`.
 Both the cache and the main reader align neighboring records by their
-stored start times before interpolating. For a [comparison with QSSP](../guides/spherical-timing.md),
+stored start times before interpolating. When comparing with QSSP,
 choose `pad_zeros=True` and compare only the time span recorded by both solvers.
 
 ## Limits and comparison

@@ -25,7 +25,7 @@ Ritsema (1999) 的 *The TauP Toolkit*（Seismological Research Letters, 70, 154�
 
 - pygrnwang 与后端版本、操作系统、编译器、NumPy、SciPy 和走时计算环境。
 - 实际地球模型和来源、Qp/Qs、截取深度、震源与接收深度、距离、方位角。
-  教程中的常数 Qp=600、Qs=300 与[时间对照](spherical-timing.md)使用的随深度变化的 Q 值不同。
+  例如，教程使用常数 Qp=600、Qs=300，[五后端对比](backend-comparison.md)使用随深度变化的 Q 值。
 - 震源机制的坐标与分量顺序、地震矩、震源时间函数、源半径。静态计算还应说明面积、
   滑移量和材料参数。
 - 原始输入、`green_lib_info.json`、时间窗和采样、频率与慢度上限、

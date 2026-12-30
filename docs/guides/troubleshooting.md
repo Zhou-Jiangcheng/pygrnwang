@@ -76,9 +76,9 @@ Short or sharply truncated traces can show filter-padding errors or edge
 ringing. Keep the frequency band below Nyquist, retain time margins, and
 inspect the unfiltered trace and source-time function.
 
-If QSSP and SPGRN peak at adjacent samples, [compare the waveforms at
-zero and one-sample offsets](spherical-timing.md) before shifting either
-record. The peak index alone can change at a nearly flat extremum.
+When comparing two records, use the overlap of their physical time windows.
+Check the full waveform before applying a shift. Adjacent samples can have
+nearly identical amplitudes around a broad peak.
 
 ## Known implementation limitations
 

@@ -65,7 +65,7 @@ for backend in ("qseis06", "qseis2025", "spgrn2012", "spgrn2020", "qssp2020"):
     PAGE_PAIRS[f"backends/{backend}"] = backend
 for guide in (
     "models", "parallel", "reading", "storage", "taup", "troubleshooting",
-    "backend-comparison", "spherical-timing",
+    "backend-comparison",
 ):
     PAGE_PAIRS[f"guides/{guide}"] = guide
 

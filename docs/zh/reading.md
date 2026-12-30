@@ -95,7 +95,7 @@ wave_45 = seek_qseis2025(**between, interpolate_type=1)
 | SPGRN2020 | 直达 P 波到时减 `green_before_p` 后取最近的整数秒，以二进制记录头为准。 |
 | QSSP2020 | `time_reduction`，单位为秒，负值表示发震以前开始。 |
 
-`seek_qssp2020` 保留原始时标。直接调用 `read_by_qssp` 时默认将记录提前半个震源持续时间，并取整到样点。若持续时间恰为两个采样间隔，差异就是一个样点。设置 `center_source=False` 可保留原始时标。详见[球形后端的时间约定](spherical-timing.md)。
+`seek_qssp2020` 保留原始时标。直接调用 `read_by_qssp` 时默认将记录提前半个震源持续时间，并取整到样点。设置 `center_source=False` 可保留原始时标。
 
 - `before_p=20` 让库中 P 初至位于数组开始后约 20 s，受整数样点舍入影响。绘制相对库中 P 初至的时间轴可近似使用 `np.arange(n) / srate - 20`。
 - `pad_zeros=True` 把记录移向发震时刻并在空缺处补零。QSEIS 按整数样点移动，SPGRN 和 QSSP 对不足一个样点的偏移做线性插值。它与 `before_p` 互斥。两种操作都保持记录点数，另一端的样点可能被截去。

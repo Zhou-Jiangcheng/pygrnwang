@@ -23,7 +23,6 @@ taup
 :maxdepth: 1
 :caption: 比较与检查
 
-spherical-timing
 backend-comparison
 troubleshooting
 ```
