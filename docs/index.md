@@ -61,17 +61,17 @@ Python **3.9 or newer** is supported. Binary wheels cover the platforms listed i
 :caption: Getting started
 
 installation
-quickstart
+Quickstart <quickstart>
 ```
 
 ```{toctree}
 :maxdepth: 2
 :caption: User guide
 
-backends/index
-conventions
-guides/index
-cli
+Backends <backends/index>
+Conventions <conventions>
+Guides <guides/index>
+CLI <cli>
 ```
 
 ```{toctree}
