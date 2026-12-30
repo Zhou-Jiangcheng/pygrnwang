@@ -1,8 +1,8 @@
-# Green's functions, from model to waveform
+# A Python frontend for synthetic seismograms
 
 ```{raw} html
 <p class="hero-kicker">pygrnwang · computational seismology</p>
-<p class="hero-copy">Build Green's-function libraries with Wang's Fortran solvers, synthesize seismograms and static deformation, and keep model, source, time and coordinate conventions explicit.</p>
+<p class="hero-copy">This Python package serves as the frontend for calculating and building a Green's function library for synthetic seismograms. The backend consists of modified versions of Dr. Wang Rongjiang's Fortran programs, including EDGRN/EDCMP, QSEIS, SPGRN, and QSSP.</p>
 ```
 
 ::::{grid} 1 1 3 3

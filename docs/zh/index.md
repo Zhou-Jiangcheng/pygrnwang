@@ -1,8 +1,8 @@
-# 从地球模型到合成波形
+# 合成地震记录的 Python 前端
 
 ```{raw} html
 <p class="hero-kicker">pygrnwang · 计算地震学</p>
-<p class="hero-copy">用 pygrnwang 建立格林函数库，合成地震波形，计算断层位错引起的静态形变。建好库后，可以更换震源机制和台站位置，在库的覆盖范围内重复合成。</p>
+<p class="hero-copy">pygrnwang 是一个 Python 前端，用于计算格林函数，并为合成地震记录建立格林函数库。后端采用汪荣江博士开发的 EDGRN/EDCMP、QSEIS、SPGRN 和 QSSP 等 Fortran 程序的修改版。</p>
 ```
 
 ::::{grid} 1 1 3 3
