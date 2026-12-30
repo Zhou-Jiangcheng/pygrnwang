@@ -41,7 +41,7 @@ conda run -n pygrnwang python examples/qseis2025.py --regional --output-dir exam
 python examples/qseis2025.py --regional --observables all --output-dir examples/output/qseis2025-regional-tensors
 ```
 
-新增 `strain` 和 `stress` 的数组与图，脚本直接向读取程序请求位移、应变和应力，均保存 0–1020 秒；应变与应力数组形状为 `(3, 6, 256)`。启用地理旋转时，对称张量排列为 `[EE, EN, EU, NN, NU, UU]`，U 表示向上，也对应代码中的 Z。应变无量纲，应力单位为 Pa。不同后端未旋转张量的排列并不统一，详见[科学约定](../conventions.md)。
+新增 `strain` 和 `stress` 的数组与图，脚本直接向读取程序请求位移、应变和应力，均保存 0–1020 秒；应变与应力数组形状为 `(3, 6, 256)`。启用地理旋转时，对称张量排列为 `[EE, EN, EU, NN, NU, UU]`，U 表示向上，也对应代码中的 Z。应变无量纲，应力单位为 Pa。不同后端未旋转张量的排列并不统一，详见[科学约定](conventions.md)。
 
 ## 4. 复用已完成的计算
 
@@ -51,7 +51,7 @@ python examples/qseis2025.py --regional --output-dir examples/output/qseis2025-r
 
 复用运行会另写 `summary-reuse.json`，保留首次计算的摘要。仅对同一模型、网格和输出设置复用。改变计算参数时使用新目录，以免将旧库误认为新参数的结果。
 
-模型取前 24 个数值行形成分层半空间，与完整球形地球是不同近似，不能只凭相同距离判断结果应完全相等。参见[远距离教程](../backends/qseis2025.md#regional-waveforms-at-300-600-and-900-km)和[后端对比](backend-comparison.md)。
+模型取前 24 个数值行形成分层半空间，与完整球形地球是不同近似，不能只凭相同距离判断结果应完全相等。参见[QSEIS2025 教程](qseis2025.md)和[后端对比](backend-comparison.md)。
 
 ## 更短的入门计算
 
@@ -70,4 +70,4 @@ python examples/qseis2025.py --output-dir examples/output/qseis2025
 :linenos:
 ```
 
-下一步可阅读 [QSEIS2025 后端指南](../backends/qseis2025.md)、[读取与后处理](../guides/reading.md)及[验证记录](../validation.md)。小算例用于学习完整流程；正式研究还需检查空间采样、频率范围和数值收敛。
+下一步可阅读 [QSEIS2025 后端指南](qseis2025.md)、[读取与后处理](reading.md)及[验证记录](validation.md)。小算例用于学习完整流程；正式研究还需检查空间采样、频率范围和数值收敛。

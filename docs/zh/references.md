@@ -1,0 +1,32 @@
+# 引用与计算记录
+
+论文或报告应说明所用求解器和模型。仅写 pygrnwang 版本，读者无法判断
+是否考虑地球曲率、自引力、衰减，或是否在比较前处理了震源时间函数。
+
+## 按计算方法选文献
+
+| 使用的计算或方法 | 参考文献 |
+| --- | --- |
+| QSEIS 分层介质格林函数 | Wang (1999). [A simple orthonormalization method for stable and efficient computation of Green's functions](https://doi.org/10.1785/BSSA0890030733). BSSA, 89, 733–741. |
+| EDGRN 与 EDCMP 分层静态形变 | Wang (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust](https://doi.org/10.1016/S0098-3004(02)00111-5). Computers & Geosciences, 29, 195–207. |
+| 球谐或柱谐展开的收敛与抗混叠 | Wang & Wang (2007). [A fast converging and anti-aliasing algorithm for Green's functions in terms of spherical or cylindrical harmonics](https://doi.org/10.1111/j.1365-246X.2007.03385.x). GJI, 170, 239–248. |
+| 球形自引力地球中的合成地震图 | Wang et al. (2017). [Complete synthetic seismograms based on a spherical self-gravitating earth model](https://doi.org/10.1093/gji/ggx259). GJI, 210, 1739–1764. |
+| 动态库仑破裂应力计算 | Zhou et al. (2026). [DynCFS](https://doi.org/10.1093/gji/ggaf534). GJI, ggaf534. |
+
+使用 Java TauP 计算走时时，请注明版本和速度模型，参见 Crotwell、Owens 与
+Ritsema (1999) 的 *The TauP Toolkit*（Seismological Research Letters, 70, 154–160）
+及 [TauP 项目](https://www.seis.sc.edu/TauP/)。使用 ObsPy 时，
+按[所用模块的引用建议](https://docs.obspy.org/citations.html)记录版本和方法。
+完整书目信息见[参考文献](../references.md)。
+
+## 让他人能够复算
+
+建议保存以下内容，另附一个能从输入生成主要结果的简短脚本。
+
+- pygrnwang 与后端版本、操作系统、编译器、NumPy、SciPy 和走时计算环境。
+- 实际地球模型和来源、Qp/Qs、截取深度、震源与接收深度、距离、方位角。
+  教程中的常数 Qp=600、Qs=300 与[时间对照](spherical-timing.md)使用的随深度变化的 Q 值不同。
+- 震源机制的坐标与分量顺序、地震矩、震源时间函数、源半径。静态计算还应说明面积、
+  滑移量和材料参数。
+- 原始输入、`green_lib_info.json`、时间窗和采样、频率与慢度上限、
+  球谐阶数、滤波与重采样、旋转方式和显示单位。

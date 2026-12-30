@@ -1,27 +1,63 @@
-# 中文入门
+# pygrnwang 中文使用手册
 
-pygrnwang 为 Wang 系列 Fortran 程序提供 Python 前端，用于建立格林函数库、合成地震波形及计算静态形变。
+pygrnwang 用于建立地震格林函数库、合成波形和计算静态形变。
+第一次使用时，建议先跑通一个小算例，再替换自己的模型、震源和台站。
+如果已经有库，先核对库的计算参数和记录起点，再决定能否复用。
 
-本节提供中文安装、快速开始和后端对比结果。完整后端细节、科学约定和 API 以英文维护，示例脚本与英文文档共用。
-
-**QSEIS06 和 SPGRN2012 已标记为 deprecated（不建议用于新计算）。**
-新任务请分别使用 [QSEIS2025](../backends/qseis2025.md) 和
-[SPGRN2020](../backends/spgrn2020.md)。现有接口和教程仍可使用；迁移时需重新建库，
-并核对数值设置、震源时间函数和时间原点。
+| 我想做什么 | 从这里开始 |
+| --- | --- |
+| 第一次计算三分量波形 | [安装](installation.md) → [运行 QSEIS2025](quickstart.md) → [检查输出](storage.md) |
+| 准备自己的计算 | [选择后端](backends.md) → [准备地球模型](models.md) → [核对单位与坐标](conventions.md) |
+| 从已有库合成多台站波形 | [读取与处理](reading.md) · [走时](taup.md) · [Python 接口](api.md) |
+| 计算断层位错引起的静态形变 | [EDGRN 与 EDCMP](edgrn-edcmp.md) |
+| 查明两个程序的波形为何差一格 | [QSSP 与 SPGRN 时间对照](spherical-timing.md) |
+| 继续未完成的计算，或判断旧库是否需要重建 | [并行与重试](parallel.md) · [旧库处理](changes.md) · [常见问题](troubleshooting.md) |
 
 ```{toctree}
 :maxdepth: 1
+:caption: 入门与模型
 
 installation
 quickstart
-backend-comparison
+backends
+models
+conventions
 ```
 
-## 从哪里开始
+```{toctree}
+:maxdepth: 1
+:caption: 按后端建库
 
-1. 按[安装说明](installation.md)准备环境。
-2. 完成 [QSEIS2025 小算例](quickstart.md)，得到位移波形和图。
-3. 阅读[科学约定](../conventions.md)，核对坐标、分量、单位、震源归一化和时间零点。
-4. 按[后端选择表](../backends/index.md)选择静态、分层或球对称模型计算流程。
+qseis2025
+spgrn2020
+qssp2020
+edgrn-edcmp
+qseis06
+spgrn2012
+```
 
-程序支持 Python 3.9 及以上版本。TauP 已通过 Java 子进程调用，不需要 JPype；缺少 JDK 时通用走时接口使用 ObsPy。
+```{toctree}
+:maxdepth: 1
+:caption: 读取与运行
+
+reading
+taup
+storage
+parallel
+cli
+troubleshooting
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: 对比与查阅
+
+spherical-timing
+backend-comparison
+validation
+api
+parameters
+changes
+references
+development
+```

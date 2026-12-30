@@ -1,0 +1,294 @@
+# Python 接口速查
+
+本页按工作步骤列出全部 99 个公开函数、类和方法。先找到用途，再从对应模块导入。
+各项输入的物理意义和单位见[参数表](parameters.md)。点击接口名可以查询参数顺序、默认值和返回类型。
+底层文件格式和非公开辅助函数另见[实现索引](../api/advanced.md)。
+
+```python
+from pygrnwang.read_syn import read_syn
+
+def vertical_velocity(library):
+    enu = read_syn(
+        method="spgrn2020", path_green=str(library),
+        event_depth_km=10.0, receiver_depth_km=1.0,
+        az_deg=20.0, dist_km=300.0,
+        focal_mechanism=[3.112616e16, 223.0, 47.0, 131.0],
+        srate=10.0, output_type="velo", rotate=True,
+        pad_zeros=True, shift=False,
+    )
+    return enu[2]
+```
+
+这个例子适用于[时间对照](spherical-timing.md)的 0.10 s 库。
+使用自己的库时，先核对实际深度、距离范围和采样率。
+
+## 建库、转换与完整性检查
+
+每种后端有独立的预处理器和执行函数。先用 `pre_process_*` 准备输入，再选择串行、
+单机多进程或 MPI 中的一种执行方式。建库后调用 `check_grnlib_*`，返回空列表表示
+没有检出文件或格式问题。要扫描非有限值可启用 `check_values=True`。
+分层静态计算先做 EDGRN 再做 EDCMP。QSSP 的 MPI 频谱和时域分两次运行。
+
+| 常用参数 | 怎样设置 |
+| --- | --- |
+| `path_green` | 库根目录绝对路径。部分执行器会改变当前工作目录 |
+| `processes_num` | 预处理时安排的并行任务数。实际并发还受任务数和内存限制 |
+| `check_finished` | 复用已成功的任务。改变模型或计算配置时请用新目录 |
+| `max_retries` | 失败后的额外尝试次数，0 表示只运行一次 |
+| `convert_pd2bin`、`remove_pd` | 支持时分别控制二进制转换和原始文本清理。首次检查建议保留文本 |
+
+详细参数按后端查阅[建库教程](backends.md)，并发与重试见[并行计算](parallel.md)。
+
+### `pygrnwang.create_edgrn_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_edgrn2 <pygrnwang.create_edgrn_bulk.pre_process_edgrn2>` | 写入分层模型、距离和带额外插值层的源深网格。 |
+| {py:obj}`create_grnlib_edgrn2_sequential <pygrnwang.create_edgrn_bulk.create_grnlib_edgrn2_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_edgrn2_parallel <pygrnwang.create_edgrn_bulk.create_grnlib_edgrn2_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_edgrn2_parallel_multi_nodes <pygrnwang.create_edgrn_bulk.create_grnlib_edgrn2_parallel_multi_nodes>` | 多节点 MPI 计算。启动前在共享路径完成一次预处理。 |
+| {py:obj}`check_grnlib_edgrn2 <pygrnwang.create_edgrn_bulk.check_grnlib_edgrn2>` | 核对文件与网格，返回问题列表。 |
+
+### `pygrnwang.create_edcmp_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_edcmp2 <pygrnwang.create_edcmp_bulk.pre_process_edcmp2>` | 为源深、观测深度和五种基解生成静态计算任务。 |
+| {py:obj}`create_grnlib_edcmp2_sequential <pygrnwang.create_edcmp_bulk.create_grnlib_edcmp2_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_edcmp2_parallel <pygrnwang.create_edcmp_bulk.create_grnlib_edcmp2_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_edcmp2_parallel_multi_nodes <pygrnwang.create_edcmp_bulk.create_grnlib_edcmp2_parallel_multi_nodes>` | 多节点 MPI 计算。启动前在共享路径完成一次预处理。 |
+| {py:obj}`convert_pd2bin_edcmp2_all <pygrnwang.create_edcmp_bulk.convert_pd2bin_edcmp2_all>` | 把已完成任务的文本结果转为供读取器使用的二进制文件。 |
+| {py:obj}`check_grnlib_edcmp2 <pygrnwang.create_edcmp_bulk.check_grnlib_edcmp2>` | 核对文件与网格，返回问题列表。 |
+
+### `pygrnwang.create_qseis06_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_qseis06 <pygrnwang.create_qseis06_bulk.pre_process_qseis06>` | 按源深、接收深度和距离网格写入模型、输入及任务分组。 |
+| {py:obj}`pre_process_qseis06_strain_rate <pygrnwang.create_qseis06_bulk.pre_process_qseis06_strain_rate>` | 生成含空间扰动节点的专用差分库输入。 |
+| {py:obj}`create_grnlib_qseis06_sequential <pygrnwang.create_qseis06_bulk.create_grnlib_qseis06_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_qseis06_parallel <pygrnwang.create_qseis06_bulk.create_grnlib_qseis06_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_qseis06_parallel_multi_nodes <pygrnwang.create_qseis06_bulk.create_grnlib_qseis06_parallel_multi_nodes>` | 多节点 MPI 计算。启动前在共享路径完成一次预处理。 |
+| {py:obj}`convert_pd2bin_qseis06_all <pygrnwang.create_qseis06_bulk.convert_pd2bin_qseis06_all>` | 把已完成任务的文本结果转为供读取器使用的二进制文件。 |
+| {py:obj}`check_grnlib_qseis06 <pygrnwang.create_qseis06_bulk.check_grnlib_qseis06>` | 核对文件与网格，返回问题列表。 |
+
+### `pygrnwang.create_qseis2025_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_qseis2025 <pygrnwang.create_qseis2025_bulk.pre_process_qseis2025>` | 按源深、接收深度和距离网格写入模型、输入及任务分组。 |
+| {py:obj}`create_grnlib_qseis2025_sequential <pygrnwang.create_qseis2025_bulk.create_grnlib_qseis2025_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_qseis2025_parallel <pygrnwang.create_qseis2025_bulk.create_grnlib_qseis2025_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_qseis2025_parallel_multi_nodes <pygrnwang.create_qseis2025_bulk.create_grnlib_qseis2025_parallel_multi_nodes>` | 多节点 MPI 计算。启动前在共享路径完成一次预处理。 |
+| {py:obj}`convert_pd2bin_qseis2025_all <pygrnwang.create_qseis2025_bulk.convert_pd2bin_qseis2025_all>` | 把已完成任务的文本结果转为供读取器使用的二进制文件。 |
+| {py:obj}`check_grnlib_qseis2025 <pygrnwang.create_qseis2025_bulk.check_grnlib_qseis2025>` | 核对文件与网格，返回问题列表。 |
+
+### `pygrnwang.create_spgrn2012_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_spgrn2012 <pygrnwang.create_spgrn2012_bulk.pre_process_spgrn2012>` | 按源深、接收深度和距离网格写入模型、输入及任务分组。 |
+| {py:obj}`create_grnlib_spgrn2012_sequential <pygrnwang.create_spgrn2012_bulk.create_grnlib_spgrn2012_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_spgrn2012_parallel <pygrnwang.create_spgrn2012_bulk.create_grnlib_spgrn2012_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_spgrn2012_parallel_multi_nodes <pygrnwang.create_spgrn2012_bulk.create_grnlib_spgrn2012_parallel_multi_nodes>` | 多节点 MPI 计算。启动前在共享路径完成一次预处理。 |
+| {py:obj}`check_grnlib_spgrn2012 <pygrnwang.create_spgrn2012_bulk.check_grnlib_spgrn2012>` | 核对文件与网格，返回问题列表。 |
+
+### `pygrnwang.create_spgrn2020_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_spgrn2020 <pygrnwang.create_spgrn2020_bulk.pre_process_spgrn2020>` | 按源深、接收深度和距离网格写入模型、输入及任务分组。 |
+| {py:obj}`create_grnlib_spgrn2020_sequential <pygrnwang.create_spgrn2020_bulk.create_grnlib_spgrn2020_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_spgrn2020_parallel <pygrnwang.create_spgrn2020_bulk.create_grnlib_spgrn2020_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_spgrn2020_parallel_multi_nodes <pygrnwang.create_spgrn2020_bulk.create_grnlib_spgrn2020_parallel_multi_nodes>` | 多节点 MPI 计算。启动前在共享路径完成一次预处理。 |
+| {py:obj}`check_grnlib_spgrn2020 <pygrnwang.create_spgrn2020_bulk.check_grnlib_spgrn2020>` | 核对文件与网格，返回问题列表。 |
+
+### `pygrnwang.create_qssp2020_bulk`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`pre_process_qssp2020 <pygrnwang.create_qssp2020_bulk.pre_process_qssp2020>` | 准备频谱和六个矩张量基解的输入及任务分组。 |
+| {py:obj}`create_grnlib_qssp2020_sequential <pygrnwang.create_qssp2020_bulk.create_grnlib_qssp2020_sequential>` | 串行执行准备好的任务并检查结果。 |
+| {py:obj}`create_grnlib_qssp2020_parallel <pygrnwang.create_qssp2020_bulk.create_grnlib_qssp2020_parallel>` | 使用本机多个进程执行准备好的任务。 |
+| {py:obj}`create_grnlib_qssp2020_spec_parallel_multi_nodes <pygrnwang.create_qssp2020_bulk.create_grnlib_qssp2020_spec_parallel_multi_nodes>` | 使用 MPI 计算频谱。完成并检查后再运行时域阶段。 |
+| {py:obj}`create_grnlib_qssp2020_func_parallel_multi_nodes <pygrnwang.create_qssp2020_bulk.create_grnlib_qssp2020_func_parallel_multi_nodes>` | 使用 MPI 从完整频谱合成时域，随后单独转换输出。 |
+| {py:obj}`convert_pd2bin_qssp2020_all <pygrnwang.create_qssp2020_bulk.convert_pd2bin_qssp2020_all>` | 把已完成任务的文本结果转为供读取器使用的二进制文件。 |
+| {py:obj}`check_grnlib_qssp2020 <pygrnwang.create_qssp2020_bulk.check_grnlib_qssp2020>` | 核对文件与网格，返回问题列表。 |
+
+## 读取、合成与缓存
+
+对于动力学库，`only_seismograms=True` 返回形状为（分量数，采样点数）的数组。
+设为 False 后，常规读取接口还会返回走时信息、重算到时以及所选节点位置。
+`shift=False` 时重算到时为 None。静态结果没有时间维。完整示例见[读取与处理](reading.md)。
+
+| 读取参数 | 单位或选择 |
+| --- | --- |
+| `event_depth_km`、`receiver_depth_km`、`dist_km` | km，深度向下为正 |
+| `az_deg` | 从震源指向台站，从北顺时针量取的角度 |
+| `focal_mechanism` | 三个角、地震矩加三个角、六分量矩张量或标量矩加六分量。静态库另按面积与滑移缩放 |
+| `srate`、`freq_band` | 输出采样率与滤波截止频率均按 Hz 给出，后者为频带上下限 |
+| `before_p`、`pad_zeros` | 分别选择相对 P 波或相对震源的时间窗，不能同时指定 |
+| `shift` | 按新位置的 P/S 到时修正波形。对照原始到时请保持 False |
+
+### `pygrnwang.read_syn`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`read_syn <pygrnwang.read_syn.read_syn>` | 按 method 选择动力学库。静态计算另用 seek_edcmp2。 |
+
+### `pygrnwang.read_qseis2025`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_qseis2025 <pygrnwang.read_qseis2025.seek_qseis2025>` | 读取 QSEIS2025 启用的向量、应变、应力或旋转等结果。 |
+
+### `pygrnwang.read_qseis06`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_qseis06 <pygrnwang.read_qseis06.seek_qseis06>` | 读取旧版 QSEIS06 三分量波形。空间导数另用差分接口。 |
+
+### `pygrnwang.read_qseis06_diff`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_qseis06_strain_rate_diff <pygrnwang.read_qseis06_diff.seek_qseis06_strain_rate_diff>` | 用扰动网格计算六分量应变率。需要预先建立差分库。 |
+| {py:obj}`seek_qseis06_stress_rate_diff <pygrnwang.read_qseis06_diff.seek_qseis06_stress_rate_diff>` | 从差分库及弹性参数计算六分量应力率。 |
+| {py:obj}`convert_strain2stress <pygrnwang.read_qseis06_diff.convert_strain2stress>` | 用各向同性弹性关系将应变张量换成应力张量。 |
+
+### `pygrnwang.read_spgrn2012`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_spgrn2012 <pygrnwang.read_spgrn2012.seek_spgrn2012>` | 用旧版 SPGRN 距离折合时间记录合成三分量波形。 |
+
+### `pygrnwang.read_spgrn2020`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_spgrn2020 <pygrnwang.read_spgrn2020.seek_spgrn2020>` | 从 SPGRN2020 十个基解合成波形，可按源深、接收深度与距离插值。 |
+| {py:obj}`GridGFCache <pygrnwang.read_spgrn2020.GridGFCache>` | 为一套 SPGRN2020 库缓存节点波形和走时。更换底层库时重新建缓存。 |
+| {py:obj}`GridGFCache.get_block <pygrnwang.read_spgrn2020.GridGFCache.get_block>` | 按准确深度节点和距离下标取基解块，并更新缓存访问顺序。 |
+| {py:obj}`GridGFCache.time_series <pygrnwang.read_spgrn2020.GridGFCache.time_series>` | 在共同时间网格上插值得到基解。n_cols 限制保留的列数。 |
+| {py:obj}`GridGFCache.tpts_table <pygrnwang.read_spgrn2020.GridGFCache.tpts_table>` | 从缓存读取最近节点的 P 和 S 走时信息。 |
+| {py:obj}`synthesize_from_cache <pygrnwang.read_spgrn2020.synthesize_from_cache>` | 对同一几何位置的多组震源机制批量合成，返回波形数组与走时表。 |
+
+### `pygrnwang.read_qssp2020`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_qssp2020 <pygrnwang.read_qssp2020.seek_qssp2020>` | 从已生成的 QSSP 时域库合成所选物理量。输出种类须在建库时开启。 |
+
+### `pygrnwang.read_by_qssp`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`read_by_qssp <pygrnwang.read_by_qssp.read_by_qssp>` | 用现有 QSSP 频谱直接算一个台站。保留原始时标时设 center_source=False。 |
+
+### `pygrnwang.read_edcmp`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_edcmp2 <pygrnwang.read_edcmp.seek_edcmp2>` | 查询一个静态源的分量向量。核对位错面积与滑移量。 |
+| {py:obj}`seek_edcmp2_bulk <pygrnwang.read_edcmp.seek_edcmp2_bulk>` | 按最近网格批量读汇总二进制文件。每行对应一次查询。 |
+
+### `pygrnwang.read_green_info_spgrn`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`read_green_info_spgrn <pygrnwang.read_green_info_spgrn.read_green_info_spgrn>` | 解析 GreenInfo 文件里的原生步长、点数和实际距离表。 |
+
+### `pygrnwang.read_tpts_table`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`read_tpts_table <pygrnwang.read_tpts_table.read_tpts_table>` | 按最近距离读取 SPGRN 原生到时、出射角与慢度。 |
+
+### `pygrnwang.utils`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`read_tpts_table <pygrnwang.utils.read_tpts_table>` | 按距离下标读取平直二进制走时表，返回 P、S 到时。 |
+
+## 走时与模型文件
+
+深度和距离以 km 输入，到时以秒返回。震相缺失时先检查有限性，再换算成样本号。
+用自定义模型时，先在主进程准备模型文件。见[走时与模型缓存](taup.md)。
+
+### `pygrnwang.pytaup`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`cal_first_p <pygrnwang.pytaup.cal_first_p>` | 计算首个可用 P 到时。 |
+| {py:obj}`cal_first_s <pygrnwang.pytaup.cal_first_s>` | 计算首个可用 S 到时。 |
+| {py:obj}`cal_first_p_s <pygrnwang.pytaup.cal_first_p_s>` | 一次返回 P、S 到时，单位为秒。 |
+| {py:obj}`taup_time_java <pygrnwang.pytaup.taup_time_java>` | 指定 Java TauP 后端查询震相、时间和射线参数，要求 JDK 可用。 |
+| {py:obj}`taup_create_npz_file <pygrnwang.pytaup.taup_create_npz_file>` | 准备模型并返回后续应使用的路径。Java 返回 ND，ObsPy 返回 NPZ。 |
+| {py:obj}`create_tpts_table <pygrnwang.pytaup.create_tpts_table>` | 按给定距离顺序写入 P、S 两个单精度二进制表。 |
+
+## 震源、坐标与信号处理
+
+震源张量通常使用北、东、下坐标。波形结果默认东、北、上，不能直接混用。
+尤其注意下面的地心坐标换算函数采用米。参见[科学约定](conventions.md)与[模型文件](models.md)。
+
+### `pygrnwang.focal_mechanism`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`check_convert_fm <pygrnwang.focal_mechanism.check_convert_fm>` | 把支持的震源参数统一为六分量矩张量，检查归一化条件。 |
+| {py:obj}`plane2mt <pygrnwang.focal_mechanism.plane2mt>` | 把走向、倾角、滑动角转换成矩张量。 |
+| {py:obj}`convert_mt_axis <pygrnwang.focal_mechanism.convert_mt_axis>` | 在 NED 和球坐标分量顺序之间转换。 |
+| {py:obj}`tensor2full_tensor_matrix <pygrnwang.focal_mechanism.tensor2full_tensor_matrix>` | 把六分量还原为 3×3 对称矩阵。 |
+| {py:obj}`moment_from_moment_tensor <pygrnwang.focal_mechanism.moment_from_moment_tensor>` | 按对称矩张量的范数计算标量矩，支持分量在前的批量输入。 |
+| {py:obj}`cal_m0_from_mt <pygrnwang.focal_mechanism.cal_m0_from_mt>` | 计算标量矩，单位与输入张量一致。 |
+| {py:obj}`mt2plane <pygrnwang.focal_mechanism.mt2plane>` | 从矩张量求双力偶节面、法向、滑动方向、主轴和特征值。 |
+| {py:obj}`plane2nd <pygrnwang.focal_mechanism.plane2nd>` | 由走向、倾角、滑动角求法向量和滑动向量。 |
+| {py:obj}`plane2tbp <pygrnwang.focal_mechanism.plane2tbp>` | 求张轴、中间轴、压轴三个方向。 |
+
+### `pygrnwang.geo`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`rotate_2d_points <pygrnwang.geo.rotate_2d_points>` | 按角度旋转平面点集。 |
+| {py:obj}`rotate_rtz_to_enz <pygrnwang.geo.rotate_rtz_to_enz>` | 把径向、横向和向上分量转换为东、北、上。 |
+| {py:obj}`create_rotate_z_mat <pygrnwang.geo.create_rotate_z_mat>` | 构造绕第三轴的旋转矩阵，输入角度为弧度。 |
+| {py:obj}`rotate_symmetric_tensor_series <pygrnwang.geo.rotate_symmetric_tensor_series>` | 按弧度旋转一系列对称张量，输入每行一个六分量张量。 |
+| {py:obj}`geo_2_r_earth <pygrnwang.geo.geo_2_r_earth>` | 经纬度和深度转换为地心直角坐标，深度与坐标均为米。 |
+| {py:obj}`r_earth_2_geo <pygrnwang.geo.r_earth_2_geo>` | 由地心坐标恢复纬度、经度和深度。 |
+| {py:obj}`convert_axis_delta_geo2ned <pygrnwang.geo.convert_axis_delta_geo2ned>` | 将两点之间的弦向量投影到参考点的北、东、下方向，输出米。 |
+| {py:obj}`convert_axis_delta_ned2geo <pygrnwang.geo.convert_axis_delta_ned2geo>` | 根据参考点和局部 NED 偏移反算目标点位置。 |
+
+### `pygrnwang.signal_process`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`taper <pygrnwang.signal_process.taper>` | 给一维记录两端加 Hann 窗。 |
+| {py:obj}`cal_sos <pygrnwang.signal_process.cal_sos>` | 生成巴特沃斯滤波器的二阶节系数。 |
+| {py:obj}`filter_butter <pygrnwang.signal_process.filter_butter>` | 按频带滤波，zero_phase=True 使用双向处理。 |
+| {py:obj}`resample <pygrnwang.signal_process.resample>` | 将等间隔数据转换到目标采样率，输入采样率用 Hz。 |
+| {py:obj}`linear_interp <pygrnwang.signal_process.linear_interp>` | 按指定输出点数作线性插值。 |
+
+### `pygrnwang.utils`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`read_nd <pygrnwang.utils.read_nd>` | 读取 ND 数值行，用 with_Q 区分四列和六列。 |
+| {py:obj}`read_material_nd <pygrnwang.utils.read_material_nd>` | 从 ak135fc 或四列 ND 文件选取目标深度处或更深的首个材料节点。 |
+| {py:obj}`read_layerd_material <pygrnwang.utils.read_layerd_material>` | 从分层厚度表选择材料。函数名沿用原拼写。 |
+| {py:obj}`convert_earth_model_nd2inp <pygrnwang.utils.convert_earth_model_nd2inp>` | 把六列模型转为带层号的求解器输入。 |
+| {py:obj}`convert_earth_model_nd2nd_without_Q <pygrnwang.utils.convert_earth_model_nd2nd_without_Q>` | 去掉 Q 值两列，保留走时模型需要的速度、密度和分界。 |
+| {py:obj}`create_stf <pygrnwang.utils.create_stf>` | 按持续时间和采样率生成归一化的 sin² 震源率函数。 |
+| {py:obj}`cal_grid <pygrnwang.utils.cal_grid>` | 生成等距网格。无法整除时末点可超过目标上限。 |
+
+### `pygrnwang.create_nd_by_crust1_ak135`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`create_nd_by_crust1_ak135 <pygrnwang.create_nd_by_crust1_ak135.create_nd_by_crust1_ak135>` | 用当地 CRUST1 地壳和 AK135 地幔拼接速度模型。 |
+
+### `pygrnwang.crust1`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`CrustModel <pygrnwang.crust1.CrustModel>` | 载入 CRUST1 地壳模型数据。 |
+| {py:obj}`CrustModel.get_point <pygrnwang.crust1.CrustModel.get_point>` | 按经纬度查询地壳各层参数。 |

@@ -1,6 +1,15 @@
 # 安装
 
-## 安装发布包
+## 用 pip 安装
+
+如果已经有匹配的本地 wheel，可直接安装文件。下面以 Windows 64 位、
+CPython 3.12 为例，请在文件所在目录运行，或将文件名换成完整路径。
+
+```powershell
+python -m pip install .\pygrnwang-3.1.0-cp312-cp312-win_amd64.whl
+```
+
+若从软件源安装，请先核对可用版本。
 
 在已激活的 Python 环境中执行：
 
@@ -10,13 +19,12 @@ python -m pip install pygrnwang
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-Python 最低版本为 **3.9**。发布配置覆盖 Linux x86-64、Windows x86-64 和 macOS Apple Silicon；具体版本能否直接安装 wheel，应以该次发布的文件为准。没有匹配 wheel 时，pip 可能转为源码编译，需要 `gfortran`。可用 `--only-binary=pygrnwang` 要求仅安装本库的 wheel。
+Python 最低版本为 **3.9**。常用平台包括 Linux x86-64、Windows x86-64 和 macOS Apple Silicon。安装前核对 Python 版本与处理器架构。没有匹配 wheel 时，pip 可能转为源码编译，需要 `gfortran`。可用 `--only-binary=pygrnwang` 要求仅安装本库的 wheel。
 
 ```{important}
 当前 Unix 系统上的 Python 批量计算函数查找环境 `bin/<solver>.bin`，
 而标准 wheel 将原生程序保存在包内 `pygrnwang/exec`，因此可能报告找不到程序。
 命令行包装器能找到包内副本；本教程的完整建库流程请使用下方源码可编辑安装。
-这是已有打包路径限制，本轮文档工作不修改计算行为。
 ```
 
 ## 准备教程环境
