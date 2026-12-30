@@ -140,7 +140,7 @@ c
 c	READ IN GREEN'S FUNCTIONS
 c	=========================
 c
-	lendir=index(grndir,' ')-1
+	lendir=len_trim(grndir)
 	grnss=grndir(1:lendir)//grnss0
 	grnds=grndir(1:lendir)//grnds0
 	grncl=grndir(1:lendir)//grncl0

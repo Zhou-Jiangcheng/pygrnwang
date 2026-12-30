@@ -124,12 +124,13 @@ def pre_process_edcmp2(
     lam=30516224000,
     mu=33701888000,
 ):
-    """Prepare the edcmp library grid, input files and job groups.
+    """Prepare the EDCMP grid, input files and job groups.
 
     Parameters
     ----------
     processes_num : int
-        Positive worker count used to group jobs; MPI rank count must match the prepared group width.
+        Local worker count for EDCMP, independent of the EDGRN worker count.
+        For MPI, match the number of ranks to the prepared group width.
     path_green : str
         Absolute library root containing green_lib_info.json and backend subdirectories.
     grn_source_depth_range : list of float
@@ -165,7 +166,10 @@ def pre_process_edcmp2(
 
     Notes
     -----
-    See the edcmp tutorial for a complete prepare, run and read workflow. Preprocessing writes inputs and travel-time/model metadata; run the matching create_grnlib function to calculate Green functions. Run EDGRN preparation first: this function reads and updates its metadata, even for homogeneous-half-space mode.
+    Run pre_process_edgrn2 first. This function updates the shared
+    green_lib_info.json even for a homogeneous half-space. In layered mode,
+    use the requested EDGRN depth range here. The extra interpolation depth
+    belongs only to the EDGRN tables.
     """
     # Load the current Green's function library information.
     with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
@@ -232,6 +236,9 @@ def pre_process_edcmp2(
                 "the edcmp2 grid is the one seek_edcmp2 will use." % (key, value, old)
             )
         green_info[key] = value
+    # The two stages share this metadata, but may use different pool sizes.
+    green_info.setdefault("edgrn_processes_num", green_info.get("processes_num"))
+    green_info["processes_num"] = processes_num
     green_info["layered"] = layered
     if layered:
         green_info["lam"] = None
@@ -404,18 +411,21 @@ def convert_pd2bin_edcmp2_all(path_green, remove=False):
     Returns
     -------
     None
-        Writes backend inputs, metadata or output files to the library.
+        Writes a binary file for each job and a combined file for each
+        selected observable in the library root.
 
     Raises
     ------
     OSError
         Required files are missing or output paths cannot be read or written.
     RuntimeError
-        A job's output is incomplete; nothing is converted.
+        A job has incomplete output or logged an ignored source or distance.
 
     Notes
     -----
-    See the edcmp tutorial for a complete prepare, run and read workflow. Conversion is a storage operation; it does not resample or change physical units.
+    Conversion removes the two coordinate columns and preserves the physical
+    units. The axes of each combined ``edcmp2_<output>.bin`` file are source
+    depth, receiver depth, basis index, distance and component.
     """
     print("converting ascii files to binary float32 files")
     green_info = _load_green_info(path_green)
@@ -461,7 +471,7 @@ def convert_pd2bin_edcmp2_all(path_green, remove=False):
 
 
 def check_grnlib_edcmp2(path_green, check_values=False):
-    """Check that an edcmp library holds every file the readers need.
+    """Check EDCMP job logs, outputs and any existing combined binaries.
 
     Parameters
     ----------
@@ -473,7 +483,7 @@ def check_grnlib_edcmp2(path_green, check_values=False):
     Returns
     -------
     problems : list of str
-        One line per missing or incomplete file; empty when the library is complete.
+        One message per problem. An empty list means all checks passed.
 
     Raises
     ------
@@ -482,7 +492,13 @@ def check_grnlib_edcmp2(path_green, check_values=False):
 
     Notes
     -----
-    For every source depth, receiver depth and base mechanism, each output selected by output_observables must exist as <output>.bin with one row per distance, or as a complete hs.<output> file. Combined edcmp2_<output>.bin files, when present, must hold every job. The edgrn tables are checked by check_grnlib_edgrn2. Rerun the create_grnlib function with check_finished=True to recompute only incomplete jobs.
+    For each selected observable, the checker prefers the job's binary
+    file and falls back to the ASCII table. It also flags ignored sources
+    or distances recorded in .finished or .failed logs, including old runs.
+
+    Missing combined files are allowed. Run convert_pd2bin_edcmp2_all
+    before using seek_edcmp2_bulk. Check the underlying EDGRN tables
+    separately with check_grnlib_edgrn2.
     """
     green_info = _load_green_info(path_green)
     event_depth_list, obs_depth_list, n_dist = _grid(green_info)

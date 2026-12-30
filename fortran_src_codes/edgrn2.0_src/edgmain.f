@@ -63,7 +63,7 @@ c
         double precision u(10,nrmax)
         character*160 inputfile,outdir,grnfile0(3),reports(3)
 	character*160 grnfile(3)
-	character*180 dataline
+	character*256 dataline
 c
 c       read input file file
 c
@@ -149,7 +149,7 @@ c
 	call getdata(10,dataline)
         read(dataline,*)outdir,(grnfile0(i),i=1,3)
 c
-	len=index(outdir,' ')-1
+	len=len_trim(outdir)
 c
 	if(len.lt.1)then
 	  stop ' Error in edkmain: wrong for output directory!'
@@ -228,7 +228,7 @@ c
 	reports(1)='Source type: strike-slip'
 	reports(2)='Source type: dip-slip'
 	reports(3)='Source type: compensated linear vector dipole'
-	len=index(inputfile,' ')-1
+	len=len_trim(inputfile)
 c
 	do istype=1,3
 c

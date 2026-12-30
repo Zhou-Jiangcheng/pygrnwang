@@ -43,13 +43,13 @@ c
 	character*100 title
 	character*160 outfile
 c
-	lendir=index(outdir,' ')-1
+	lendir=len_trim(outdir)
 c
 	if(lendir.lt.1)then
 	  stop ' Error in edcmain: wrong for output directory!'
 	endif
 c
-	leninf=index(infile,' ')-1
+	leninf=len_trim(infile)
 c
 c	DATA OUTPUT
 c	===========

@@ -136,15 +136,19 @@ def seek_edcmp2(
     rotate : bool, optional
         Rotate vector output to east, north, up when True; False retains radial, transverse, up. Tensor layouts are specified in Notes. Default: True.
     check_convert_pure_dp : bool, optional
-        Project to the double-couple mechanism extracted by mt2plane. Both branches normalize scalar moment to one; False does not preserve input moment magnitude. Default: True.
+        Project the mechanism onto a double couple by default. Both settings
+        normalize the scalar moment to one.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        Select 'disp' (default), 'strain', 'stress' or 'tilt'.
     times_mu : bool, optional
-        True retains raw rigidity-scaled Green values; False divides by source-node shear modulus from model_name. Default: False.
+        False (default) divides the basis response by the source shear
+        modulus in Pa. True keeps the unit-potency response.
     area_km_sq : float or None, optional
-        Multiply the result by this area in km2 converted to m2. Does not automatically supply the missing rigidity or slip factor. Default: None.
+        If supplied, multiply by the area after conversion from km² to m².
     model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+        Built-in 'ak135fc' (default) or a four-column ND file such as noQ.nd.
+        Used only when times_mu=False. Match the source rigidity used to
+        build the library. The reader does not infer it from green_info.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
 
@@ -162,7 +166,19 @@ def seek_edcmp2(
 
     Notes
     -----
-    Supported output_type values: disp, strain, stress, tilt. With rotate=True vector rows are east, north, up, tensor rows are [ee, en, eu, nn, nu, uu], and tilt rows are east, north. With rotate=False vectors are radial, transverse, up and tensors are [rr, rt, ru, tt, tu, uu]. All mechanisms are normalized to unit scalar moment. With times_mu=False and no area/slip factor, output is per N m: displacement m/(N m), strain 1/(N m), stress Pa/(N m), tilt rad/(N m). Multiply by the desired seismic moment to obtain physical values. Alternatively times_mu=True with area in km2 and slip in m supplies the mu*A*slip scaling; the single-query function requires applying slip externally. Area alone with times_mu=False does not restore rigidity. Material lookup accepts built-in ak135fc or a four-column no-Q ND path; it is independent of the model metadata. Use the same elastic structure as the library. See the EDGRN/EDCMP tutorial.
+    With rotate=True, displacement is east, north, up and the tensor order
+    is [ee, en, eu, nn, nu, uu]. With rotate=False, displacement is radial,
+    transverse, up and the tensor order is [rr, rt, ru, tt, tu, uu]. Tilt
+    follows the two horizontal components in either frame.
+
+    Without area or slip factors, times_mu=False gives a kernel per N m.
+    Multiply by the desired seismic moment in N m to obtain displacement
+    in m, dimensionless strain, stress in Pa or tilt in rad.
+    Alternatively, set times_mu=True, supply area_km_sq and multiply the
+    returned values by slip in metres. Apply only one of these scalings.
+
+    The reader uses per-job binaries when available and otherwise reads
+    the corresponding ASCII tables.
     """
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
@@ -313,17 +329,21 @@ def seek_edcmp2_bulk(
     rotate : bool, optional
         Rotate vector output to east, north, up when True; False retains radial, transverse, up. Tensor layouts are specified in Notes. Default: True.
     check_convert_pure_dp : bool, optional
-        Project to the double-couple mechanism extracted by mt2plane. Both branches normalize scalar moment to one; False does not preserve input moment magnitude. Default: True.
+        Project the mechanism onto a double couple by default. Both settings
+        normalize the scalar moment to one.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        Select 'disp' (default), 'strain', 'stress' or 'tilt'.
     times_mu : bool, optional
-        True retains raw rigidity-scaled Green values; False divides by source-node shear modulus from model_name. Default: False.
+        False (default) divides the basis response by the source shear
+        modulus in Pa. True keeps the unit-potency response.
     area_km_sq_arr : array_like or None, optional
-        Subfault areas in km2, shape (N,), multiplied after conversion to m2. Default: None.
+        One area in km² per query, shape (N,). Converted to m² before scaling.
     slip_m_arr : array_like or None, optional
-        Subfault slips in m, shape (N,), multiplied into output rows. Default: None.
+        One slip in metres per query, shape (N,). Lists and arrays are accepted.
     model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+        Built-in 'ak135fc' (default) or a four-column ND file such as noQ.nd.
+        Used only when times_mu=False. Match the source rigidity used to
+        build the library. The reader does not infer it from green_info.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
 
@@ -341,7 +361,21 @@ def seek_edcmp2_bulk(
 
     Notes
     -----
-    Supported output_type values: disp, strain, stress, tilt. With rotate=True vector rows are east, north, up, tensor rows are [ee, en, eu, nn, nu, uu], and tilt rows are east, north. With rotate=False vectors are radial, transverse, up and tensors are [rr, rt, ru, tt, tu, uu]. All mechanisms are normalized to unit scalar moment. With times_mu=False and no area/slip factor, output is per N m: displacement m/(N m), strain 1/(N m), stress Pa/(N m), tilt rad/(N m). Multiply by the desired seismic moment to obtain physical values. Alternatively times_mu=True with area in km2 and slip in m supplies the mu*A*slip scaling; the single-query function requires applying slip externally. Area alone with times_mu=False does not restore rigidity. Material lookup accepts built-in ak135fc or a four-column no-Q ND path; it is independent of the model metadata. Use the same elastic structure as the library. See the EDGRN/EDCMP tutorial. Run convert_pd2bin_edcmp2_all first. The batch reader requires root-level edcmp2_<output_type>.bin files.
+    Run convert_pd2bin_edcmp2_all to generate the combined file
+    ``edcmp2_<output_type>.bin`` in the library root. Each row in the returned
+    array corresponds to one query at the nearest stored geometry.
+
+    With rotate=True, displacement is east, north, up and the tensor order
+    is [ee, en, eu, nn, nu, uu]. With rotate=False, displacement is radial,
+    transverse, up and the tensor order is [rr, rt, ru, tt, tu, uu]. Tilt
+    follows the two horizontal components in either frame.
+
+    Without area or slip factors, times_mu=False gives a kernel per N m.
+    Multiply by the desired seismic moment in N m to obtain displacement
+    in m, dimensionless strain, stress in Pa or tilt in rad.
+    Alternatively, set times_mu=True and supply both area_km_sq_arr and
+    slip_m_arr. Each row then has physical units without a further moment
+    factor.
     """
     event_depth_km_arr = np.asarray(event_depth_km_arr, dtype=float)
     receiver_depth_km_arr = np.asarray(receiver_depth_km_arr, dtype=float)
@@ -483,7 +517,8 @@ def seek_edcmp2_bulk(
     # --- coordinate transforms (fully vectorised) ---
 
     if cha_num == 3:
-        # displacement: [Ux(R), Uy(T_edcmp), Uz(Up)] → t_code=-y, z_code=-z
+        # EDCMP uses positive down. For a receiver due north, radial is
+        # north, transverse is west, and up is the negative of z.
         v_rtz = np.empty((N, 3))
         v_rtz[:, 0] = v_ned[:, 0]
         v_rtz[:, 1] = -v_ned[:, 1]
@@ -520,10 +555,9 @@ def seek_edcmp2_bulk(
 
     else:
         # stress / strain (cha_num=6)
-        # edcmp columns: [Sxx, Syy, Szz, Sxy, Syz, Szx]  (x=R, y=T_edcmp, z=Up)
-        # sign convention t_code=-y, z_code=-z → Q=diag(1,-1,-1):
-        #   σ_ij_code = Q_ia Q_jb σ_ab_edcmp
-        # reorder to [rr, rt, rz, tt, tz, zz] = [xx, xy, xz, yy, yz, zz] for rotate fn
+        # EDCMP stores [xx, yy, zz, xy, yz, zx] in north, east, down.
+        # Transform each tensor with diag(1, -1, -1) on both sides and
+        # reorder to [rr, rt, ru, tt, tu, uu] before rotation.
         v_rtz = np.empty((N, 6))
         v_rtz[:, 0] = v_ned[:, 0]  # σ_rr = +Sxx
         v_rtz[:, 1] = -v_ned[:, 3]  # σ_rt = -Sxy  (one sign flip)
@@ -566,9 +600,15 @@ def seek_edcmp2_bulk(
         results = results / mu_per_dep[dep_idx][:, np.newaxis]
 
     if area_km_sq_arr is not None:
+        area_km_sq_arr = np.asarray(area_km_sq_arr, dtype=float)
+        if area_km_sq_arr.shape != (N,):
+            raise ValueError("area_km_sq_arr must contain one area per query")
         results = results * (area_km_sq_arr[:, np.newaxis] * 1e6)  # km² -> m²
 
     if slip_m_arr is not None:
+        slip_m_arr = np.asarray(slip_m_arr, dtype=float)
+        if slip_m_arr.shape != (N,):
+            raise ValueError("slip_m_arr must contain one slip per query")
         results = results * slip_m_arr[:, np.newaxis]
 
     return results.astype(np.float32)

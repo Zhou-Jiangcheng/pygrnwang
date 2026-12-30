@@ -74,18 +74,18 @@ def pre_process_edgrn2(
     path_nd=None,
     earth_model_layer_num=None,
 ):
-    # print("preprocessing edgrn2")
-
-    """Prepare the edgrn library grid, input files and job groups.
+    """Prepare the EDGRN grid, input files and job groups.
 
     Parameters
     ----------
     processes_num : int
-        Positive worker count used to group jobs; MPI rank count must match the prepared group width.
+        Local worker count for EDGRN. For MPI, match the number of ranks
+        to the prepared group width.
     path_green : str
-        Absolute library root containing green_lib_info.json and backend subdirectories.
+        Absolute root directory for the new or existing library.
     grn_source_depth_range : list of float
-        Minimum and maximum source depths in km.
+        Minimum and maximum source depths in km. EDGRN computes one extra
+        depth below the final grid node for the 1 m EDCMP source rectangles.
     grn_source_delta_depth : float
         Positive source-depth grid increment in km.
     grn_dist_range : list of float
@@ -95,9 +95,11 @@ def pre_process_edgrn2(
     obs_depth_list : list of float
         Nonempty receiver depth list in km, positive down.
     wavenumber_sampling_rate : float, optional
-        Dimensionless spatial Nyquist oversampling factor for wavenumber integration. Default: 12.
-    path_nd : str or None, optional
-        Six-column named-discontinuity model path: depth (km), Vp/Vs (km/s), density (g/cm3), Qp/Qs. Bulk preprocessing requires a real path even though the signature default is None. Default: None.
+        Positive dimensionless oversampling factor for wavenumber integration.
+        Fractional values are supported. The default is 12.
+    path_nd : str
+        Path to a six-column ND model containing depth (km), Vp and Vs (km/s),
+        density (g/cm³), Qp and Qs. Bulk preparation requires this file.
     earth_model_layer_num : int or None, optional
         Number of numeric model rows retained, not the number of discontinuities; None retains all. Default: None.
 
@@ -111,11 +113,15 @@ def pre_process_edgrn2(
     OSError
         Required files are missing or output paths cannot be read or written.
     ValueError
-        The grid has fewer than 2 or more than 10000 distances, fewer than 2 or more than 401 source depths (the limits of edgrn2 and edcmp2), or an output path is longer than the 160 characters edgrn2 can hold.
+        The requested grid has fewer than 2 or more than 10,000 distances,
+        fewer than 2 or more than 401 source depths, or an output path
+        exceeds 160 characters.
 
     Notes
     -----
-    See the edgrn tutorial for a complete prepare, run and read workflow. Preprocessing writes inputs and travel-time/model metadata; run the matching create_grnlib function to calculate Green functions.
+    This step writes the per-receiver inputs, job groups, green_lib_info.json
+    and a four-column noQ.nd for material lookup. Run an EDGRN builder next
+    to calculate the three static Green's function tables.
     """
     n_dist = len(cal_grid(grn_dist_range[0], grn_dist_range[1], grn_delta_dist))
     n_source_depth = len(
@@ -252,7 +258,8 @@ def create_grnlib_edgrn2_parallel(
     """
     s = datetime.datetime.now()
     with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
-        processes = json.load(fr).get("processes_num", None)
+        info = json.load(fr)
+        processes = info.get("edgrn_processes_num", info.get("processes_num"))
     problems = run_until_complete(
         lambda tasks: run_jobs_parallel(
             _run_job, tasks, processes, memory_per_job_gb, desc="Computing Green's function library"
@@ -332,7 +339,11 @@ def check_grnlib_edgrn2(path_green):
 
     Notes
     -----
-    For every receiver depth, edgrn.ss, edgrn.ds and edgrn.cl must hold one row per distance and source depth listed in their own parameter line. Rerun the create_grnlib function with check_finished=True to recompute only incomplete jobs.
+    Each receiver directory needs edgrn.ss, edgrn.ds and edgrn.cl. Each
+    table must have one row per distance and source depth in its header.
+    When grn.inp is present, its depth count must match the table header.
+    This detects unpadded tables after rerunning the current preprocessor.
+    Input changes that preserve the depth count still require a fresh run.
     """
     with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
         obs_depth_list = json.load(fr)["obs_depth_list"]

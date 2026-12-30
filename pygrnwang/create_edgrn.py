@@ -4,8 +4,8 @@ import math
 from .edgrn2inp import s as str_inp
 from .utils import convert_earth_model_nd2inp, call_exe
 
-# edgrn2 computes at most nrmax=10001 distances and nzsmax=401 source depths
-# (edgglobal.h), but edcmp2 reads at most NRMAX=10000 distances (edcglobal.h)
+# EDGRN supports 10001 distances, EDCMP reads 10000. Both allow 402 depths,
+# one of which is reserved for interpolation below the last requested layer.
 EDGRN2_NRMAX = 10000
 EDGRN2_NZSMAX = 401
 # edgrn2 arrays are static and small: about 10 MiB per process (measured)
@@ -25,6 +25,11 @@ def create_inp_edgrn2(
     path_nd=None,
     earth_model_layer_num=None,
 ):
+    """Write grn.inp for one receiver depth and a regular EDGRN grid.
+
+    Distances and depths are supplied in km and written in metres. The
+    output grid includes one extra source depth for EDCMP interpolation.
+    """
     lines = str_inp.split("\n")
     lines = [line + "\n" for line in lines]
     lines_earth = lines[84:-1]
@@ -46,13 +51,17 @@ def create_inp_edgrn2(
         )
         + 1
     )
+    # EDCMP places the centre of a dipping 1 m rectangle up to 0.5 m
+    # below its nominal top edge. Keep that centre inside the EDGRN table
+    # without adding another source to the public EDCMP grid.
+    n_source_depth += 1
     lines[41] = "%d %f %f\n" % (
         n_source_depth,
         grn_source_depth_range[0] * 1e3,
         (grn_source_depth_range[0] + (n_source_depth - 1) * grn_delta_source_depth)
         * 1e3,
     )
-    lines[51] = "%d\n" % wavenumber_sampling_rate
+    lines[51] = "%.17g\n" % wavenumber_sampling_rate
     path_edgrn_obs_dep = str(os.path.join(path_green, "edgrn2", "%.2f" % obs_depth, ""))
     lines[61] = "'%s' 'edgrn.ss' 'edgrn.ds' 'edgrn.cl'\n" % (path_edgrn_obs_dep)
 
@@ -60,10 +69,9 @@ def create_inp_edgrn2(
         lines_earth = convert_earth_model_nd2inp(
             path_nd=path_nd, path_output="earth_model.dat"
         )
-        # nd model is 'no depth[km] vp[km/s] vs[km/s] ro[g/cm^3] qp qs';
-        # edgrn2 wants 'no depth[m] vp[m/s] vs[m/s] ro[kg/m^3]' without qp/qs.
-        # The template lines kept above are already SI and have no qp/qs,
-        # so they must not go through this conversion.
+        # Keep the row number, drop Qp and Qs, and convert depth, Vp, Vs
+        # and density from km, km/s and g/cm³ to m, m/s and kg/m³.
+        # The built-in template already uses SI units.
         for i in range(len(lines_earth)):
             temp = lines_earth[i].split()
             lines_earth[i] = (
@@ -87,6 +95,20 @@ def check_output_edgrn2(path_obs_dep):
     Each table has comment lines, a parameter line starting with the numbers
     of distances and source depths, then one row per distance and source depth.
     """
+    # A previously finished table may still lack the extra depth after
+    # preprocessing. Compare with the prepared job before reusing it.
+    path_inp = os.path.join(path_obs_dep, "grn.inp")
+    expected_depths = None
+    if os.path.isfile(path_inp):
+        with open(path_inp, "rb") as fr:
+            data = (s for s in fr if s.strip() and not s.lstrip().startswith(b"#"))
+            try:
+                next(data)  # receiver depth
+                next(data)  # distance grid
+                expected_depths = int(next(data).split()[0])
+            except (StopIteration, ValueError):
+                return ["%s has no source-depth grid" % path_inp]
+
     problems = []
     for name, n_cols in EDGRN2_TABLES:
         path = os.path.join(path_obs_dep, name)
@@ -101,12 +123,17 @@ def check_output_edgrn2(path_obs_dep):
             ]
         try:
             params = lines[0].split()
-            n_rows = int(params[0]) * int(params[3])
+            n_depths = int(params[3])
+            n_rows = int(params[0]) * n_depths
         except (IndexError, ValueError):
             problems.append("%s has no parameter line" % path)
             continue
+        if expected_depths is not None and n_depths != expected_depths:
+            problems.append(
+                "%s has %d source depths, expected %d" % (path, n_depths, expected_depths)
+            )
         rows = lines[1:]
-        if len(rows) != n_rows or len(rows[-1].split()) != n_cols:
+        if not rows or len(rows) != n_rows or len(rows[-1].split()) != n_cols:
             problems.append(
                 "%s is incomplete: %d rows, expected %d" % (path, len(rows), n_rows)
             )
@@ -122,7 +149,7 @@ def call_edgrn2(obs_depth, path_green, check_finished=False):
     if (
         check_finished
         and os.path.exists(path_finished)
-        and len(os.listdir(sub_sub_dir)) > 2
+        and not check_output_edgrn2(sub_sub_dir)
     ):
         with open(path_finished, "r", encoding="utf-8") as fr:
             output = fr.readlines()

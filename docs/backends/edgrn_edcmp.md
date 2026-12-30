@@ -11,9 +11,8 @@ displacement, strain, stress or tilt at a query point.
 python examples/edgrn_edcmp.py
 ```
 
-The script runs four necessary steps: EDGRN preprocessing/calculation,
-EDCMP preprocessing/calculation using the same tables, format conversion,
-and displacement reading with explicit seismic-moment scaling.
+The script builds the EDGRN tables, runs EDCMP, converts the outputs
+to binary and scales the resulting displacements by seismic moment.
 
 ```{literalinclude} ../../examples/edgrn_edcmp.py
 :language: python
@@ -26,11 +25,11 @@ and displacement reading with explicit seismic-moment scaling.
 Static displacement in metres. There is no time axis or sampling interval.
 ```
 
-The model uses the first 24 numeric rows. EDGRN requires at least two
-source depths, so the library contains 10 and 11 km and the example
-queries 10 km. Both stages use distances 0, 30, 60, 90 and 120 km, while
-plots query the interior 30/60/90 km points. The extra margin avoids
-finite-dislocation geometry crossing the table boundary.
+The model uses the first 24 numeric rows. The EDCMP grid contains 10 and
+11 km and the example queries 10 km. EDGRN adds an internal depth at
+12 km for interpolation because a dipping rectangle's centre lies below
+its top edge. Both stages use distances 0, 30, 60, 90 and 120 km.
+The plots query the interior 30/60/90 km points.
 
 The default output is `examples/output/edgrn_edcmp/` with `disp.npz`,
 `disp.png` and `summary.json`. The saved array has shape `(3, 3)`:
@@ -41,8 +40,13 @@ one E/N/up vector per queried distance.
 Keep source depth range/increment, receiver depth list, distance
 range/increment and root directory consistent between EDGRN and EDCMP.
 The wrappers accept km and convert the backend inputs to metres.
-`wavenumber_sampling_rate` controls EDGRN numerical integration;
-converge it for your geometry and material model.
+Pass the same requested source depths to both preprocessors. Only EDGRN
+adds the extra node, one grid interval below the deepest requested node.
+You can set `processes_num` independently for each stage.
+
+`wavenumber_sampling_rate` is a dimensionless oversampling factor for
+EDGRN integration. Fractional values are supported. Check convergence
+for your geometry and material model.
 
 `layered=True` makes EDCMP use EDGRN's `edgrn.ss`, `edgrn.ds` and
 `edgrn.cl`. The low-level EDCMP writer also has a homogeneous half-space
@@ -62,15 +66,19 @@ EDCMP readers normalize a supplied mechanism to scalar moment 1, regardless
 of whether the mechanism contains an explicit `M0`. The example requests
 the default `times_mu=False` kernel and then multiplies by `10^15 N m`.
 
-The material lookup must receive the generated **four-column `noQ.nd`**,
-not the six-column propagation model. Passing the latter can produce an
-incorrect modulus through the low-level reshape without a useful error.
-The script supplies the correct material file.
+With `times_mu=False`, the reader divides by the source shear modulus
+in Pa. Set `model_name` to the generated **four-column `noQ.nd`** for
+the example model. The default is the built-in `ak135fc`. The reader
+rejects six-column propagation files and does not look up `mu` in
+`green_lib_info.json`. For a homogeneous half-space, supply a model
+with the same shear modulus used by EDCMP.
 
 Alternatively, `times_mu=True` retains unit-slip, unit-area basis values.
 Combined with `area_km_sq=A` and an external slip factor in metres, it
-gives the corresponding dislocation response. The bulk reader also accepts
-`slip_m_arr`. Do not multiply that area/slip-scaled result by `M0` again.
+gives the corresponding dislocation response. The bulk reader accepts
+`area_km_sq_arr` and `slip_m_arr` as lists or arrays with one value per
+query. Both readers convert areas from km² to m². Do not multiply the
+area- and slip-scaled result by `M0` again.
 See the full [normalization contract](../conventions.md#edcmp-normalization).
 
 `check_convert_pure_dp=True` projects source shape to a double couple.
@@ -80,19 +88,45 @@ isotropic-source basis.
 
 ## Files and result interpretation
 
-EDGRN writes under `edgrn2/<receiver>/`; EDCMP writes five source-basis
-directories under `edcmp2/<source>/<receiver>/`. The sequential EDCMP
-builder does not call the bulk converter automatically, so the script
-explicitly invokes `convert_pd2bin_edcmp2_all`. The converted whole-grid
-files are also needed for `seek_edcmp2_bulk`.
+EDGRN stores its tables under `edgrn2/<receiver>/`. EDCMP stores each
+basis response under `edcmp2/<source>/<receiver>/<basis>/`, with depths
+in km and basis indices 0–4.
 
-Single queries return vectors: length 3 for displacement, 6 for
-strain/stress and 2 for tilt. Rotated strain/stress order is
-EE/EN/EU/NN/NU/UU; unrotated order is RR/RT/RZ/TT/TZ/ZZ.
-Tensor strain is dimensionless, stress is Pa and tilt is rad after the
-appropriate amplitude scaling.
+- `seek_edcmp2` reads the local `<output>.bin` when available and
+  otherwise uses `hs.<output>`.
+- `seek_edcmp2_bulk` requires the combined `edcmp2_<output>.bin` in the
+  library root. Run `convert_pd2bin_edcmp2_all` after a sequential or
+  MPI calculation. The local parallel builder converts by default.
+
+The table gives component order and units after physical scaling.
+
+| Output | `rotate=True` | `rotate=False` | Unit |
+| --- | --- | --- | --- |
+| `disp` | E, N, U | R, T, U | m |
+| `strain` | EE, EN, EU, NN, NU, UU | RR, RT, RU, TT, TU, UU | dimensionless |
+| `stress` | EE, EN, EU, NN, NU, UU | RR, RT, RU, TT, TU, UU | Pa |
+| `tilt` | E, N | R, T | rad |
 
 These are static results, not the final sample of a dynamic waveform
 with an arbitrary time window. A comparison with dynamic late-time
 response requires matching source normalization, half-space physics,
 converged low-frequency content and a sufficiently long trace.
+
+## Check an existing library
+
+Run `check_grnlib_edgrn2` for the tables and `check_grnlib_edcmp2` for the
+responses. The latter checks combined binary files only when present.
+It flags ignored sources or distances in `.finished` and `.failed` logs.
+An old job can have the expected number of rows even when EDCMP skipped
+the deepest source. Without the logs, a file-size check cannot detect
+that loss.
+
+For affected libraries, repeat both preprocessing and calculation stages
+in a fresh directory, then regenerate the combined binaries. Check
+distance coverage separately if the log mentions ignored distances.
+The extra depth only extends the vertical grid.
+
+Use updated EDGRN and EDCMP executables for paths containing spaces or
+for the full 401 requested source depths plus the extra interpolation
+depth. Older executables can truncate paths at a space or reject the
+402nd depth.

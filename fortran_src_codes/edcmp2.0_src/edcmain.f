@@ -107,7 +107,7 @@ c~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	double complex cxyrec1,cxyrec2
 	double complex cxyrec(NRECMAX)
 	character*160 infile,grndir,grnss,grnds,grncl
-	character*180 dataline
+	character*256 dataline
 c~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 c	END DECLARATIONS
 c	================

@@ -44,18 +44,13 @@ def create_inp_edcmp2(
     lam: float = 30516224000.0,
     mu: float = 33701888000.0,
 ):
-    """
-    :param path_green:
-    :param event_depth: km
-    :param obs_depth: km
-    :param dist_range: km
-    :param delta_dist: km
-    :param mt_ind: index of pure double-couple mt
-    :param output_observables: disp, strain, stress, tilt
-    :param layered:
-    :param lam:
-    :param mu:
-    :return:
+    """Write grn.inp for one of the five EDCMP basis mechanisms (0–4).
+
+    All depths and distances are in km. In a layered medium, event_depth
+    locates the top edge of a 1 m square with 1 m slip. For a homogeneous
+    half-space it locates a unit-potency point source (1 m³), with lam and
+    mu in Pa. The four output flags select displacement, strain, stress
+    and tilt in that order.
     """
     fm = fm_base_list[mt_ind]
     path_sub_dir = str(
@@ -115,6 +110,19 @@ def create_inp_edcmp2(
         fw.writelines(lines)
 
 
+def _ignored_geometry(path_sub_dir):
+    """Return the first out-of-table warning, including from older libraries."""
+    for marker in (".finished", ".failed"):
+        path = os.path.join(path_sub_dir, marker)
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8", errors="replace") as fr:
+                for line in fr:
+                    if "sources ignored!" in line or "distances ignored!" in line:
+                        return "%s: %s" % (path, line.strip())
+            break
+    return None
+
+
 def call_edcmp2(event_depth, obs_depth, mt_ind, path_green, check_finished=False):
     os.chdir(path_green)
     sub_sub_dir = str(
@@ -134,6 +142,7 @@ def call_edcmp2(event_depth, obs_depth, mt_ind, path_green, check_finished=False
         check_finished
         and os.path.exists(path_finished)
         and len(os.listdir(sub_sub_dir)) > 2
+        and not _ignored_geometry(sub_sub_dir)
     ):
         with open(path_finished, "r", encoding="utf-8") as fr:
             output = fr.readlines()
@@ -144,6 +153,10 @@ def call_edcmp2(event_depth, obs_depth, mt_ind, path_green, check_finished=False
         path_finished=path_finished,
         name="edcmp2",
     )
+    # The executable exits normally even when it dropped a source/receiver.
+    if output and _ignored_geometry(sub_sub_dir):
+        os.replace(path_finished, os.path.join(sub_sub_dir, ".failed"))
+        return False
     return output
 
 
@@ -152,9 +165,11 @@ def check_output_edcmp2(path_sub_dir, output_observables, n_dist, check_values=F
 
     Every selected output must exist as <output>.bin with one float32 row per
     receiver, or as hs.<output> with three header lines, then one row per
-    receiver with its x, y and values.
+    receiver with its x, y and values. A log entry reporting an ignored
+    source or distance invalidates the job even if every row is present.
     """
-    problems = []
+    problem = _ignored_geometry(path_sub_dir)
+    problems = [problem] if problem else []
     for ind, selected in enumerate(output_observables):
         if not selected:
             continue
