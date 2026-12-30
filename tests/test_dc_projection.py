@@ -19,6 +19,15 @@ def projected(mt, plane=0):
 
 
 class DoubleCoupleProjectionTests(unittest.TestCase):
+    def test_real_principal_axes_and_ascending_eigenvalues(self):
+        mt = [2, 1, 0, 2, 0, -2]
+        result = mt2plane(mt)
+        self.assertTrue(np.isrealobj(result))
+        t, b, p, values = result[-4:]
+        np.testing.assert_allclose(values, [-2, 1, 3])
+        axes = np.column_stack((p, b, t))
+        np.testing.assert_allclose(tensor2full_tensor_matrix(mt) @ axes, axes * values)
+
     def test_roundoff_in_rotated_strike_slip(self):
         mt = plane2mt(1, 90, 90, 180)
         a = create_rotate_z_mat(np.deg2rad(30.0))

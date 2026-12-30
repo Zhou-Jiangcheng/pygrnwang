@@ -211,11 +211,8 @@ def mt2plane(mt):
     See the scientific conventions guide. NED means north, east, down; waveform output uses different axis conventions. For non-double-couple tensors, the planes describe the extracted orientation; they do not reconstruct arbitrary isotropic or CLVD contributions. Repeated eigenvalues make orientation nonunique.
     """
     M = tensor2full_tensor_matrix(mt)
-    [eigenvalues, eigenvectors] = np.linalg.eig(M)
-
-    index = eigenvalues.argsort()
-    eigenvectors = eigenvectors[:, index]
-    eigenvalues = eigenvalues[index]
+    # The real symmetric tensor has real principal axes, ordered from P to T.
+    eigenvalues, eigenvectors = np.linalg.eigh(M)
     p = eigenvectors[:, 0]
     b = eigenvectors[:, 1]
     t = eigenvectors[:, 2]
