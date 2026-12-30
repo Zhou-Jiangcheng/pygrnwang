@@ -1,3 +1,4 @@
+import math
 import os
 
 import numpy as np
@@ -33,6 +34,13 @@ output_type_list = [
 spec_prefix_list = ["U", "V", "W", "E", "F", "G", "P", "Q"]
 
 
+def qssp_sampling_num(time_window, sampling_interval):
+    """Match QSSP's 1 + IDNINT(twinout / dtout), including half samples."""
+    intervals = float(time_window) / float(sampling_interval)
+    count = math.floor(intervals)
+    return 1 + count + int(intervals - count >= 0.5)
+
+
 def create_dir_qssp2020(event_depth, receiver_depth, path_green):
     path_func = os.path.join(
         path_green, "GreenFunc", "%.2f" % event_depth, "%.2f" % receiver_depth, ""
@@ -65,7 +73,7 @@ def create_points(dist_range, delta_dist):
 def create_locs(points, time_reduction):
     lines_locs = []
     for i in range(len(points)):
-        loc = "%f %f 'Loc%d' %f\n" % (points[i, 0], points[i, 1], i, time_reduction)
+        loc = "%f %f 'Loc%d' %.17g\n" % (points[i, 0], points[i, 1], i, time_reduction)
         lines_locs.append(loc)
     return lines_locs
 
@@ -131,7 +139,7 @@ def create_inp_qssp2020(
 
     lines[24] = "%.2f\n" % receiver_depth
 
-    lines[52] = "%f  %f\n" % (spec_time_window, sampling_interval)
+    lines[52] = "%.17g  %.17g\n" % (spec_time_window, sampling_interval)
     lines[53] = "%f\n" % max_frequency
     lines[54] = "%f\n" % max_slowness
     lines[55] = "%f\n" % anti_alias
@@ -161,7 +169,7 @@ def create_inp_qssp2020(
     )
     lines[135] = " ".join(["%d" % output_observables[_] for _ in range(11)]) + "\n"
     lines[136] = "'%s'\n" % path_func
-    lines[137] = "%f\n" % time_window
+    lines[137] = "%.17g\n" % time_window
     lines[138] = "0 0 0\n"
     lines[139] = "0 %f\n" % max_slowness
 

@@ -6,8 +6,9 @@ import numpy as np
 import pandas as pd
 from scipy import signal as signal
 
-from .create_qssp2020 import mt_com_list
+from .create_qssp2020 import mt_com_list, qssp_sampling_num
 from .utils import (
+    resolve_shift_model,
     shift_green2real_tpts,
     create_rotate_z_mat,
     rotate_symmetric_tensor_series,
@@ -19,7 +20,7 @@ from .focal_mechanism import (
     check_convert_fm,
 )
 from .geo import rotate_rtz_to_enz
-from .signal_process import resample, filter_butter
+from .signal_process import _shift_window, resample, filter_butter
 
 # Define output type lists
 one_com_list = ["gravimeter"]
@@ -44,15 +45,15 @@ def seek_raw_qssp2020(
     output_type="disp",
     green_info=None,
 ):
-    """
-    read raw data at stations located on the straight line from the origin to the north
-    moment tensor in rtp axis
-    data in enz axis
+    """Read the six RTP source responses for a station due north of the source.
+
+    Rows follow the native time grid starting at time_reduction. Columns
+    group the local components by source basis in mt_com_list order.
     """
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
-    nt_cut = round(green_info["time_window"] / green_info["sampling_interval"]) + 1
+    nt_cut = qssp_sampling_num(green_info["time_window"], green_info["sampling_interval"])
     if output_type == "gravimeter":
         enz_list = [""]
         data_all = np.zeros((nt_cut, 6))
@@ -86,7 +87,6 @@ def seek_raw_qssp2020(
             path_bin = os.path.join(
                 path_func, "_%s%s.bin" % (output_type, enz_list[i_enz])
             )
-            # path_bin = ''
             if os.path.exists(path_bin):
                 data_enz = read_time_series_qssp2020(
                     path_bin=path_bin, ind=ind, sampling_num=nt_cut
@@ -142,14 +142,14 @@ def seek_qssp2020(
     pad_zeros: bool = False,
     shift: bool = False,
     only_seismograms: bool = True,
-    model_name: str = "ak135fc",
+    model_name: Union[str, None] = None,
     green_info: Union[dict, None] = None,
     interpolate_type: int = 0,
     freq_band=None,
     butter_order: int = 4,
     zero_phase: bool = False,
 ):
-    """Synthesize qssp2020 waveforms from a precomputed Green library.
+    """Synthesize QSSP2020 waveforms from a precomputed Green library.
 
     Parameters
     ----------
@@ -168,29 +168,41 @@ def seek_qssp2020(
     srate : float
         Positive output sampling rate in Hz.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        Select an observable enabled when the library was built. See Notes
+        for supported quantities and units.
     rotate : bool, optional
-        Rotate vector output to east, north, up when True; False retains radial, transverse, up. Tensor layouts are specified in Notes. Default: True.
+        Return vectors in east, north, up if True or radial, transverse, up
+        if False. See Notes for the tensor convention.
     before_p : float or None, optional
-        Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
+        Requested lead in seconds before the nearest node's P arrival.
+        The reader rounds the window shift to the nearest native sample.
+        Leave this unset to keep the native start or use pad_zeros.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Set the first sample to the source origin. Fractional offsets use
+        linear interpolation. Use this option only when before_p is None.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Adjust arrivals to the requested geometry with TauP while keeping
+        the selected window fixed. The correction uses P alone if the
+        stored or recomputed S arrival is unavailable.
     only_seismograms : bool, optional
         Return just the waveform array when True; False returns the array and six metadata fields. Default: True.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+    model_name : str or None, optional
+        TauP name or model path for shift=True. None uses the library's
+        noQ.nd when available and the built-in ak135 otherwise.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
     interpolate_type : int, optional
-        0 selects nearest neighbor; 1 interpolates source depth, receiver depth and distance. Returned grid metadata remains nearest neighbor. Default: 0.
+        Use 0 for the nearest node or 1 for trilinear interpolation in
+        source depth, receiver depth and distance. Arrival metadata always
+        comes from the nearest node.
     freq_band : sequence of float or None, optional
-        Two cutoff frequencies [low, high] in Hz. None disables filtering in readers; a missing corner selects lowpass or highpass. Default: None.
+        Optional Butterworth cutoffs [low, high] in Hz at the native rate.
+        Use None for either cutoff to omit that side of the band.
     butter_order : int, optional
         Butterworth filter order. Default: 4.
     zero_phase : bool, optional
-        True applies forward/backward filtering; False uses causal filtering. Default: False.
+        Apply the optional filter forward and backward if True or causally
+        if False. Resampling is independent of this setting.
 
     Returns
     -------
@@ -202,29 +214,46 @@ def seek_qssp2020(
         (seismograms, tpts_table, first_p, first_s, grn_dep_source,
         grn_dep_receiver, grn_dist). The last three fields describe the nearest
         stored node in km, including when waveforms are interpolated.
-        first_p and first_s are None unless shift=True; calculated arrivals
-        are in seconds relative to source origin and may be NaN if absent.
-        tpts_table is None when before_p is None and shift/pad_zeros are False; otherwise it contains p_onset and s_onset in seconds.
+        first_p and first_s are None unless shift=True. Recomputed arrival
+        times are in seconds from the source origin. A missing S arrival
+        may be NaN.
+        tpts_table contains the nearest node's p_onset and s_onset in
+        seconds from the source origin. It is None when before_p is unset
+        and both shift and pad_zeros are False.
 
     Raises
     ------
     OSError
         Metadata, selected observables or travel-time files are missing.
     ValueError
-        Incompatible time-window options or invalid filter/output parameters.
+        Time options conflict, filter or output parameters are invalid,
+        or shift=True requires a missing P arrival.
     KeyError
         Library metadata lacks keys required by this backend.
 
     Notes
     -----
-    Vector rows with rotate=True are east, north, up (ENU), not NED. With rotate=False they are radial, transverse, up; positive transverse points counterclockwise from radial when viewed from above. Moments retain the scale supplied to check_convert_fm. See the qssp2020 tutorial and scientific conventions for the native time origin. Supported outputs: disp (m), velo (m/s), acce (m/s2), strain, strain_rate (1/s), stress (Pa), stress_rate (Pa/s), rota (rad), rota_rate (rad/s), gravitation (m/s2), gravimeter (m/s2). Tensor rows are [ee, en, eu, nn, nu, uu] after rotation; with rotate=False they remain the backend local ENU ordering for a receiver north of the source. Request only observables enabled during preprocessing.
+    Native sample i occurs at time_reduction + i * sampling_interval in
+    seconds from the source origin, with i starting at zero. All stations
+    share this time grid. Window shifts keep the sample count fixed and
+    fill uncovered times with zeros. Each observable is read directly
+    from the library before filtering and resampling.
+
+    Available outputs are disp (m), velo (m/s), acce (m/s^2), strain,
+    strain_rate (1/s), stress (Pa), stress_rate (Pa/s), rota (rad),
+    rota_rate (rad/s), gravitation (m/s^2) and gravimeter (m/s^2).
+    Moments retain the scale supplied to check_convert_fm.
+
+    Positive transverse points counterclockwise from radial viewed from
+    above. Tensor rows are [ee, en, eu, nn, nu, uu]. With rotate=False,
+    tensors use the local axes of a station due north of the source.
     """
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
     srate_grn = 1 / green_info["sampling_interval"]
-    sampling_num = (
-        round(green_info["time_window"] / green_info["sampling_interval"]) + 1
+    sampling_num = qssp_sampling_num(
+        green_info["time_window"], green_info["sampling_interval"]
     )
     dist_range = green_info["grn_dist_range"]
     delta_dist = green_info["grn_delta_dist"]
@@ -232,7 +261,7 @@ def seek_qssp2020(
     grn_dep_list = green_info["event_depth_list"]
     grn_receiver_list = green_info["receiver_depth_list"]
 
-    # --- 1. Identify Nearest Neighbors (Used for Metadata) ---
+    # Keep arrival times and reported coordinates tied to the same node.
     if not isinstance(grn_dep_list, list):
         grn_dep_source = grn_dep_list
     else:
@@ -247,16 +276,12 @@ def seek_qssp2020(
             np.argmin(np.abs(receiver_depth_km - np.array(grn_receiver_list)))
         ]
 
-    # Nearest distance logic for metadata
     dist_min = dist_range[0]
     float_ind = (dist_km - dist_min) / delta_dist
     nearest_indice = round(float_ind)
     grn_dist = dist_range[0] + nearest_indice * delta_dist
 
-    # --- 2. Retrieve Raw Green's Function Data based on Interpolation Type ---
-
     if interpolate_type == 0:
-        # === Type 0: Nearest Neighbor (Fastest) ===
         raw_final = seek_raw_qssp2020(
             path_green,
             grn_dep_source,
@@ -267,9 +292,7 @@ def seek_qssp2020(
         )
 
     else:
-        # === Type 1: Trilinear Interpolation (Src Depth, Rec Depth, Distance) ===
-
-        # A. Source Depth Interpolation Parameters
+        # All nodes share time_reduction, so equal sample indices align.
         if not isinstance(grn_dep_list, list):
             d_src_low, d_src_high, w_src = grn_dep_list, grn_dep_list, 0.0
         else:
@@ -277,7 +300,6 @@ def seek_qssp2020(
                 event_depth_km, grn_dep_list
             )
 
-        # B. Receiver Depth Interpolation Parameters (NEW)
         if not isinstance(grn_receiver_list, list):
             d_rec_low, d_rec_high, w_rec = grn_receiver_list, grn_receiver_list, 0.0
         else:
@@ -285,7 +307,6 @@ def seek_qssp2020(
                 receiver_depth_km, grn_receiver_list
             )
 
-        # C. Distance Interpolation Parameters
         ind_low = int(np.floor(float_ind))
         if ind_low < 0:
             ind_low = 0
@@ -296,14 +317,11 @@ def seek_qssp2020(
         dist_low_km = dist_min + ind_low * delta_dist
         dist_high_km = dist_min + (ind_low + 1) * delta_dist
 
-        # D. Helper to fetch raw
         def fetch_raw(d_src, d_rec, d_dist):
             return seek_raw_qssp2020(
                 path_green, d_src, d_rec, d_dist, output_type, green_info
             )
 
-        # E. Nested Interpolation Logic
-        # E1. Interpolate Distance (Innermost)
         def get_dist_interp_data(src_depth, rec_depth):
             raw_d0 = fetch_raw(src_depth, rec_depth, dist_low_km)
             if w_dist > 0:
@@ -312,7 +330,6 @@ def seek_qssp2020(
             else:
                 return raw_d0
 
-        # E2. Interpolate Receiver Depth (Middle)
         def get_rec_interp_data(src_depth):
             data_r0 = get_dist_interp_data(src_depth, d_rec_low)
             if w_rec > 1e-4 and d_rec_high != d_rec_low:
@@ -321,7 +338,6 @@ def seek_qssp2020(
             else:
                 return data_r0
 
-        # E3. Interpolate Source Depth (Outermost)
         data_low_src = get_rec_interp_data(d_src_low)
         if w_src > 1e-4 and d_src_high != d_src_low:
             data_high_src = get_rec_interp_data(d_src_high)
@@ -329,7 +345,7 @@ def seek_qssp2020(
         else:
             raw_final = data_low_src
 
-    # --- 3. Prepare MT and Rotation (Common) ---
+    # Rotate the source into the reference geometry used by the library.
     gamma = np.deg2rad(az_deg)
     A_rotate = create_rotate_z_mat(gamma=gamma)
     focal_mechanism = check_convert_fm(focal_mechanism)
@@ -347,7 +363,6 @@ def seek_qssp2020(
     )
     mt_rtp = convert_mt_axis(mt_list, "ned2rtp")
 
-    # --- 4. Process Components (Using the interpolated raw_final data) ---
     if output_type in one_com_list:
         u = raw_final
         u_enz_green_north = np.zeros((sampling_num, 1))
@@ -390,8 +405,7 @@ def seek_qssp2020(
             "output_type must be one of: disp, velo, acce, rota, rota_rate, gravimeter, gravitation, strain, strain_rate, stress, stress_rate"
         )
 
-    # --- 5. Post-processing (Time shifting, resampling) ---
-    # TPTS tables are read from the nearest neighbor grid point
+    # The native window needs no arrival lookup.
     tpts_table = None
     if (before_p is not None) or shift or pad_zeros:
         grn_first_p, grn_first_s = read_tpts_table(
@@ -402,48 +416,45 @@ def seek_qssp2020(
         )
         tpts_table = {"p_onset": grn_first_p, "s_onset": grn_first_s}
 
-    # Apply bandpass filter (vectorized over all components at once)
+    # Filter at the native rate before moving the requested window.
     if freq_band is not None and (freq_band[0] is not None or freq_band[1] is not None):
         seismograms = filter_butter(
             seismograms, srate_grn, freq_band, butter_order, zero_phase
         )
 
+    # P-relative offsets use whole samples. For origin alignment retain
+    # any fractional offset introduced by time_reduction.
     ts_count = 0
     if before_p is not None:
         ts_count = round(
             (tpts_table["p_onset"] - time_reduction - before_p) * srate_grn
         )
-    if pad_zeros and time_reduction != 0:
+    if pad_zeros:
         if before_p is not None:
             raise ValueError("can not set before_p and pad_zeros together")
-        ts_count = round(-time_reduction * srate_grn)
-        before_p = tpts_table["p_onset"]
-    seismograms = np.roll(seismograms, -ts_count)
-    if ts_count > 0:
-        seismograms[:, -ts_count:] = 0
-    elif ts_count < 0:
-        seismograms[:, :-ts_count] = 0
+        ts_count = -time_reduction * srate_grn
+    seismograms = _shift_window(seismograms, ts_count)
 
     if shift:
         seismograms, first_p, first_s = shift_green2real_tpts(
             seismograms=seismograms,
             tpts_table=tpts_table,
-            # time from the start of the (already rolled) array to the P onset
             srate=srate_grn,
+            # Measure the P lead from the first sample of the selected window.
             green_before_p=tpts_table["p_onset"]
             - time_reduction
             - ts_count / srate_grn,
             event_depth_km=event_depth_km,
             dist_in_km=dist_km,
             receiver_depth_km=receiver_depth_km,
-            model_name=model_name,
+            model_name=resolve_shift_model(path_green, model_name),
         )
     else:
         first_p = None
         first_s = None
 
     len_after_resample = round(sampling_num * srate / srate_grn)
-    # Vectorized resample: resample_poly supports 2D arrays via axis parameter
+    # Trim the polyphase result to the same rounded length as the FFT path.
     if float(srate_grn).is_integer() and float(srate).is_integer():
         gcd = np.gcd(int(srate), int(srate_grn))
         p = int(srate) // gcd

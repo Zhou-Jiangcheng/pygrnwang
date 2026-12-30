@@ -9,6 +9,7 @@ from tqdm import tqdm
 
 from .create_qssp2020 import (
     mt_com_list,
+    qssp_sampling_num,
     create_inp_qssp2020,
     create_dir_qssp2020,
     call_qssp2020,
@@ -66,7 +67,7 @@ def _check_job(path_green, green_info, event_depth, receiver_depth, mt_com,
     return check_func_qssp2020(
         _job_dir(path_green, event_depth, receiver_depth, mt_com),
         green_info["output_observables"],
-        green_info["sampling_num"],
+        qssp_sampling_num(green_info["time_window"], green_info["sampling_interval"]),
         len(cal_grid(dist_range[0], dist_range[1], green_info["grn_delta_dist"])),
         check_values,
     )
@@ -537,7 +538,7 @@ def pre_process_qssp2020(
         "source_duration": source_duration,
         "output_observables": output_observables,
         "time_window": time_window,
-        "sampling_num": round(time_window / sampling_interval) + 1,
+        "sampling_num": qssp_sampling_num(time_window, sampling_interval),
         "time_reduction": time_reduction,
         "grn_dist_range": dist_range,
         "grn_delta_dist": delta_dist,

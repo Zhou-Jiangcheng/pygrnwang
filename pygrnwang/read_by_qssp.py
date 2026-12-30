@@ -1,16 +1,19 @@
-import os
-import sys
 import hashlib
-import subprocess
-import platform
 import json
+import os
 
 import numpy as np
 import pandas as pd
 
 from .qssp2020inp import s as str_inp
-from .signal_process import resample
-from .utils import convert_earth_model_nd2inp
+from .signal_process import _shift_window, resample
+from .create_qssp2020 import (
+    _component_suffixes,
+    output_names_qssp2020,
+    output_type_list,
+    qssp_sampling_num,
+)
+from .utils import call_exe, check_ascii_table, convert_earth_model_nd2inp, read_failure_log
 from .focal_mechanism import check_convert_fm, convert_mt_axis
 
 
@@ -21,16 +24,16 @@ def hash_read_pars(
     receiver_lat,
     receiver_lon,
     receiver_depth,
+    focal_mechanism=None,
+    output_observables=None,
 ):
-    data = (
-        str(float(event_lat)).encode()
-        + str(float(event_lon)).encode()
-        + str(float(event_depth)).encode()
-        + str(float(receiver_lat)).encode()
-        + str(float(receiver_lon)).encode()
-        + str(float(receiver_depth)).encode()
-    )
-    return hashlib.md5(data).hexdigest()
+    geometry = (event_lat, event_lon, event_depth, receiver_lat, receiver_lon, receiver_depth)
+    inputs = [list(map(float, geometry))]
+    if focal_mechanism is not None:
+        inputs.append(list(map(float, check_convert_fm(focal_mechanism))))
+    if output_observables is not None:
+        inputs.append(list(map(int, output_observables)))
+    return hashlib.md5(json.dumps(inputs).encode()).hexdigest()
 
 
 def create_inp_qssp2020_read(
@@ -86,6 +89,8 @@ def create_inp_qssp2020_read(
             receiver_lat,
             receiver_lon,
             receiver_depth,
+            focal_mechanism,
+            output_observables,
         )
     path_func = str(os.path.join(path_green, "read", read_name, ""))
     os.makedirs(path_func, exist_ok=True)
@@ -99,7 +104,7 @@ def create_inp_qssp2020_read(
 
     lines[24] = "%.2f\n" % receiver_depth
 
-    lines[52] = "%.2f  %.2f\n" % (spec_time_window, sampling_interval)
+    lines[52] = "%.17g  %.17g\n" % (spec_time_window, sampling_interval)
     lines[53] = "%.2f\n" % max_frequency
     lines[54] = "%.2f\n" % max_slowness
     lines[55] = "%.2f\n" % anti_alias
@@ -122,18 +127,18 @@ def create_inp_qssp2020_read(
     mt = convert_mt_axis(mt=mt_ned, convert_flag="ned2rtp")
     lines[112] = (
         "1.0 "
-        + " ".join("%f" % mt[_] for _ in range(6))
-        + " 0.0 0.0 %.2f 0.0 %f\n" % (event_depth, source_duration)
+        + " ".join("%.17g" % value for value in mt)
+        + " %.17g %.17g %.2f 0.0 %f\n" % (event_lat, event_lon, event_depth, source_duration)
     )
     lines[135] = " ".join(["%d" % output_observables[_] for _ in range(11)]) + "\n"
     lines[136] = "'%s'\n" % path_func
-    lines[137] = "%f\n" % time_window
+    lines[137] = "%.17g\n" % time_window
     lines[138] = "0 0 0\n"
     lines[139] = "0 %f\n" % max_slowness
 
     lines_receiver = [
         "1\n",
-        "%.4f %.4f 'read' %.2f\n" % (receiver_lat, receiver_lon, time_reduction),
+        "%.17g %.17g 'read' %.17g\n" % (receiver_lat, receiver_lon, time_reduction),
     ]
 
     lines = lines + lines_receiver
@@ -153,28 +158,40 @@ def create_inp_qssp2020_read(
     return path_inp
 
 
-def call_qssp2020_read(path_green, path_inp, check_finished=False):
-    os.chdir(path_green)
+def call_qssp2020_read(path_green, path_inp, check_finished=False, *, green_info=None):
+    """Run the direct synthesis and reuse only verified outputs of the same input."""
+    path_inp = os.path.abspath(path_inp)
     sub_dir = os.path.dirname(path_inp)
-    hash_v = os.path.basename(sub_dir)
-    path_inp = os.path.join(".", "read", hash_v, "read.inp").replace("'", "")
     path_finished = os.path.join(sub_dir, ".finished")
-    if check_finished and os.path.exists(path_finished):
+    with open(path_inp, "rb") as fr:
+        signature = "input_sha256=" + hashlib.sha256(fr.read()).hexdigest()
+
+    def output_problem():
+        if green_info is None:
+            return None
+        count = qssp_sampling_num(green_info["time_window"], green_info["sampling_interval"])
+        for stem in output_names_qssp2020(green_info["output_observables"]):
+            problem = check_ascii_table(os.path.join(sub_dir, stem + ".dat"), count, 2)
+            if problem:
+                return problem
         return None
 
-    if platform.system() == "Windows":
-        path_exe = os.path.join(sys.exec_prefix, "Scripts", "qssp2020.exe")
-    else:
-        path_exe = os.path.join(sys.exec_prefix, "bin", "qssp2020.bin")
-    spgrn_process = subprocess.Popen(
-        [path_exe],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-    )
-    spgrn_process.communicate(str.encode(path_inp))
+    if check_finished and os.path.exists(path_finished):
+        with open(path_finished, encoding="utf-8") as fr:
+            if signature in fr.read().splitlines() and not output_problem():
+                return
 
-    with open(path_finished, "w") as fw:
-        fw.writelines([])
+    if not call_exe(path_inp, path_finished, "qssp2020"):
+        raise RuntimeError("QSSP2020 failed: " + read_failure_log(sub_dir))
+    problem = output_problem()
+    if problem:
+        path_failed = os.path.join(sub_dir, ".failed")
+        os.replace(path_finished, path_failed)
+        with open(path_failed, "a", encoding="utf-8") as fw:
+            fw.write("\n" + problem + "\n")
+        raise RuntimeError(problem)
+    with open(path_finished, "a", encoding="utf-8") as fw:
+        fw.write("\n" + signature + "\n")
 
 
 def read_by_qssp(
@@ -191,17 +208,19 @@ def read_by_qssp(
     output_type="disp",
     green_info=None,
     check_finished=False,
+    *,
+    center_source=True,
 ):
-    """Synthesize a receiver from QSSP spectra using the historical direct runner.
+    """Run QSSP for one source and receiver using an existing spectral library.
 
     Parameters
     ----------
     path_green : str
         Absolute library root containing green_lib_info.json and backend subdirectories.
     event_lat : float
-        Source latitude used for the output-name hash only; actual source coordinates are fixed at (0, 0).
+        Source latitude in degrees.
     event_lon : float
-        Source longitude used for the output-name hash only; actual source coordinates are fixed at (0, 0).
+        Source longitude in degrees.
     event_depth_km : float
         Requested source depth in km, positive down.
     receiver_lat : float
@@ -217,15 +236,22 @@ def read_by_qssp(
     read_name : str, optional
         Output subdirectory name; hash derives it from query parameters. Default: 'hash'.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        Observable enabled in the library, such as 'disp' (m) or 'velo'
+        (m/s). Default: 'disp'.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
     check_finished : bool, optional
-        Reuse outputs marked finished. Markers do not verify that inputs are unchanged. Default: False.
+        Reuse complete files from a successful run with identical generated inputs. Default: False.
+    center_source : bool, optional
+        Advance by half the source duration, rounded to native samples.
+        Set to False to retain QSSP's native timing. Default: True.
 
     Returns
     -------
     seismograms : numpy.ndarray
+        Shape (components, samples) at the requested sampling rate. Vector
+        components are east, north and up. Tensor components are EE, EN,
+        EU, NN, NU and UU. Gravimeter output has one component.
 
     Raises
     ------
@@ -233,18 +259,28 @@ def read_by_qssp(
         Required inputs or outputs cannot be accessed.
     ValueError
         Parameters do not describe a supported grid or observable.
+    RuntimeError
+        The backend failed or produced incomplete output.
 
     Notes
     -----
-
-    Current implementation limits: the generated native source is fixed at latitude/longitude (0, 0); event_lat/event_lon affect only the directory hash. Supply receiver coordinates relative to that actual source. The default hash omits the focal mechanism and output selections, so check_finished=True can reuse incompatible results after a mechanism change. The runner also expects the executable in the environment Scripts/bin directory. Prefer seek_qssp2020 for the standard precomputed-library workflow.
+    The default directory name includes geometry, mechanism and output flags.
+    Reuse checks the generated input file but cannot detect changed spectra
+    with identical filenames. Recompute after replacing those spectra.
+    Use center_source=False to compare with seek_qssp2020. With a 1 s
+    source and 0.5 s native samples, the default advances the waveform
+    by one sample before resampling and fills the exposed tail with zeros.
     """
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
     srate_grn = 1 / green_info["sampling_interval"]
-    sampling_num = (
-        round(green_info["time_window"] / green_info["sampling_interval"]) + 1
+    if output_type not in output_type_list or not green_info["output_observables"][
+        output_type_list.index(output_type)
+    ]:
+        raise ValueError("Unsupported or disabled QSSP output_type: %s" % output_type)
+    sampling_num = qssp_sampling_num(
+        green_info["time_window"], green_info["sampling_interval"]
     )
     grn_dep_list = green_info["event_depth_list"]
     grn_receiver_list = green_info["receiver_depth_list"]
@@ -274,20 +310,11 @@ def read_by_qssp(
         green_info=green_info,
     )
     call_qssp2020_read(
-        path_green=path_green, path_inp=path_inp, check_finished=check_finished
+        path_green=path_green, path_inp=path_inp, check_finished=check_finished,
+        green_info=green_info,
     )
 
-    if output_type == "gravimeter":
-        enz_list = [""]
-    elif output_type in ["disp", "velo", "acce", "rota", "rota_rate", "gravitation"]:
-        enz_list = ["_e", "_n", "_z"]
-    elif output_type in ["stress", "stress_rate", "strain", "strain_rate"]:
-        enz_list = ["_ee", "_en", "_ez", "_nn", "_nz", "_zz"]
-    else:
-        raise ValueError(
-            "output_type must in  disp | velo | acce | strain | strain_rate | "
-            "stress | stress_rate | rotation | rotation_rate | gravitation | gravimeter"
-        )
+    enz_list = _component_suffixes(output_type)
 
     path_func = os.path.dirname(path_inp)
     data_enz = np.zeros((sampling_num, len(enz_list)))
@@ -300,10 +327,9 @@ def read_by_qssp(
 
     seismograms = data_enz.T
 
-    conv_shift = round(green_info["source_duration"] * srate_grn / 2)
-    if conv_shift != 0:
-        seismograms = np.roll(seismograms, -conv_shift)
-        seismograms[:, -conv_shift:] = 0
+    if center_source:
+        conv_shift = round(green_info["source_duration"] * srate_grn / 2)
+        seismograms = _shift_window(seismograms, conv_shift)
 
     len_after_resample = round(sampling_num * srate / srate_grn)
     seismograms_resample = np.zeros((seismograms.shape[0], len_after_resample))
