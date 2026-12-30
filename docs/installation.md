@@ -8,7 +8,7 @@
 | Build from source | 3.9+ | `gfortran` on PATH | Optional JDK for TauP | Optional |
 | Build this documentation | 3.12 | Not needed | Not needed | Not needed |
 
-The release workflow targets **Linux x86-64**, **Windows x86-64** and **macOS Apple Silicon (arm64)**, with CPython 3.9–3.14 selected subject to interpreter and dependency availability. A platform in the build configuration does not guarantee that every release has every wheel. Intel macOS and other architectures need a source build unless a matching artifact is provided.
+Check for a wheel matching your Python version and platform. The main platforms are Linux x86-64, Windows x86-64 and macOS Apple Silicon. If no wheel matches, use the source installation below.
 
 ## Install from PyPI
 
@@ -29,8 +29,7 @@ On Unix, the current Python bulk runners look for `<solver>.bin` in the
 environment's `bin` directory, while a standard wheel stores native binaries
 inside `pygrnwang/exec`. The command-line wrappers can find the package copy,
 but bulk creation may fail with a missing executable. Use the editable source
-installation below for these calculation workflows. This existing packaging
-limitation is documented rather than changing runtime behavior in a docs update.
+installation below for these calculation workflows.
 ```
 
 ## Run the examples from this repository
@@ -81,7 +80,7 @@ The active environment supplies compiler and numerical-library DLL directories. 
 
 - **Linux:** install GCC/gfortran through the system package manager or Conda. The current setup requests static linking; the corresponding static runtime libraries must be available.
 - **Windows:** use the activated Conda environment above or a compatible MinGW-w64 toolchain. Confirm `gfortran --version` works in the same terminal as the build command.
-- **macOS:** install GCC/gfortran through Homebrew or Conda. Build for your machine's architecture and ensure the resulting Fortran runtime libraries are available. CI repairs runtime dependencies for published wheels.
+- **macOS:** install GCC/gfortran through Homebrew or Conda. Build for your machine's architecture and ensure the resulting Fortran runtime libraries are available.
 
 Compilation flags can be extended through `PYGRNWANG_FFLAGS`. Prefer the release wheels when available; compiler versions and static-library availability affect source builds.
 

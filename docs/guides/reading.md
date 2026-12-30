@@ -36,8 +36,9 @@ Some interpolation branches clamp endpoints, but this is not uniform
 validation across all readers and nearest-distance lookup can attempt to read
 beyond the last file. Do not rely on out-of-range extrapolation.
 
-The interpolation blends basis waveforms before source synthesis. It does
-not automatically align each neighboring trace by phase. Wide grid spacing
+The interpolation blends basis waveforms before source synthesis. SPGRN
+uses the start time of each record to put the samples on a common time
+grid before blending. Phase arrivals can still differ. Wide grid spacing
 can smear arrivals or create artifacts, especially across interfaces or
 phase-branch changes. Compare an interpolated waveform with an explicitly
 calculated intermediate point to select a useful grid spacing.
@@ -79,10 +80,13 @@ use `np.arange(n_samples) / srate - 20`. With `shift=False`,
 `first_p`/`first_s` remain `None`; when requested, use the onsets in
 `tpts_table` instead.
 
-`shift=True` uses separately recomputed travel times and stretches portions
-of the waveform. Treat it as an approximation and verify the time axis
-against the actual returned trace. It is not a simple constant phase shift.
-Do not use this option when either required arrival is non-finite.
+With `shift=True`, the reader recomputes P and S using the library's
+`noQ.nd` when present and `ak135` otherwise. Set `model_name` explicitly to
+override this choice. The reader keeps the window origin fixed, translates
+the signal before P and after S, and interpolates between the new arrivals.
+Both P times must be finite. If the S arrival is missing or either P–S
+interval is unresolved, the whole trace follows the P shift. Check the
+result against a direct calculation for phase-sensitive work.
 
 ## Filtering and resampling
 

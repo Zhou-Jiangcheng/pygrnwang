@@ -49,7 +49,7 @@ wave-propagation model and regenerate tables after a change.
 | Missing `green_lib_info.json` | Run preprocessing for this backend in the correct root |
 | Missing requested observable | Confirm its build-time output flag was enabled |
 | Missing QSSP spectra | First run requires `cal_spec=True` |
-| Missing SPGRN2012 `tp_table.bin` | Sequential/MPI paths need explicit Python table preparation |
+| Missing SPGRN2012 `tp_table.bin` | Check the final table-writing step, the model and the actual distance grid |
 | Unexpected array size/reshape error | Check native sampling, actual distance grid, matching metadata and completed conversion |
 | No signal in selected time window | Check native start time, phase arrival, source mechanism, output band and component |
 | Non-finite or implausible result | Inspect executable logs, model material, source normalization and numerical convergence |
@@ -76,18 +76,17 @@ Short or sharply truncated traces can show filter-padding errors or edge
 ringing. Keep the frequency band below Nyquist, retain time margins, and
 inspect the unfiltered trace and source-time function.
 
-## Known implementation limitations
+If QSSP and SPGRN peak at adjacent samples, [compare the waveforms at
+zero and one-sample offsets](spherical-timing.md) before shifting either
+record. The peak index alone can change at a nearly flat extremum.
 
-These are observations from the current source audit, not changes to the
-numerical code made by the documentation project.
+## Known implementation limitations
 
 **QSEIS06 derivative libraries.** The finite-difference reader requires
 the extra spatial samples and metadata produced by
 `pre_process_qseis06_strain_rate`. An ordinary `pre_process_qseis06`
-library cannot replace it. Retain ASCII when executing derivative jobs:
-the binary detector looks for `grn_tz.npy` and its binary-reader call
-omits the required `sampling_num` argument. Use
-`convert_pd2bin=False, remove_pd=False` for that path. The derivative
+library cannot replace it. The reader selects binary or ASCII files
+independently for each component. The derivative
 tensor rotation uses `-az_deg` while the QSEIS2025 direct reader uses
 `+az_deg`; compare signs against an independently checked calculation
 rather than assuming equivalence. Prefer the tested direct QSEIS2025
@@ -99,30 +98,24 @@ swap the strain/stress labels on `e*`/`s*` filenames. The current Fortran
 calculation and Python reader use `e*` for strain and `s*` for stress.
 Follow the observable table in the tutorial and the actual output routine.
 
-**SPGRN2012 sequential/MPI travel-time tables.** These creation paths update
-library metadata but do not create the Python P/S tables that the reader
-loads on every query. The complete tutorial explicitly creates those
-tables using the actual computed distance grid.
-
 **EDGRN source-depth sampling.** The backend requires at least two source
 depth samples; the static tutorial builds 10 and 11 km while demonstrating
 a query at 10 km. A single-depth request does not make that Fortran
 constraint disappear.
 
-**MPI postprocessing and task groups.** SPGRN MPI calls update shared
-metadata from each rank without a dedicated postprocessing barrier.
-QSSP MPI routines can access rank entries before excluding unused ranks
-in uneven groups. Multi-node MPI requires a separate cluster validation,
-including divisible task groups and metadata/postprocessing coordination.
-The local tutorial checks do not establish multi-node correctness.
+**MPI postprocessing.** Wait for all ranks to finish before starting a
+second stage or converting outputs. Rank 0 writes SPGRN metadata and
+SPGRN2012 travel-time tables. See [parallel runs](parallel.md) for task
+group sizing, retries and the limits of local validation.
 
-**Direct QSSP convenience calls.** The separate `read_by_qssp` pathway
-includes source coordinates in its cache key but writes a source fixed
-at latitude/longitude 0/0; a nonzero-coordinate request must not be
-interpreted as a validated relocation of that source. Its completion
-hash also omits the focal mechanism, so changing mechanism can reuse
-old output when completion reuse is enabled. Use the precomputed-library
-tutorial as the documented complete workflow.
+**Direct QSSP convenience calls.** `read_by_qssp` writes the supplied
+source coordinates. Its default directory key includes the geometry,
+focal mechanism and output flags. Reuse verifies the input fingerprint
+and output shape. Force recomputation after replacing the underlying
+spectra under the same names. By default the direct reader advances traces
+by half the source duration, rounded to whole samples. A duration of two
+sample intervals therefore advances the trace by one sample. Set
+`center_source=False` to retain native timing as in `seek_qssp2020`.
 
 **Boundary queries and reuse.** Reader endpoint clamping/validation is not
 uniform, and completion flags do not hash models or parameters. Query

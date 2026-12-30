@@ -1,8 +1,19 @@
 # pygrnwang
 
-**[Documentation](https://zhou-jiangcheng.github.io/pygrnwang/)** · [Quickstart](https://zhou-jiangcheng.github.io/pygrnwang/quickstart.html) · [中文入门](https://zhou-jiangcheng.github.io/pygrnwang/zh/index.html) · [Examples](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples)
+**[Documentation](https://zhou-jiangcheng.github.io/pygrnwang/)** · [Quickstart](https://zhou-jiangcheng.github.io/pygrnwang/quickstart.html) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/index.html) · [Examples](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples)
 
-This Python package serves as the frontend for calculating and building a Green's function library for synthetic seismograms. The backend consists of Wang Rongjiang's program for calculating synthetic seismograms, including EDGRN/EDCMP, [QSEIS_STRESS](https://github.com/Zhou-Jiangcheng/QSEIS_2006_STRESS), SPGRN, and QSSP (Wang, 1999; Wang 2003; Wang and Wang 2007; Wang et al., 2017). The code includes two parallel modes: one using the multiprocessing library (single-node multi-process) and the other using MPI (multi-node).
+Use pygrnwang to build Green's function libraries, synthesize seismic
+waveforms and calculate static deformation. The package uses Rongjiang Wang's
+Fortran solvers. Choose QSEIS for a layered model, SPGRN or QSSP for a
+spherical Earth, and EDGRN/EDCMP for static displacements and stresses.
+Calculations can run serially, on multiple cores or across MPI ranks.
+
+[中文使用手册](docs/zh/index.md) · [波形时间轴与旧库处理](docs/zh/spherical-timing.md)
+
+When comparing QSSP and SPGRN, align the records by their start times.
+A peak can fall on an adjacent sample even when the waveforms agree best
+at zero lag. See the [timing example](docs/guides/spherical-timing.md)
+before applying a time shift to an existing library.
 
 The **QSEIS06** and **SPGRN2012** backends are **deprecated** in pygrnwang.
 For new calculations, use [QSEIS2025](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2025.html)
@@ -85,19 +96,7 @@ Read the [scientific conventions](https://zhou-jiangcheng.github.io/pygrnwang/co
 amplitudes, component order or time origins. The [validation record](https://zhou-jiangcheng.github.io/pygrnwang/validation.html)
 records measured results and platform coverage.
 
-# Documentation development
-
-Use an isolated Python 3.12 environment, then run:
-
-```bash
-python -m pip install -r docs/requirements.txt
-python docs/api/check_coverage.py
-python -m sphinx -b html -W --keep-going docs docs/_build/html
-```
-
-The build imports source directly and does not compile Fortran or run numerical
-tutorials. See [development instructions](https://zhou-jiangcheng.github.io/pygrnwang/development.html) for previewing the
-site, maintaining APIs and GitHub Pages deployment.
+For installation checks and local testing, see the [development guide](docs/development.md).
 
 # Reference
 

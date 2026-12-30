@@ -132,10 +132,10 @@ limit or a cropped native output are rejected and require a fresh build.
 
 ## Travel-time tables are part of the workflow
 
-The sequential builder updates library metadata but does not create the
-Python travel-time tables consumed by `seek_spgrn2012`.
-The script explicitly runs `create_tpts_table` after construction, using
-the generated `noQ.nd` and backend's actual distance grid.
+The sequential, multiprocessing and MPI builders create the P and S
+tables from `noQ.nd` and the distances stored in `GreenInfo`. With MPI,
+rank 0 writes the tables after the solver jobs finish. The tutorial
+also shows how to generate them separately for an older library.
 
 Keep the resulting `tp_table.bin`/`ts_table.bin` beneath the depth pair in
 `GreenFunc/`. The reader loads them even when `shift=False`.

@@ -67,7 +67,9 @@ The four-column travel-time model uses depth, P/S velocity and density.
 The preprocessing helpers remove attenuation from the six-column wave
 model. Prepare the custom model in the main process before creating workers
 to avoid simultaneous model builds. Keep a writable model directory for
-ObsPy and rebuild the model if the `.nd` contents change.
+ObsPy. If the `.nd` file is newer than the compiled model, opening the
+`.nd` through ObsPy triggers a rebuild. Both paths share one cache entry.
+After replacing a model, regenerate any saved travel-time tables too.
 
 ## Distance tables
 

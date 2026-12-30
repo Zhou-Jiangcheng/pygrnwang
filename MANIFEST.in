@@ -1,5 +1,15 @@
 include README.md
 include LICENSE
+include docs/_static/comparisons/2026-09-15/model-ak135fc.nd
+include docs/_static/comparisons/2026-09-15/baseline-metrics.csv
+include docs/_static/comparisons/2026-09-15/baseline-waves.npz
+include docs/_static/comparisons/2026-09-15/point-source-metrics.csv
+include docs/_static/comparisons/2026-09-15/point-source-waves.npz
+include docs/_static/comparisons/2026-09-15/qseis06-point-sharded-source.diff
+include docs/_static/comparisons/2026-09-15/qseis2025-sharded-source.diff
+include docs/_static/comparisons/2026-09-15/source-radius-metrics.csv
+include docs/_static/comparisons/2026-09-15/source-radius-waves.npz
+include docs/_static/comparisons/2026-12-30/metrics.csv
 recursive-include docs *.md *.py *.json *.in *.txt *.css *.png
 recursive-include examples *.py *.md
 prune docs/_build

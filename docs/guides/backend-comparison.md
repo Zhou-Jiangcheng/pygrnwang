@@ -219,14 +219,24 @@ All rates are integrated on the full damped frequency grid using
 
 ### QSSP native export and common integration
 
-For this complete-record configuration, QSSP `transfs2t.f` exports rates
+The QSSP executable used in this archived comparison exported rates
 as `[x1, ..., xN-1, xN-1]`, omitting the first FFT sample and duplicating
 the last. The first sample is recovered uniquely from the native zero
 Nyquist coefficient; the comparison restores `[x0, ..., xN-1]` before
 continuous integration. This deterministic index correction is independent
 of other backends and is not a fitted arrival-time shift.
 
-Native direct displacement and stress satisfy the exclusive rectangular
+The corrected `transfs2t.f` samples at `k * dtout` starting at `k = 0`,
+as in SPGRN. The sample index and interpolation weight come from the same
+quotient. Older runs with intervals such as 0.1 s can also contain skipped
+samples because the quotient and floating-point remainder rounded
+inconsistently. This can affect integrals as well as rates and acceleration.
+A uniform shift cannot repair these files. Regenerate time-domain outputs
+from compatible spectra and reconvert them. Skip the historical recovery
+step for new runs. The corrected displacement starts at zero and uses
+right endpoints, so `(U[k] - U[k-1]) / dtout = V[k]` for `k >= 1`.
+
+In the archived run, direct displacement and stress satisfy the exclusive rectangular
 sum of exported rates, with relative errors below `2.1e-6` in the combined
 checks. They are preserved in the local calculation archive. The documented
 waveforms use the common continuous integral and therefore differ from

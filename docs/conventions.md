@@ -230,17 +230,23 @@ At the native sampling interval `dt`, unadjusted sample `i` represents
 
 | Backend | Native `t_start` relative to source origin |
 | --- | --- |
-| QSEIS06/2025 | `grn_dist / time_reduction_velo`, or zero for zero reduction velocity |
+| QSEIS06/2025 | Distance written to the solver divided by positive `time_reduction_velo`, otherwise zero |
 | SPGRN2012 | Nearest integer second to `t0 + distance / v0` |
 | SPGRN2020 | Nearest integer second to direct-P onset minus `green_before_p` |
 | QSSP2020 | `time_reduction`, in seconds |
 
-SPGRN native binary record headers contain the stored start time.
-Use those values for a strict source-origin comparison: metadata formulas
-or fractional P onsets alone can miss integer-second rounding.
-SPGRN2012 reader alignment uses requested distance and `v0`; use exact grid
-points for simple timing comparisons. Negative QSSP reduction means before
-source origin, not before P. QSEIS reduction velocity is in km/s.
+Both SPGRN readers read the actual start time from each binary record
+header. When interpolating, they first reference neighboring records to
+the nearest node's time grid, or to source-origin time for `pad_zeros=True`.
+A negative QSSP reduction starts the record before source origin.
+For both QSSP and SPGRN, `pad_zeros=True` uses linear interpolation for
+fractional sample offsets and zeros outside the original record.
+
+In QSEIS with Earth flattening, the solver distance in km is
+`grn_dist * (6371 - receiver_depth_km) / 6371`. The reduction velocity
+is in km/s. The native sampling interval is `time_window / (sampling_num - 1)`.
+QSEIS stores this value as `sampling_interval` and records the original
+request separately as `requested_sampling_interval`.
 
 `before_p` selects seconds preceding the library P onset in the returned
 array. `pad_zeros=True` shifts a reduced-time trace toward source-origin time
@@ -248,10 +254,10 @@ and fills exposed samples with zeros. Do not combine these options. They
 preserve array length and can discard samples at the opposite end.
 
 `shift=True` recomputes P/S times at the requested location and applies
-piecewise interpolation between arrival regions. It approximates a waveform;
-it does not calculate a new Green's function. Validate against a direct
-calculation before phase-sensitive work or crossing phase branches. Finite
-P and S times are required.
+the P and S offsets on the original time axis, interpolating the segment
+between arrivals. A missing S arrival leaves only the P shift. Both P times
+must be finite. Validate this approximation against a direct calculation
+before phase-sensitive work or crossing phase branches.
 
 With `only_seismograms=False`, main dynamic readers return
 `(seismograms, tpts_table, first_p, first_s, source_depth, receiver_depth, distance)`.

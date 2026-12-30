@@ -55,8 +55,8 @@ Strain-to-stress conversion also needs the intended receiver-layer material.
 `[depth, vp, vs, density]` at or just below the requested depth. It recognizes
 `ak135fc` or a **four-column** model filename, a different model-name
 convention from TauP. Pass the generated `noQ.nd`, not the six-column
-propagation input: `read_nd` defaults to four-column reshaping and cannot
-infer the intended columns.
+propagation input. `read_nd` checks each numeric row for four columns by
+default. Use `with_Q=True` for a six-column model.
 
 For solid material in these units,
 

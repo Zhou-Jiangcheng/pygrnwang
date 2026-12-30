@@ -4,13 +4,13 @@
 
 Use the [source installation](installation.md) to create an activated environment with gfortran, then run `python -m pip install -e .`. Fortran changes require a rebuild. Keep a clean output directory for each numerical configuration.
 
-Run the focused TauP regression suite with:
+Run the regression suite from the repository root. Install a JDK and gfortran to include the Java and Fortran checks.
 
 ```bash
-python -m unittest discover -s tests -p test_pytaup_subprocess.py -v
+python -m unittest discover -s tests -v
 ```
 
-The test suite checks Java subprocess queries, ObsPy fallback and installed-wheel JAR placement. It is not a numerical validation of every solver. The `examples/` scripts provide small end-to-end calculations; the [validation record](validation.md) describes what was actually run. Multi-node MPI requires a separate cluster test.
+The tests cover time sampling, source conventions, model files, backend output and travel-time calculations. The check for the second copy of TauP.jar runs on a wheel installation. The `examples/` scripts provide small end-to-end calculations; the [validation record](validation.md) describes what was actually run. Multi-node MPI requires a separate cluster test.
 
 ## Build the documentation
 
@@ -58,17 +58,3 @@ Do not infer units from a variable name alone. Verify Python synthesis/rotation,
 ## Example conventions
 
 Every backend script supports `--output-dir` and `--reuse`, includes a main guard and uses a model prepared from repository data. QSEIS2025 additionally accepts `--observables all`. The common helper validates arrays and writes machine-readable output and a run summary. Keep tutorial grids small. Generated solver libraries and logs are excluded from Git; the selected figures and validation report are reviewed artifacts.
-
-## GitHub Pages
-
-The documentation workflow builds on pull requests and uploads HTML for review. A successful build on `main` deploys to:
-
-<https://zhou-jiangcheng.github.io/pygrnwang/>
-
-Repository settings must select **Settings → Pages → Build and deployment → Source: GitHub Actions**. The deployment job uses the `github-pages` environment, `pages: write` and `id-token: write`. Fork pull requests build with read permissions and cannot deploy. See [GitHub's custom-workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
-
-The first site follows `main` and shows the package version. It does not archive historical versions. The package release workflow remains tag-triggered; publishing documentation does not create a PyPI release.
-
-## Package release checklist
-
-Before tagging, check the version in package metadata and `pygrnwang.__version__`, the changelog and dependency support matrix. Build source and wheel artifacts, inspect packaged executables/JARs, and test installation outside the checkout. The existing publishing workflow uses Trusted Publishing; the repository/workflow identity must match the PyPI configuration. Add release notes describing behavior and validation rather than assuming a successful import proves a solver works.

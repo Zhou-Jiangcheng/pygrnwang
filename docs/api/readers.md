@@ -29,8 +29,8 @@ With `only_seismograms=False`, the dynamic `seek_*` functions return **seven val
 **Deprecated backend: QSEIS06.** Its strain-rate and stress-rate readers are deprecated; use QSEIS2025 direct tensor outputs with a newly built and validated library for new calculations. The generic convert_strain2stress utility below is not deprecated.
 
 This is an advanced historical workflow. It requires a dedicated perturbation
-library with ASCII files retained. The docstrings record current binary-reader
-and azimuth-rotation limitations; verify these conventions for your application.
+library. Each component can be binary or ASCII. Check the historical
+azimuthal rotation convention in the docstrings before comparing tensors.
 The QSEIS2025 tutorial demonstrates directly computed strain and stress.
 
 ```{eval-rst}

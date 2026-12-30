@@ -7,6 +7,15 @@ built and executed all six workflows on Linux, Windows and macOS, as recorded
 below. The current spherical examples were recalculated after the harmonic
 cutoff audit, and additional QSEIS regional workflows were run at 300/600/900 km.
 
+## Timing check for QSSP2020 and SPGRN2020
+
+The [native waveform comparison](guides/spherical-timing.md) uses fresh
+AK135-FC spectra and a 5 s source at 100, 200 and 300 km. Both 0.10 s
+and 0.25 s records matched best at zero lag for all three components of
+velocity and displacement. The 300 km vertical displacement peak fell on
+adjacent samples at both rates. The guide explains how to distinguish
+this from a shift of the entire trace.
+
 ## Fresh 2 Hz displacement and stress comparison
 
 On 15 September 2026, all five dynamic backends and two Gaussian smoothing
@@ -183,7 +192,7 @@ standard-wheel validation, multi-node MPI validation or scientific convergence
 for arbitrary models. They also do not exercise every Python version in the
 package support range.
 
-## Documentation checks
+## Documentation checks in September 2026
 
 The isolated Python 3.12 documentation environment uses the locked requirements
 in this repository. Sphinx's strict HTML build passed without warnings; the

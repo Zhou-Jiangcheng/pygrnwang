@@ -22,11 +22,11 @@ Run a small, complete example: prepare AK135, compute a library, read three-comp
 Compare static and dynamic workflows, spherical and layered models, and supported observables.
 :::
 
-:::{grid-item-card} 中文入门
+:::{grid-item-card} 中文使用手册
 :link: zh/index
 :link-type: doc
 
-安装程序、运行同一套 QSEIS2025 示例，并理解输出文件和坐标约定。
+从安装和第一个算例开始，按计算任务查阅后端、参数、输出、排错和 API。
 :::
 ::::
 
@@ -40,6 +40,10 @@ Compare static and dynamic workflows, spherical and layered models, and supporte
 The [scientific conventions](conventions.md) are part of the interface. In particular, vector and tensor orders, time reduction and source-duration units vary across backends.
 
 ## Compare displacement and stress
+
+[Check QSSP and SPGRN timing](guides/spherical-timing.md) before shifting
+a waveform. The worked example shows why peak indices can differ by one
+sample even when both displacement and velocity agree best at zero lag.
 
 The [fresh backend comparison](guides/backend-comparison.md) shows displacement
 from all five dynamic backends and six-component QSEIS2025/QSSP2020 stress at

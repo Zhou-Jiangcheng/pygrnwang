@@ -111,6 +111,10 @@ remove_dat_files(path_green)
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/create_qssp2020.py).
 
 ```python
+qssp_sampling_num(time_window, sampling_interval)
+```
+
+```python
 create_dir_qssp2020(event_depth, receiver_depth, path_green)
 ```
 
@@ -225,7 +229,7 @@ plot_seismograms(seismograms, srate, ylabel='u (m)', cut_length=None)
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/read_by_qssp.py).
 
 ```python
-hash_read_pars(event_lat, event_lon, event_depth, receiver_lat, receiver_lon, receiver_depth)
+hash_read_pars(event_lat, event_lon, event_depth, receiver_lat, receiver_lon, receiver_depth, focal_mechanism=None, output_observables=None)
 ```
 
 ```python
@@ -233,7 +237,7 @@ create_inp_qssp2020_read(read_name, path_green, event_lat, event_lon, event_dept
 ```
 
 ```python
-call_qssp2020_read(path_green, path_inp, check_finished=False)
+call_qssp2020_read(path_green, path_inp, check_finished=False, *, green_info=None)
 ```
 
 ## pygrnwang.read_edcmp
@@ -329,7 +333,7 @@ synthesize_spgrn(az_in_deg, time_series, focal_mechanism)
 ```
 
 ```python
-read_spgrn_data_by_index(path_grn_data, dist_index, green_info)
+read_spgrn_data_by_index(path_grn_data, dist_index, green_info, *, return_start=False)
 ```
 
 ```python
@@ -350,6 +354,10 @@ read_source_array(source_inds, path_input, shift2corner=False, source_shapes=Non
 
 ```python
 group(inp_list, num_in_each_group)
+```
+
+```python
+resolve_shift_model(path_green, model_name)
 ```
 
 ```python

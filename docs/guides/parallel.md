@@ -84,9 +84,8 @@ rerun preprocessing on every rank.
 
 QSSP exposes separate spectral and time-domain MPI functions. Complete the
 spectral launch successfully before launching the time-domain driver.
-Run format conversion once after all ranks finish. SPGRN2012 additionally
-needs Python travel-time tables after its MPI run, and EDCMP's MPI path
-needs explicit conversion if binary output is desired.
+Run QSSP format conversion once after all ranks finish. For binary
+EDCMP output, run its conversion step after the MPI calculation.
 
 Every rank runs one backend process at a time. Before any job starts, one
 rank per node warns when the ranks of its node may need more than the

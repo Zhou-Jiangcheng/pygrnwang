@@ -80,9 +80,10 @@ also exposes P/S takeoff angles in degrees and native slowness in **s/m**.
 Multiply slowness by 1000 for s/km. It is neither the input cutoff's
 s/km convention nor TauP ray parameter in s/radian.
 
-The module also contains a cache and a precompute/fast-reader path for
-repeated queries. Use the main reader as the reference while validating
-a repeated-query optimization, including cache lifetime and timing options.
+For repeated queries, use `GridGFCache` with `synthesize_from_cache`.
+Both the cache and the main reader align neighboring records by their
+stored start times before interpolating. For a [comparison with QSSP](../guides/spherical-timing.md),
+choose `pad_zeros=True` and compare only the time span recorded by both solvers.
 
 ## Limits and comparison
 
