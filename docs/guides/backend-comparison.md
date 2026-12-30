@@ -4,7 +4,7 @@ This report records the fresh **15 September 2026** comparison of QSEIS06,
 QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 displacement, together with
 **QSEIS2025/QSSP2020 six-component stress**. Every library was newly computed
 for one source depth and one receiver depth; no existing Green's libraries
-were reused. [中文结果说明](../zh/backend-comparison.md).
+were reused.
 
 With a common point source, temporal STF and bandwidth, the three spherical
 backends agree closely. QSEIS06 and QSEIS2025 produce exactly equal saved

@@ -22,11 +22,11 @@ Run a small, complete example: prepare AK135, compute a library, read three-comp
 Compare static and dynamic workflows, spherical and layered models, and supported observables.
 :::
 
-:::{grid-item-card} 中文使用手册
-:link: zh/index
+:::{grid-item-card} Read an existing library
+:link: guides/reading
 :link-type: doc
 
-从安装和第一个算例开始，按计算任务查阅后端、参数、输出、排错和 API。
+Set the source mechanism, choose components and check the time window and sampling rate.
 :::
 ::::
 
@@ -48,7 +48,7 @@ sample even when both displacement and velocity agree best at zero lag.
 The [fresh backend comparison](guides/backend-comparison.md) shows displacement
 from all five dynamic backends and six-component QSEIS2025/QSSP2020 stress at
 300, 600 and 900 km. It includes matched-source controls, downloadable arrays
-and a script to replot the results. [中文说明](zh/backend-comparison.md).
+and a script to replot the results.
 
 ## What is included
 
@@ -62,7 +62,6 @@ Python **3.9 or newer** is supported. Binary wheels cover the platforms listed i
 
 installation
 quickstart
-zh/index
 ```
 
 ```{toctree}

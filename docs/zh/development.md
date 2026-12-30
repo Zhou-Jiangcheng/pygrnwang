@@ -21,9 +21,11 @@ python docs/api/check_coverage.py
 ```bash
 python -m pip install -r docs/requirements.txt
 python -m sphinx -b html -W --keep-going docs docs/_build/html
+python -m sphinx -b html -W --keep-going docs/zh docs/_build/html/zh
 python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/html
 ```
 
+先构建英文版，再构建中文版。中文版使用英文版生成的接口索引，两个站点各有独立的目录和搜索。
 打开[中文手册首页](http://127.0.0.1:8000/zh/index.html)。按 Ctrl+C 停止预览。
 文档构建直接导入本地源码，读取已有示例图，不编译 Fortran 或启动建库任务。
 

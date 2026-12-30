@@ -9,6 +9,23 @@ html[data-theme="dark"] { --pst-color-primary: #68c8c8; }
 .hero-copy { font-size: 1.15rem; line-height: 1.7; max-width: 46rem; }
 .sd-card { border-radius: .65rem; box-shadow: none !important; }
 .sd-card-title { font-weight: 650; }
+.manual-languages {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin-inline: .35rem;
+  white-space: nowrap;
+  font-size: .9rem;
+}
+.manual-languages [aria-current] { font-weight: 700; }
+.manual-languages a { text-decoration: underline; text-underline-offset: .22em; }
+.manual-languages > :last-child { border-inline-start: 1px solid var(--pst-color-border); padding-inline-start: .55rem; }
+@media (max-width: 575px) {
+  .manual-languages { font-size: .82rem; gap: .35rem; }
+  .manual-languages > :last-child { padding-inline-start: .35rem; }
+  .manual-languages [aria-current] { display: none; }
+  .manual-languages > a:last-child { border: 0; padding: 0; }
+}
 pre { overflow-x: auto; }
 .table-wrapper { overflow-x: auto; }
 @media (max-width: 575px) {

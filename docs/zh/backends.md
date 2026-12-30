@@ -51,3 +51,15 @@ Windows 非交互调用可将 `python` 换成 `conda run -n pygrnwang python`，
 这些检查只能确认示例产生了可读结果。研究中还应分别检验频带、空间采样和数值收敛性。
 对比不同后端时，先统一物理震源、分量方向、单位及时间坐标，再比较到时与振幅。
 可继续阅读[模型准备](models.md)、[科学约定](conventions.md)、[读取与后处理](reading.md)和[五后端对比](backend-comparison.md)。
+
+```{toctree}
+:maxdepth: 1
+:caption: 建库与合成教程
+
+qseis2025
+spgrn2020
+qssp2020
+edgrn-edcmp
+qseis06
+spgrn2012
+```

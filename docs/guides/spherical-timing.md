@@ -70,8 +70,23 @@ the vertical displacement still differs by up to 5.25% in relative L2
 over the comparison window. Small velocity differences accumulate in
 the late displacement.
 
-See the [waveform plots and peak detail](../zh/spherical-timing.md)
-and {download}`per-component metrics <../_static/comparisons/2026-12-30/metrics.csv>`.
+Download the {download}`per-component metrics <../_static/comparisons/2026-12-30/metrics.csv>`.
+
+```{figure} ../_static/comparisons/2026-12-30/disp_a.png
+:alt: East, north and up displacement at three distances, sampled every 0.10 s.
+```
+
+```{figure} ../_static/comparisons/2026-12-30/velo_a.png
+:alt: Velocity at the same stations. The traces overlap closely.
+```
+
+```{figure} ../_static/comparisons/2026-12-30/peak_check.png
+:alt: Adjacent displacement minima at 300 km and the corresponding velocity zero crossings.
+```
+
+```{figure} ../_static/comparisons/2026-12-30/lag_errors.png
+:alt: The relative error is smallest at zero lag for all 36 traces.
+```
 
 ## Should I rebuild an existing library?
 

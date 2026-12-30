@@ -1,0 +1,10 @@
+{% set target = alternate_pages.get(pagename, 'index') %}
+<nav class="manual-languages" aria-label="{{ '语言' if language.startswith('zh') else 'Language' }}">
+  {% if language.startswith('zh') %}
+    <a lang="en" hreflang="en" href="{{ pathto('../' ~ target) }}">English</a>
+    <span lang="zh-Hans" aria-current="true">中文</span>
+  {% else %}
+    <span lang="en" aria-current="true">English</span>
+    <a lang="zh-Hans" hreflang="zh-Hans" href="{{ pathto('zh/' ~ target) }}">中文</a>
+  {% endif %}
+</nav>

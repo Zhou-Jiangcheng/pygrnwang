@@ -1,5 +1,6 @@
 # Python 3.12 documentation environment; import pygrnwang directly from source.
 sphinx>=8.2,<9
+jieba==0.42.1
 myst-parser>=4,<5
 pydata-sphinx-theme>=0.16,<0.22
 sphinx-design>=0.6,<0.8

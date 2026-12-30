@@ -7,6 +7,7 @@ From the repository root:
 
     python docs/api/check_coverage.py
     python -m sphinx -b html -W --keep-going docs docs/_build/html
+    python -m sphinx -b html -W --keep-going docs/zh docs/_build/html/zh
     python -m http.server 8000 --directory docs/_build/html
 
 Full maintenance instructions are in `development.md`. The package is imported

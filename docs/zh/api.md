@@ -2,7 +2,13 @@
 
 本页按工作步骤列出全部 99 个公开函数、类和方法。先找到用途，再从对应模块导入。
 各项输入的物理意义和单位见[参数表](parameters.md)。点击接口名可以查询参数顺序、默认值和返回类型。
-底层文件格式和非公开辅助函数另见[实现索引](../api/advanced.md)。
+函数签名、返回值和[实现索引](../api/advanced.md)链接到英文接口参考。
+
+```{toctree}
+:hidden:
+
+parameters
+```
 
 ```python
 from pygrnwang.read_syn import read_syn

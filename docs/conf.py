@@ -22,7 +22,7 @@ extensions = [
 ]
 myst_enable_extensions = ["colon_fence", "dollarmath", "amsmath", "deflist"]
 myst_heading_anchors = 3
-exclude_patterns = ["_build", "requirements*.txt", "requirements.in", "README.md"]
+exclude_patterns = ["_build", "zh", "requirements*.txt", "requirements.in", "README.md"]
 autosummary_generate = True
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"
@@ -34,6 +34,7 @@ html_theme = "pydata_sphinx_theme"
 html_title = f"pygrnwang {release}"
 html_short_title = "pygrnwang"
 html_baseurl = "https://zhou-jiangcheng.github.io/pygrnwang/"
+templates_path = [str(ROOT / "docs" / "_templates")]
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_theme_options = {
@@ -42,11 +43,41 @@ html_theme_options = {
     "navigation_depth": 3,
     "show_toc_level": 2,
     "navbar_end": ["theme-switcher", "navbar-icon-links"],
-    "navbar_persistent": ["search-button"],
+    "navbar_persistent": ["language-switcher", "search-button"],
     "collapse_navigation": True,
-    "announcement": f"Documentation for the main branch · package {release}",
+    "announcement": f"pygrnwang English manual · {release}",
 }
+# Preserve the reader's topic when switching manuals, including offline.
+PAGE_PAIRS = {
+    name: name for name in (
+        "index", "installation", "quickstart", "conventions", "cli",
+        "validation", "development", "references", "search", "genindex",
+    )
+}
+PAGE_PAIRS.update({
+    "backends/index": "backends",
+    "backends/edgrn_edcmp": "edgrn-edcmp",
+    "guides/index": "guides",
+    "api/index": "api",
+    "changelog": "changes",
+})
+for backend in ("qseis06", "qseis2025", "spgrn2012", "spgrn2020", "qssp2020"):
+    PAGE_PAIRS[f"backends/{backend}"] = backend
+for guide in (
+    "models", "parallel", "reading", "storage", "taup", "troubleshooting",
+    "backend-comparison", "spherical-timing",
+):
+    PAGE_PAIRS[f"guides/{guide}"] = guide
+
 html_context = {
+    "alternate_pages": {
+        **PAGE_PAIRS,
+        **{f"api/{page}": "api" for page in (
+            "advanced", "builders", "readers", "science", "traveltimes"
+        )},
+        "guides/backend-comparison-64s": "backend-comparison",
+        "guides/backend-comparison-history": "backend-comparison",
+    },
     "github_user": "Zhou-Jiangcheng", "github_repo": "pygrnwang",
     "github_version": "main", "doc_path": "docs",
 }

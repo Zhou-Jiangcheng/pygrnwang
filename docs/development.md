@@ -26,10 +26,11 @@ Activate `.venv` using the command appropriate to your shell, then:
 python -m pip install -r docs/requirements.txt
 python docs/api/check_coverage.py
 python -m sphinx -b html -W --keep-going docs docs/_build/html
+python -m sphinx -b html -W --keep-going docs/zh docs/_build/html/zh
 python -m http.server 8000 --directory docs/_build/html
 ```
 
-On Windows, create the environment with an available Python 3.12 interpreter (for example `py -3.12 -m venv .venv`), and activate it with `.venv\Scripts\Activate.ps1`. Open `http://localhost:8000/` after starting the server.
+On Windows, create the environment with an available Python 3.12 interpreter (for example `py -3.12 -m venv .venv`), and activate it with `.venv\Scripts\Activate.ps1`. Open [English](http://localhost:8000/) or [中文](http://localhost:8000/zh/index.html) after starting the server. The Chinese build uses the English API inventory, so build the English manual first.
 
 HTML generation uses already checked-in example figures. It does not execute examples, start Java or compile the Fortran programs. Core modules are imported normally rather than replaced with mock objects.
 

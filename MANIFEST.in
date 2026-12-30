@@ -1,5 +1,6 @@
 include README.md
 include LICENSE
+include docs/_templates/language-switcher.html
 include docs/_static/comparisons/2026-09-15/model-ak135fc.nd
 include docs/_static/comparisons/2026-09-15/baseline-metrics.csv
 include docs/_static/comparisons/2026-09-15/baseline-waves.npz
