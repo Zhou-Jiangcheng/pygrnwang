@@ -263,30 +263,47 @@ in its native solver; its existing Python API has no equivalent flag.
 
 ## Parameters that control the calculation
 
-`N_each_group` splits receiver distances into jobs; it is 3 in this example.
-It controls job size and file layout, not the source model.
+The example sets `N_each_group=3` to group three receiver distances
+per job. The bundled solver supports up to 101 distances per job.
+`pre_process_qseis2025` defaults to `wavelet_type=1` (rate kernels) and
+`wavelet_duration=0`, which selects two native intervals.
+
+For a 10 s window and a requested 0.3 s step, QSEIS outputs 34 samples
+including both endpoints. The native interval is therefore `10 / 33` s.
+To keep this grid, pass `srate=3.3` Hz. Readers also derive the rate
+from `sampling_num` and `time_window` for older libraries. See
+[time origins and sampling](../conventions.md#time-origin-reduction-and-arrivals)
+for the metadata fields and the effect of Earth flattening on a positive
+`time_reduction_velo` in km/s. The default of zero disables reduction.
+
 `wavenumber_sampling_rate`, `anti_alias`, `slowness_int_algorithm` and an
-optional `slowness_window` control integration. QSEIS2025 additionally
-exposes `eps_estimate_wavenumber` and `source_radius_ratio`.
+optional `slowness_window` control integration. The default wavenumber
+tolerance is `eps_estimate_wavenumber=1e-6`. For older calculations,
+check the second data line under `WAVENUMBER INTEGRATION PARAMETERS` in
+`grn.inp`. It lists the tolerance and `source_radius_ratio`. Older writers
+rounded the tolerance to six decimal places, so `1e-8` became zero.
+If the saved tolerance differs from the intended value, regenerate the
+inputs and recompute the library.
 Establish convergence when changing band, distance or depth.
 
-`time_reduction_velo` is km/s; zero means no reduction. The raw
-`free_surface` switch is the backend partial-solution switch, with 0
-retaining free-surface effects. It is not the same Python boolean interface
-as QSEIS06's `free_surface`.
+The default `free_surface=0` retains free-surface effects. QSEIS06 uses
+the boolean `free_surface=True` for the same choice.
 
-The reader supports nearest or trilinear interpolation, ENZ rotation,
-optional arrival adjustments and filtering/resampling. See
-[reading](../guides/reading.md). An output family's source files must exist
-before its derived rate/non-rate version can be requested.
+`seek_qseis2025` selects the nearest node by default. Set
+`interpolate_type=1` for trilinear interpolation. Returned grid metadata
+still describes the nearest node. See [reading](../guides/reading.md)
+for rotation, arrival adjustments, filtering and resampling.
 
 ## Outputs and limitations
 
 Each depth pair contains distance-group directories with `grn.inp` and
 basis files prefixed `ex`, `ss`, `ds` and `cl`. Components `e*` are strain
 and `s*` are stress, despite swapped labels in some template comments.
-The example retains ASCII and creates reader-compatible binary files.
-Keep `green_lib_info.json` and travel-time tables with the data.
+The reader checks each requested component separately, using its binary
+file when present and its ASCII files otherwise. The example retains
+both formats with `remove_pd=False`. The library runners remove the
+ASCII files after conversion by default. Keep `green_lib_info.json` and
+the travel-time tables with the data.
 
 At `rotate=False`, six-component tensor output is a north-reference ENZ
 basis, not the vector's RTZ convention. Use `rotate=True` and the documented

@@ -1,6 +1,7 @@
 import os
 import math
 
+from ._qseis import distance_scale, sampling_grid
 from .qseis06inp import s as str_inp
 from .utils import convert_earth_model_nd2inp, call_exe
 from .create_qseis2025 import PSV_STYPES, SH_STYPES, convert_qseis_ascii
@@ -63,11 +64,7 @@ def create_inp_qseis06(
     earth_model_layer_num=None,
     order=0,
 ):
-    # when receiver depth is not 0, change dists in inp file
-    if flat_earth_transform:
-        r_ratio = (6371 - receiver_depth) / 6371
-    else:
-        r_ratio = 1
+    r_ratio = distance_scale(receiver_depth, flat_earth_transform)
     lines = str_inp.split("\n")
     lines = [line + "\n" for line in lines]
 
@@ -80,12 +77,9 @@ def create_inp_qseis06(
     # RECEIVER PARAMETERS
     lines[42] = "%.2f\n" % receiver_depth
     lines[43] = "1 1\n"
-    lines[46] = "%f %f %d\n" % (
-        0.0,
-        time_window,
-        round(time_window / sampling_interval + 1),
-    )
-    lines[47] = "%d %f\n" % (1, time_reduction_velo)
+    sampling_num, _ = sampling_grid(time_window, sampling_interval)
+    lines[46] = "0.0 %.17g %d\n" % (time_window, sampling_num)
+    lines[47] = "1 %.17g\n" % time_reduction_velo
 
     # WAVENUMBER INTEGRATION PARAMETERS
     lines[66] = "%d\n" % slowness_int_algorithm
@@ -176,11 +170,7 @@ def create_inp_qseis06_points(
     path_sub_dir = str(
         os.path.join(path_green, "%.2f" % event_depth, "%.2f" % receiver_depth)
     )
-    # when receiver depth is not 0, change dists in inp file
-    if flat_earth_transform:
-        r_ratio = (6371 - receiver_depth) / 6371
-    else:
-        r_ratio = 1
+    r_ratio = distance_scale(receiver_depth, flat_earth_transform)
     points = points * r_ratio
 
     lines = str_inp.split("\n")
@@ -197,12 +187,9 @@ def create_inp_qseis06_points(
     lines[43] = "0 1\n"
     lines[44] = "%d\n" % len(points)
     lines[45] = " ".join("%.4f" % _ for _ in points) + "\n"
-    lines[46] = "%f %f %d\n" % (
-        0.0,
-        time_window,
-        round(time_window / sampling_interval + 1),
-    )
-    lines[47] = "%d %f\n" % (1, time_reduction_velo)
+    sampling_num, _ = sampling_grid(time_window, sampling_interval)
+    lines[46] = "0.0 %.17g %d\n" % (time_window, sampling_num)
+    lines[47] = "1 %.17g\n" % time_reduction_velo
 
     # WAVENUMBER INTEGRATION PARAMETERS
     lines[66] = "%d\n" % slowness_int_algorithm

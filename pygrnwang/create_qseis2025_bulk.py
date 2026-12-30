@@ -6,6 +6,8 @@ import datetime
 
 from tqdm import tqdm
 
+from ._qseis import sampling_grid
+
 from .create_qseis2025 import (
     QSEIS2025_NRMAX,
     QSEIS2025_MEMORY_PER_JOB_GB,
@@ -148,7 +150,9 @@ def pre_process_qseis2025(
     time_window : float
         Output time-window duration in seconds.
     sampling_interval : float
-        Time step in seconds; choose it consistently with the highest modeled frequency.
+        Positive time step in seconds. Metadata records this request as
+        requested_sampling_interval and the native step as sampling_interval.
+        The native step is time_window / (sampling_num - 1).
     output_observables : list of int
         Five 0/1 flags in displacement (or velocity), volume, strain, stress, rotation order; rate versus integrated quantities depend on wavelet_type.
     slowness_int_algorithm : int, optional
@@ -169,7 +173,9 @@ def pre_process_qseis2025(
     slowness_window : list of float or None, optional
         Four ordered slowness taper corners in s/km; None writes zeros for backend automatic limits. Default: None.
     time_reduction_velo : float, optional
-        Reduction velocity in km/s; nonzero starts each trace at distance/velocity seconds, while zero disables reduction. Default: 0.
+        A positive velocity in km/s starts each trace at the solver distance
+        divided by this velocity. Earth flattening scales that distance to
+        the receiver radius. Nonpositive values disable reduction (default 0).
     wavenumber_sampling_rate : float, optional
         Dimensionless spatial Nyquist oversampling factor for wavenumber integration. Default: 12.
     anti_alias : float, optional
@@ -199,7 +205,9 @@ def pre_process_qseis2025(
     OSError
         Required files are missing or output paths cannot be read or written.
     ValueError
-        N_each_group exceeds the distance limit of the qseis2025 executable, or a job input path is longer than the 160 characters it can read.
+        The time grid is nonpositive or has fewer than two samples,
+        N_each_group exceeds the qseis2025 distance limit, or a job input
+        path exceeds 160 characters.
 
     Notes
     -----
@@ -219,6 +227,7 @@ def pre_process_qseis2025(
         for receiver_dep in receiver_depth_list
     )
     print("Preprocessing")
+    sampling_num, actual_interval = sampling_grid(time_window, sampling_interval)
     os.makedirs(path_green, exist_ok=True)
 
     N_dist, N_dist_group = None, None
@@ -287,8 +296,9 @@ def pre_process_qseis2025(
         "N_dist_group": N_dist_group,
         "N_each_group": N_each_group,
         "time_window": time_window,
-        "sampling_interval": sampling_interval,
-        "sampling_num": round(time_window / sampling_interval + 1),
+        "requested_sampling_interval": sampling_interval,
+        "sampling_interval": actual_interval,
+        "sampling_num": sampling_num,
         "slowness_int_algorithm": slowness_int_algorithm,
         "slowness_window": slowness_window,
         "time_reduction_velo": time_reduction_velo,

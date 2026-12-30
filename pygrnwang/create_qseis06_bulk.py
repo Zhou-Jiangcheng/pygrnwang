@@ -6,6 +6,8 @@ import datetime
 
 from tqdm import tqdm
 
+from ._qseis import sampling_grid
+
 from .create_qseis06 import (
     QSEIS06_NRMAX,
     QSEIS06_MEMORY_PER_JOB_GB,
@@ -190,13 +192,17 @@ def pre_process_qseis06(
     time_window : float
         Output time-window duration in seconds.
     sampling_interval : float
-        Time step in seconds; choose it consistently with the highest modeled frequency.
+        Positive time step in seconds. Metadata records this request as
+        requested_sampling_interval and the native step as sampling_interval.
+        The native step is time_window / (sampling_num - 1).
     slowness_int_algorithm : int, optional
         QSEIS integration selector: 0 for the full wavefield; 1 or 2 for narrow tapered slowness windows. Default: 0.
     slowness_window : list of float or None, optional
         Four ordered slowness taper corners in s/km; None writes zeros for backend automatic limits. Default: None.
     time_reduction_velo : float, optional
-        Reduction velocity in km/s; nonzero starts each trace at distance/velocity seconds, while zero disables reduction. Default: 0.
+        A positive velocity in km/s starts each trace at the solver distance
+        divided by this velocity. Earth flattening scales that distance to
+        the receiver radius. Nonpositive values disable reduction (default 0).
     wavenumber_sampling_rate : float, optional
         Dimensionless spatial Nyquist oversampling factor for wavenumber integration. Default: 12.
     anti_alias : float, optional
@@ -226,7 +232,9 @@ def pre_process_qseis06(
     OSError
         Required files are missing or output paths cannot be read or written.
     ValueError
-        N_each_group exceeds the distance limit of the qseis06 executable, or a job input path is longer than the 160 characters it can read.
+        The time grid is nonpositive or has fewer than two samples,
+        N_each_group exceeds the qseis06 distance limit, or a job input
+        path exceeds 160 characters.
 
     Notes
     -----
@@ -235,6 +243,7 @@ def pre_process_qseis06(
     _check_inputs(path_green, event_depth_list, receiver_depth_list, dist_range,
                   delta_dist, N_each_group, 0)
     print("preprocessing")
+    sampling_num, actual_interval = sampling_grid(time_window, sampling_interval)
     os.makedirs(path_green, exist_ok=True)
 
     N_dist, N_dist_group = None, None
@@ -306,8 +315,9 @@ def pre_process_qseis06(
         "N_dist_group": N_dist_group,
         "N_each_group": N_each_group,
         "time_window": time_window,
-        "sampling_interval": sampling_interval,
-        "sampling_num": round(time_window / sampling_interval + 1),
+        "requested_sampling_interval": sampling_interval,
+        "sampling_interval": actual_interval,
+        "sampling_num": sampling_num,
         "slowness_int_algorithm": slowness_int_algorithm,
         "slowness_window": slowness_window,
         "time_reduction_velo": time_reduction_velo,
@@ -381,7 +391,7 @@ def pre_process_qseis06_strain_rate(
     path_green : str
         Absolute library root containing green_lib_info.json and backend subdirectories.
     path_bin : str
-        Legacy executable-path metadata for the finite-difference library; execution is handled by the installed QSEIS wrapper.
+        Required for compatibility. The current runner ignores this argument.
     event_depth_list : list of float
         Source depth nodes in km, positive down; supply a nonempty sorted list.
     receiver_depth_list : list of float
@@ -395,13 +405,17 @@ def pre_process_qseis06_strain_rate(
     time_window : float
         Output time-window duration in seconds.
     sampling_interval : float
-        Time step in seconds; choose it consistently with the highest modeled frequency.
+        Positive time step in seconds. Metadata records this request as
+        requested_sampling_interval and the native step as sampling_interval.
+        The native step is time_window / (sampling_num - 1).
     slowness_int_algorithm : int, optional
         QSEIS integration selector: 0 for the full wavefield; 1 or 2 for narrow tapered slowness windows. Default: 0.
     slowness_window : list of float or None, optional
         Four ordered slowness taper corners in s/km; None writes zeros for backend automatic limits. Default: None.
     time_reduction_velo : float, optional
-        Reduction velocity in km/s; nonzero starts each trace at distance/velocity seconds, while zero disables reduction. Default: 0.
+        A positive velocity in km/s starts each trace at the solver distance
+        divided by this velocity. Earth flattening scales that distance to
+        the receiver radius. Nonpositive values disable reduction (default 0).
     wavenumber_sampling_rate : float, optional
         Dimensionless spatial Nyquist oversampling factor for wavenumber integration. Default: 12.
     anti_alias : float, optional
@@ -437,7 +451,9 @@ def pre_process_qseis06_strain_rate(
     OSError
         Required files are missing or output paths cannot be read or written.
     ValueError
-        diff_accu_order is not supported, N_each_group exceeds the distance limit of the qseis06 executable, or a job input path is longer than the 160 characters it can read.
+        The time grid is nonpositive or has fewer than two samples, the
+        difference order is unsupported, N_each_group exceeds the qseis06
+        distance limit, or a job input path exceeds 160 characters.
 
     Notes
     -----
@@ -447,6 +463,7 @@ def pre_process_qseis06_strain_rate(
         raise ValueError("diff_accu_order must be in [2,4,6,8]")
     _check_inputs(path_green, event_depth_list, receiver_depth_list, dist_range,
                   delta_dist, N_each_group, 2 * diff_accu_order)
+    sampling_num, actual_interval = sampling_grid(time_window, sampling_interval)
     os.makedirs(path_green, exist_ok=True)
 
     N_dist, N_dist_group = None, None
@@ -566,8 +583,9 @@ def pre_process_qseis06_strain_rate(
         "N_dist_group": N_dist_group,
         "N_each_group": N_each_group,
         "time_window": time_window,
-        "sampling_interval": sampling_interval,
-        "sampling_num": round(time_window / sampling_interval + 1),
+        "requested_sampling_interval": sampling_interval,
+        "sampling_interval": actual_interval,
+        "sampling_num": sampling_num,
         "slowness_int_algorithm": slowness_int_algorithm,
         "slowness_window": slowness_window,
         "time_reduction_velo": time_reduction_velo,

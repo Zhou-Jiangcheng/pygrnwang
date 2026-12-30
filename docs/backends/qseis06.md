@@ -129,18 +129,25 @@ earlier type-2 regional example must be rebuilt.
 
 ## Source, sampling and boundary parameters
 
-`wavelet_type=2` selects the tapered Heaviside. In the default
-near-distance mode, `wavelet_duration=4` is four samples (2 s).
-Type 1 instead stores a
-velocity-like kernel; the reader integrates/differentiates as required.
-`output_type` is `disp`, `velo` or `acce`.
+The near-distance example sets `wavelet_type=2` (tapered Heaviside)
+and `wavelet_duration=4` (four native intervals, or 2 s).
+`pre_process_qseis06` defaults to `wavelet_type=1` (velocity kernels)
+and `wavelet_duration=0`, which selects two native intervals.
+`seek_qseis06` accepts only `disp`, `velo` and `acce`. Other output
+types raise `ValueError`.
 
-`time_reduction_velo` is km/s and zero disables reduction.
-`free_surface=True` retains free-surface effects; the writer translates
-this boolean into the backend switch. `flat_earth_transform` controls
-the geometric transformation; preserve it when reproducing a library.
+For the native rate in Hz, use `(sampling_num - 1) / time_window`.
+This also works for older libraries that recorded the requested step
+in `sampling_interval`. A positive `time_reduction_velo` in km/s uses
+the distance at the receiver radius when `flat_earth_transform=True`.
+The default of zero disables reduction. See
+[time origins and sampling](../conventions.md#time-origin-reduction-and-arrivals).
 
-`N_each_group` is the number of receiver distances per backend job.
+`free_surface=True` retains free-surface effects. The writer translates
+this boolean into the backend switch.
+
+The bundled solver allows up to 101 receiver distances per job
+(`N_each_group`).
 `wavenumber_sampling_rate`, `slowness_int_algorithm`, `slowness_window`
 and `anti_alias` affect integration and must be checked for convergence.
 The ordinary reader chooses nearest source depth, receiver depth and
@@ -155,12 +162,13 @@ An ordinary vector library does not contain those additional samples.
 
 `seek_qseis06_strain_rate_diff` and
 `seek_qseis06_stress_rate_diff` are separate advanced interfaces.
-The latter uses elastic moduli for tensor conversion. They require
-stencil convergence, layer/interface treatment and rotation checks
-appropriate to the intended calculation. Keep derivative ASCII outputs
-with `convert_pd2bin=False, remove_pd=False` because the current derivative
-binary detection/call path is inconsistent; see
-[known limitations](../guides/troubleshooting.md#known-implementation-limitations).
+Use the default `wavelet_type=1` for velocity kernels. The readers take
+spatial derivatives directly, so a type-2 displacement library yields
+strain and stress without a time derivative. The stress-rate reader uses
+elastic moduli from the library's four-column `noQ.nd`.
+Check stencil convergence, layer boundaries and the
+[rotation convention](../guides/troubleshooting.md#known-implementation-limitations)
+before interpreting the tensors.
 The [QSEIS2025 tensor
 example](qseis2025.md#add-tensor-outputs) is the tested introductory route
 to direct strain and stress.
@@ -169,8 +177,11 @@ to direct strain and stress.
 
 A source/receiver directory contains distance groups and basis response
 files. Normal vector groups end in `_0`; derivative libraries can have
-additional offset groups. The tutorial keeps ASCII while preparing the
-binary representation for the reader. Retain metadata and matching
+additional offset groups. Both workflows support the default sequential
+and local parallel conversion to float32 binary files. Each component
+uses its binary file when present and its ASCII files otherwise, so
+partially converted libraries are readable. The tutorial sets
+`remove_pd=False` to keep both formats. Retain metadata and matching
 travel-time tables.
 
 `rotate=True` returns E/N/up vectors. `only_seismograms=False` includes

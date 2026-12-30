@@ -3,15 +3,12 @@ import json
 
 import numpy as np
 
-from .read_qseis06 import (
-    read_time_series_qseis06_bin,
-    read_time_series_qseis06_ascii,
-    synthesize_qseis06,
-)
+from ._qseis import native_rate, reduced_time
+from .read_qseis06 import _read_qseis06, synthesize_qseis06
 from .create_qseis06_bulk import create_order_ind
 from .focal_mechanism import check_convert_fm
 from .geo import rotate_symmetric_tensor_series
-from .utils import read_nd, shift_green2real_tpts, read_tpts_table
+from .utils import read_nd, shift_green2real_tpts, read_tpts_table, resolve_shift_model
 from .signal_process import resample
 
 
@@ -61,7 +58,7 @@ def seek_qseis06_strain_rate_diff(
     pad_zeros=False,
     shift=False,
     only_seismograms=True,
-    model_name="ak135fc",
+    model_name=None,
     green_info=None,
 ):
     """Calculate strain rate by finite differencing a QSEIS06 perturbation library.
@@ -92,20 +89,23 @@ def seek_qseis06_strain_rate_diff(
     before_p : float or None, optional
         Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Align with source origin to the nearest native sample and fill exposed
+        samples with zeros. Use separately from before_p. Default is False.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Recompute arrivals for the requested geometry and model while keeping
+        the window start fixed. Both P times must be finite. If S is missing,
+        apply the P shift to the full trace. Default is False.
     only_seismograms : bool, optional
         Return just the waveform array when True; False returns the array and six metadata fields. Default: True.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+    model_name : str or None, optional
+        TauP model name or path. None uses the library's noQ.nd if available, otherwise ak135.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
 
     Returns
     -------
     series : numpy.ndarray
-        Shape (6, N), in the condensed tensor layout described in Notes, as strain rate.
+        Strain rate in 1/s, shape (6, N), in the tensor layout described in Notes.
     metadata : tuple, conditional
         With only_seismograms=False returns (series, tpts_table, first_p,
         first_s, grn_dep_source, grn_dep_receiver, grn_dist). Arrival seconds are
@@ -123,16 +123,21 @@ def seek_qseis06_strain_rate_diff(
 
     Notes
     -----
-    Requires pre_process_qseis06_strain_rate and all depth/radial perturbation jobs, not a normal QSEIS06 waveform library. The finite-difference metadata uses dist_range/delta_dist and stores k_dr, dz and diff_accu_order. Avoid zero distance and depth perturbations above the surface. The six pre-rotation rows are [e_tt, e_rt, -e_tz, e_rr, -e_rz, e_zz]; the historical reader applies rotate_symmetric_tensor_series with -az_deg, whereas QSEIS2025 uses +az_deg. Verify the azimuth/sign mapping independently before treating these rows as geographic ENU. Strain rate is 1/s and stress rate is Pa/s for moments in N m. See the QSEIS06 tutorial; QSEIS2025 can compute these observables directly.
+    Use pre_process_qseis06_strain_rate with velocity kernels (wavelet_type=1
+    by default). Spatial derivatives of type-2 displacement kernels give
+    strain or stress without a time derivative. All perturbation jobs must
+    be available. Each component may be binary or ASCII. Avoid zero distance
+    and depth perturbations above the surface.
 
-    This advanced historical workflow currently requires retained ASCII outputs: its binary detector looks for grn_tz.npy, and the binary call omits the required sampling_num argument. Keep convert_pd2bin=False and remove_pd=False when executing perturbation jobs. Numerical equivalence with QSEIS2025 is not implied.
+    Before rotation the strain-rate rows are [e_tt, e_rt, -e_tz, e_rr, -e_rz,
+    e_zz]. This reader uses -az_deg for rotation and QSEIS2025 uses +az_deg.
+    Verify the signs before treating the output as geographic ENU.
     """
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
-    srate_grn = 1 / green_info["sampling_interval"]
+    srate_grn = native_rate(green_info)
     sampling_num = green_info["sampling_num"]
-    time_reduction_velo = green_info["time_reduction_velo"]
     dist_range = green_info["dist_range"]
     delta_dist = green_info["delta_dist"]
     num_each_group = green_info["N_each_group"]
@@ -179,11 +184,12 @@ def seek_qseis06_strain_rate_diff(
 
     m1 = [exp, ss1 * sin_2az + ss2 * cos_2az, ds1 * cos_az + ds2 * sin_az, clvd]
     m2 = [ss1 * cos_2az - ss2 * sin_2az, ds1 * sin_az - ds2 * cos_az]
+    # The isotropic and vertical CLVD weights are independent of azimuth.
     pm1_paz = [
-        exp,
-        ss1 * 2 * cos_2az + ss2 * (-2) * sin_2az,
-        ds1 * (-1) * sin_az + ds2 * cos_az,
-        clvd,
+        0.0,
+        2 * (ss1 * cos_2az - ss2 * sin_2az),
+        -ds1 * sin_az + ds2 * cos_az,
+        0.0,
     ]
     pm2_paz = [
         ss1 * (-2) * sin_2az - ss2 * 2 * cos_2az,
@@ -197,15 +203,7 @@ def seek_qseis06_strain_rate_diff(
         path_greenfunc_order = str(
             os.path.join(path_greenfunc, "%d_%d" % (ind_group, order_ind))
         )
-        path_bin = os.path.join(path_greenfunc_order, "grn_tz.npy")
-        if os.path.exists(path_bin):
-            time_series_list = read_time_series_qseis06_bin(
-                path_greenfunc=path_greenfunc_order, start_count=start_count
-            )
-        else:
-            time_series_list = read_time_series_qseis06_ascii(
-                path_greenfunc=path_greenfunc_order, start_count=start_count
-            )
+        time_series_list = _read_qseis06(path_greenfunc_order, start_count, sampling_num)
         velo_dr = synthesize_qseis06(time_series_list=time_series_list, m1=m1, m2=m2)
         velo_raw_dr[order * 3 : (order + 1) * 3, :] = velo_dr
     pur_pr = diff_central_1order(velo_raw_dr[0:-1:3, :], diff_accu_order) / dr
@@ -217,15 +215,7 @@ def seek_qseis06_strain_rate_diff(
 
     # partial u_i / partial theta
     path_greenfunc_order = str(os.path.join(path_greenfunc, "%d_%d" % (ind_group, 0)))
-    path_bin = os.path.join(path_greenfunc_order, "grn_tz.npy")
-    if os.path.exists(path_bin):
-        time_series_list = read_time_series_qseis06_bin(
-            path_greenfunc=path_greenfunc_order, start_count=start_count
-        )
-    else:
-        time_series_list = read_time_series_qseis06_ascii(
-            path_greenfunc=path_greenfunc_order, start_count=start_count
-        )
+    time_series_list = _read_qseis06(path_greenfunc_order, start_count, sampling_num)
     velo_dt = synthesize_qseis06(
         time_series_list=time_series_list, m1=pm1_paz, m2=pm2_paz
     )
@@ -234,8 +224,8 @@ def seek_qseis06_strain_rate_diff(
     puz_pt = velo_dt[2]
 
     # calculate err, ert, ett
-    ur0 = velo_raw_dr[diff_accu_order // 2, :]
-    ut0 = velo_raw_dr[diff_accu_order // 2 + 1, :]
+    center = 3 * (diff_accu_order // 2)
+    ur0, ut0 = velo_raw_dr[center : center + 2]
     r = grn_dist * 1e3  # m
     e_rr = pur_pr
     e_tt = (put_pt + ur0) / r
@@ -243,7 +233,7 @@ def seek_qseis06_strain_rate_diff(
 
     # partial u_i / partial z
     # calculate erz, etz, ezz
-    if receiver_depth_km > 0:
+    if grn_dep_receiver > 0:
         velo_raw_dz = np.zeros((3 * (diff_accu_order + 1), sampling_num))
         for order in range(diff_accu_order + 1):
             if order == diff_accu_order // 2:
@@ -252,15 +242,7 @@ def seek_qseis06_strain_rate_diff(
             path_greenfunc_order = str(
                 os.path.join(path_greenfunc, "%d_%d" % (ind_group, order_ind))
             )
-            path_bin = os.path.join(path_greenfunc_order, "grn_tz.npy")
-            if os.path.exists(path_bin):
-                time_series_list = read_time_series_qseis06_bin(
-                    path_greenfunc=path_greenfunc_order, start_count=start_count
-                )
-            else:
-                time_series_list = read_time_series_qseis06_ascii(
-                    path_greenfunc=path_greenfunc_order, start_count=start_count
-                )
+            time_series_list = _read_qseis06(path_greenfunc_order, start_count, sampling_num)
             velo_dz = synthesize_qseis06(
                 time_series_list=time_series_list, m1=m1, m2=m2
             )
@@ -280,10 +262,10 @@ def seek_qseis06_strain_rate_diff(
         path_nd_noQ = green_info["path_nd_without_Q"]
         nd_model = read_nd(path_nd_noQ)
         depth_array = nd_model[:, 0]
-        ind = np.argmin(np.abs(depth_array - receiver_depth_km))
-        vp = nd_model[ind, 1] * 1e3
-        vs = nd_model[ind, 2] * 1e3
-        rho = nd_model[ind, 3] * 1e3
+        layer = np.argmin(np.abs(depth_array - grn_dep_receiver))
+        vp = nd_model[layer, 1] * 1e3
+        vs = nd_model[layer, 2] * 1e3
+        rho = nd_model[layer, 3] * 1e3
         mu = rho * vs**2
         lam = rho * vp**2 - 2 * mu
         e_rz = np.zeros_like(e_rr)
@@ -303,10 +285,7 @@ def seek_qseis06_strain_rate_diff(
         )
         tpts_table = {"p_onset": first_p_grn, "s_onset": first_s_grn}
 
-    if time_reduction_velo != 0:
-        time_reduction = grn_dist / time_reduction_velo
-    else:
-        time_reduction = 0
+    time_reduction = reduced_time(green_info, grn_dist, grn_dep_receiver)
 
     ts_count = 0
     if before_p is not None:
@@ -337,7 +316,7 @@ def seek_qseis06_strain_rate_diff(
             event_depth_km=event_depth_km,
             dist_in_km=dist_km,
             receiver_depth_km=receiver_depth_km,
-            model_name=model_name,
+            model_name=resolve_shift_model(path_green, model_name),
         )
 
     len_after_resample = round(sampling_num * srate / srate_grn)
@@ -407,7 +386,7 @@ def seek_qseis06_stress_rate_diff(
     pad_zeros=False,
     shift=False,
     only_seismograms=True,
-    model_name="ak135fc",
+    model_name=None,
     green_info=None,
 ):
     """Calculate stress rate by finite differencing a QSEIS06 perturbation library.
@@ -438,20 +417,23 @@ def seek_qseis06_stress_rate_diff(
     before_p : float or None, optional
         Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Align with source origin to the nearest native sample and fill exposed
+        samples with zeros. Use separately from before_p. Default is False.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Recompute arrivals for the requested geometry and model while keeping
+        the window start fixed. Both P times must be finite. If S is missing,
+        apply the P shift to the full trace. Default is False.
     only_seismograms : bool, optional
         Return just the waveform array when True; False returns the array and six metadata fields. Default: True.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+    model_name : str or None, optional
+        TauP model name or path. None uses the library's noQ.nd if available, otherwise ak135.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
 
     Returns
     -------
     series : numpy.ndarray
-        Shape (6, N), in the condensed tensor layout described in Notes, as stress rate.
+        Stress rate in Pa/s, shape (6, N), with the same row order as strain rate.
     metadata : tuple, conditional
         With only_seismograms=False returns (series, tpts_table, first_p,
         first_s, grn_dep_source, grn_dep_receiver, grn_dist). Arrival seconds are
@@ -469,17 +451,16 @@ def seek_qseis06_stress_rate_diff(
 
     Notes
     -----
-    Requires pre_process_qseis06_strain_rate and all depth/radial perturbation jobs, not a normal QSEIS06 waveform library. The finite-difference metadata uses dist_range/delta_dist and stores k_dr, dz and diff_accu_order. Avoid zero distance and depth perturbations above the surface. The six pre-rotation rows are [e_tt, e_rt, -e_tz, e_rr, -e_rz, e_zz]; the historical reader applies rotate_symmetric_tensor_series with -az_deg, whereas QSEIS2025 uses +az_deg. Verify the azimuth/sign mapping independently before treating these rows as geographic ENU. Strain rate is 1/s and stress rate is Pa/s for moments in N m. See the QSEIS06 tutorial; QSEIS2025 can compute these observables directly.
-
-    This advanced historical workflow currently requires retained ASCII outputs: its binary detector looks for grn_tz.npy, and the binary call omits the required sampling_num argument. Keep convert_pd2bin=False and remove_pd=False when executing perturbation jobs. Numerical equivalence with QSEIS2025 is not implied.
+    This function uses seek_qseis06_strain_rate_diff, including its
+    velocity-kernel requirement and historical rotation convention.
+    It applies isotropic Hooke's law using the material row nearest the
+    stored receiver depth in the four-column noQ.nd model.
     """
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
-    srate_grn = 1 / green_info["sampling_interval"]
-    sampling_num = (
-        round(green_info["time_window"] / green_info["sampling_interval"]) + 1
-    )
+    srate_grn = native_rate(green_info)
+    sampling_num = green_info["sampling_num"]
     (
         strain_rate,
         tpts_table,
@@ -507,7 +488,7 @@ def seek_qseis06_stress_rate_diff(
     path_nd_noQ = green_info["path_nd_without_Q"]
     nd_model = read_nd(path_nd_noQ)
     depth_array = nd_model[:, 0]
-    ind = np.argmin(np.abs(depth_array - receiver_depth_km))
+    ind = np.argmin(np.abs(depth_array - grn_dep_receiver))
     vp = nd_model[ind, 1] * 1e3
     vs = nd_model[ind, 2] * 1e3
     rho = nd_model[ind, 3] * 1e3

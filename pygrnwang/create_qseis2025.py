@@ -11,6 +11,7 @@ from .utils import (
     check_file_size,
     write_bin_atomic,
 )
+from ._qseis import PSV_STYPES, SH_STYPES, distance_scale, sampling_grid
 from .qseis2025inp import s as str_inp
 
 # nrmax in fortran_src_codes/qseis2025_src/qsglobal.h: distances per input file
@@ -25,8 +26,6 @@ QSEIS2025_MEMORY_PER_JOB_GB = 1.4
 PSV_COMS_QSEIS2025 = [["tz", "tr"], ["tv"], ["ezz", "ezr", "err", "ett"],
                       ["szz", "szr", "srr", "stt"], ["ot"]]
 SH_COMS_QSEIS2025 = [["tt"], [], ["ezt", "ert"], ["szt", "srt"], ["oz", "or"]]
-PSV_STYPES = ["ex", "ss", "ds", "cl"]
-SH_STYPES = ["ss", "ds"]
 
 
 def create_dir_qseis2025(
@@ -78,11 +77,7 @@ def create_inp_qseis2025(
     path_sub_dir = str(
         os.path.join(path_green, "%.2f" % event_depth, "%.2f" % receiver_depth)
     )
-    # when receiver depth is not 0, change dists in inp file
-    if flat_earth_transform:
-        r_ratio = (6371 - receiver_depth) / 6371
-    else:
-        r_ratio = 1
+    r_ratio = distance_scale(receiver_depth, flat_earth_transform)
     lines = str_inp.split("\n")
     lines = [line + "\n" for line in lines]
 
@@ -95,16 +90,13 @@ def create_inp_qseis2025(
     # RECEIVER PARAMETERS
     lines[42] = "%.2f\n" % receiver_depth
     lines[43] = "1 1\n"
-    lines[46] = "%f %f %d\n" % (
-        0.0,
-        time_window,
-        round(time_window / sampling_interval + 1),
-    )
-    lines[47] = "%d %f\n" % (1, time_reduction_velo)
+    sampling_num, _ = sampling_grid(time_window, sampling_interval)
+    lines[46] = "0.0 %.17g %d\n" % (time_window, sampling_num)
+    lines[47] = "1 %.17g\n" % time_reduction_velo
 
     # WAVENUMBER INTEGRATION PARAMETERS
     lines[73] = "%d\n" % slowness_int_algorithm
-    lines[74] = "%f %f\n" % (eps_estimate_wavenumber, source_radius_ratio)
+    lines[74] = "%.17g %.17g\n" % (eps_estimate_wavenumber, source_radius_ratio)
     if slowness_window is not None:
         lines[75] = "%f %f %f %f\n" % (
             slowness_window[0],

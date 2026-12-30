@@ -3,80 +3,26 @@ import json
 
 import numpy as np
 import scipy.signal as signal
-import pandas as pd
 
+from ._qseis import native_rate, read_components, reduced_time
 from .focal_mechanism import check_convert_fm
 from .geo import rotate_rtz_to_enz
-from .utils import shift_green2real_tpts, read_tpts_table
+from .utils import shift_green2real_tpts, read_tpts_table, resolve_shift_model
 from .signal_process import resample, filter_butter
 
 
+def _read_qseis06(path_greenfunc, start_count, sampling_num, storage="auto"):
+    return read_components(
+        path_greenfunc, start_count, ("tr", "tz"), ("tt",), sampling_num, storage
+    )
+
+
 def read_time_series_qseis06_bin(path_greenfunc, start_count, sampling_num):
-    time_series_list = []
-    for com in ["tr", "tz"]:
-        path_bin = os.path.join(path_greenfunc, "grn_%s.bin" % com)
-        data = np.fromfile(
-            path_bin,
-            dtype=np.float32,
-            count=4 * sampling_num,
-            offset=start_count * 4 * sampling_num * 4,
-        )
-        time_series_list.append(data.reshape(4, -1))
-    for com in ["tt"]:
-        path_bin = os.path.join(path_greenfunc, "grn_%s.bin" % com)
-        data = np.fromfile(
-            path_bin,
-            dtype=np.float32,
-            count=2 * sampling_num,
-            offset=start_count * 2 * sampling_num * 4,
-        )
-        time_series_list.append(data.reshape(2, -1))
-    return time_series_list
+    return _read_qseis06(path_greenfunc, start_count, sampling_num, storage="bin")
 
 
 def read_time_series_qseis06_ascii(path_greenfunc, start_count):
-    time_seris_list = []
-    start_count = start_count + 1
-    for com in ["tr", "tz"]:
-        ex_com = pd.read_csv(
-            os.path.join(path_greenfunc, "ex.%s" % com), sep="\\s+"
-        ).to_numpy()  # type: ignore
-        ss_com = pd.read_csv(
-            os.path.join(path_greenfunc, "ss.%s" % com), sep="\\s+"
-        ).to_numpy()  # type: ignore
-        ds_com = pd.read_csv(
-            os.path.join(path_greenfunc, "ds.%s" % com), sep="\\s+"
-        ).to_numpy()  # type: ignore
-        cl_com = pd.read_csv(
-            os.path.join(path_greenfunc, "cl.%s" % com), sep="\\s+"
-        ).to_numpy()  # type: ignore
-        time_series_com = np.concatenate(
-            [
-                ex_com[:, start_count],
-                ss_com[:, start_count],
-                ds_com[:, start_count],
-                cl_com[:, start_count],
-            ]
-        ).reshape(4, -1)
-        time_series_com = np.array(time_series_com, dtype=np.float32)
-        time_seris_list.append(time_series_com)
-
-    for com in ["tt"]:
-        ss_r = pd.read_csv(
-            os.path.join(path_greenfunc, "ss.%s" % com), sep="\\s+"
-        ).to_numpy()  # type: ignore
-        ds_r = pd.read_csv(
-            os.path.join(path_greenfunc, "ds.%s" % com), sep="\\s+"
-        ).to_numpy()  # type: ignore
-        time_series_com = np.concatenate(
-            [
-                ss_r[:, start_count],
-                ds_r[:, start_count],
-            ]
-        ).reshape(2, -1)
-        time_series_com = np.array(time_series_com, dtype=np.float32)
-        time_seris_list.append(time_series_com)
-    return time_seris_list
+    return _read_qseis06(path_greenfunc, start_count, None, storage="ascii")
 
 
 def synthesize_qseis06(time_series_list, m1, m2):
@@ -110,7 +56,7 @@ def seek_qseis06(
     pad_zeros=False,
     shift=False,
     only_seismograms=True,
-    model_name="ak135fc",
+    model_name=None,
     green_info=None,
     freq_band=None,
     butter_order: int = 4,
@@ -142,19 +88,22 @@ def seek_qseis06(
     srate : float
         Positive output sampling rate in Hz.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        One of 'disp' (default), 'velo' or 'acce'. Other values raise ValueError.
     rotate : bool, optional
-        Rotate vector output to east, north, up when True; False retains radial, transverse, up. Tensor layouts are specified in Notes. Default: True.
+        True (default) returns east, north, up. False returns radial, transverse, up.
     before_p : float or None, optional
         Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Align with source origin to the nearest native sample and fill exposed
+        samples with zeros. Use separately from before_p. Default is False.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Recompute arrivals for the requested geometry and model while keeping
+        the window start fixed. Both P times must be finite. If S is missing,
+        apply the P shift to the full trace. Default is False.
     only_seismograms : bool, optional
         Return just the waveform array when True; False returns the array and six metadata fields. Default: True.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+    model_name : str or None, optional
+        TauP model name or path. None uses the library's noQ.nd if available, otherwise ak135.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
     freq_band : sequence of float or None, optional
@@ -167,15 +116,14 @@ def seek_qseis06(
     Returns
     -------
     seismograms : numpy.ndarray
-        Shape (C, N): components by resampled time samples. C is 3 for vectors,
-        6 for tensors and 1 for scalar outputs.
+        Shape (3, N), with one row per component and N resampled time samples.
     metadata : tuple, conditional
         If only_seismograms=False, returns the seven-tuple
         (seismograms, tpts_table, first_p, first_s, grn_dep_source,
         grn_dep_receiver, grn_dist). The last three fields describe the nearest
-        stored node in km, including when waveforms are interpolated.
-        first_p and first_s are None unless shift=True; calculated arrivals
-        are in seconds relative to source origin and may be NaN if absent.
+        stored node in km.
+        first_p and first_s are None unless shift=True. Calculated arrivals
+        are seconds from source origin. A missing first_s is NaN.
         tpts_table is None when before_p is None and shift/pad_zeros are False; otherwise it contains p_onset and s_onset in seconds.
 
     Raises
@@ -189,14 +137,20 @@ def seek_qseis06(
 
     Notes
     -----
-    Vector rows with rotate=True are east, north, up (ENU), not NED. With rotate=False they are radial, transverse, up; positive transverse points counterclockwise from radial when viewed from above. Moments retain the scale supplied to check_convert_fm. See the qseis06 tutorial and scientific conventions for the native time origin. Supported outputs: disp (m), velo (m/s), acce (m/s2); C=3. Wavelet types 1 and 0 (a custom moment-rate STF) store velocity kernels: displacement integrates them and acceleration differentiates them. Type 2 stores displacement kernels.
+    Positive transverse points counterclockwise from radial when viewed
+    from above. Moments retain the scale supplied to check_convert_fm.
+    With moments in N m, displacement is in m, velocity in m/s and
+    acceleration in m/s². Wavelet types 1 and 0 (custom moment rate) store
+    velocity kernels. The reader integrates them for displacement and
+    differentiates them for acceleration. Type 2 stores displacement kernels.
     """
+    if output_type not in ("disp", "velo", "acce"):
+        raise ValueError("QSEIS06 output_type must be disp, velo or acce")
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
-    srate_grn = 1 / green_info["sampling_interval"]
+    srate_grn = native_rate(green_info)
     sampling_num = green_info["sampling_num"]
-    time_reduction_velo = green_info["time_reduction_velo"]
     dist_range = green_info["grn_dist_range"]
     delta_dist = green_info["grn_delta_dist"]
     num_each_group = green_info["N_each_group"]
@@ -225,16 +179,7 @@ def seek_qseis06(
     start_count = ind - ind_group * num_each_group
 
     path_greenfunc_sub = os.path.join(path_greenfunc, "%d_0" % ind_group)
-    if os.path.exists(os.path.join(path_greenfunc_sub, "grn_tz.bin")):
-        time_series_list = read_time_series_qseis06_bin(
-            path_greenfunc=path_greenfunc_sub,
-            start_count=start_count,
-            sampling_num=sampling_num,
-        )
-    else:
-        time_series_list = read_time_series_qseis06_ascii(
-            path_greenfunc=path_greenfunc_sub, start_count=start_count
-        )
+    time_series_list = _read_qseis06(path_greenfunc_sub, start_count, sampling_num)
 
     # r,t,z
     [M11, M12, M13, M22, M23, M33] = check_convert_fm(focal_mechanism=focal_mechanism)
@@ -270,10 +215,7 @@ def seek_qseis06(
         )
         tpts_table = {"p_onset": first_p_grn, "s_onset": first_s_grn}
 
-    if time_reduction_velo != 0:
-        time_reduction = grn_dist / time_reduction_velo
-    else:
-        time_reduction = 0
+    time_reduction = reduced_time(green_info, grn_dist, grn_dep_receiver)
 
     # Apply bandpass filter (vectorized over all components at once)
     if freq_band is not None and (freq_band[0] is not None or freq_band[1] is not None):
@@ -310,7 +252,7 @@ def seek_qseis06(
             event_depth_km=event_depth_km,
             dist_in_km=dist_km,
             receiver_depth_km=receiver_depth_km,
-            model_name=model_name,
+            model_name=resolve_shift_model(path_green, model_name),
         )
 
     len_after_resample = round(sampling_num * srate / srate_grn)
