@@ -54,7 +54,7 @@ def main():
         validate_spgrn2012_stf(library)
     distances = info["dist_list"]
     if not args.reuse:
-        # The serial builder does not create these tables; the reader needs them.
+        # The builder already writes these tables. This also shows how to refresh them.
         create_tpts_table(str(Path(library) / "GreenFunc"), 10.0, 0.0,
                           distances, info["path_nd_without_Q"], False)
     # Preserve the whole FFT period during source convolution. The reader then

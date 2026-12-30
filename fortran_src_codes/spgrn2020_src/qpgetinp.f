@@ -168,6 +168,11 @@ c
         stop 'Error: too small time interval for space-time domain!'
       endif
       ntout=1+idnint(twinout/dtout)
+c     A coarser output grid can round past the final FFT sample.
+      if(dtout.gt.dt.and.dble(ntout-1)*dtout.gt.
+     &   dble(nt-1)*dt*(1.d0+8.d0*epsilon(1.d0)))then
+        ntout=ntout-1
+      endif
 c
       call skipdoc(inpunit)
       read(inpunit,*)tstart
@@ -195,9 +200,9 @@ c
       dism(1)=r1
       dism(nr)=r2
       if(nr.gt.2)then
-        dr=(r2-r1)/dble(nr-1)
-        dr1=dr1*2.d0*dr/(dr1+dr2)
-        dr2=dr2*2.d0*dr/(dr1+dr2)
+        dr=2.d0*(r2-r1)/(dble(nr-1)*(dr1+dr2))
+        dr1=dr1*dr
+        dr2=dr2*dr
         do i=2,nr-1
           dr=dr1+(dr2-dr1)*dble(i-2)/dble(nr-2)
           dism(i)=dism(i-1)+dr

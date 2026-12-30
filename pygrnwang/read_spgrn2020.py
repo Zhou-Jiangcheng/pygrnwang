@@ -7,10 +7,10 @@ import numpy as np
 from scipy import signal
 
 from .read_tpts_table import read_tpts_table
-from .utils import shift_green2real_tpts
+from .utils import resolve_shift_model, shift_green2real_tpts
 from .focal_mechanism import check_convert_fm
 from .geo import rotate_rtz_to_enz
-from .signal_process import resample, filter_butter
+from .signal_process import _shift_window, resample, filter_butter
 
 
 def synthesize_spgrn(az_in_deg, time_series, focal_mechanism):
@@ -47,11 +47,44 @@ def synthesize_spgrn(az_in_deg, time_series, focal_mechanism):
     return seismograms
 
 
-def read_spgrn_data_by_index(path_grn_data, dist_index, green_info):
-    """Helper to read raw data at a specific distance index."""
-    N_T = round(green_info["time_window"] / green_info["sampling_interval"]) + 1
-    # Structure based on original code: 3 header floats + (2 + N_T) floats * 10 components
-    length_each = 3 + (2 + N_T) * 10
+def _check_spgrn_output_type(output_type):
+    if output_type not in ("disp", "velo", "acce"):
+        raise ValueError("SPGRN output_type must be 'disp', 'velo' or 'acce'")
+
+
+def _spgrn_record_length(green_info):
+    # Use the stored count because Fortran and Python round half samples differently.
+    return 3 + 10 * (2 + green_info["samples_num"])
+
+
+def _spgrn_timing(record_start, p_onset, srate, before_p, pad_zeros):
+    """Return the window offset in samples and the original P lead in seconds.
+
+    Positive offsets move the window start later. P-relative windows use
+    whole samples. Origin alignment preserves fractional offsets for
+    interpolation. Cached synthesis may defer reading the record start.
+    """
+    if before_p is not None and pad_zeros:
+        raise ValueError("can not set before_p and pad_zeros together")
+    if record_start is None:
+        return 0, None
+    green_before_p = p_onset - record_start
+    if pad_zeros:
+        return -record_start * srate, green_before_p
+    if before_p is not None:
+        return round((green_before_p - before_p) * srate), green_before_p
+    return 0, green_before_p
+
+
+def read_spgrn_data_by_index(path_grn_data, dist_index, green_info, *, return_start=False):
+    """Read the ten velocity traces at one distance index.
+
+    With return_start=True, also return the first sample time in seconds
+    from the source origin, stored between the two Fortran record markers.
+    """
+    N_T = green_info["samples_num"]
+    # The time header and each trace have a leading and a trailing marker.
+    length_each = _spgrn_record_length(green_info)
     start_count = dist_index * length_each
 
     with open(path_grn_data, "rb") as fr:
@@ -59,16 +92,14 @@ def read_spgrn_data_by_index(path_grn_data, dist_index, green_info):
             file=fr, dtype=np.float32, count=length_each, offset=start_count * 4
         )
 
-    # Reshape logic from original code
-    time_series = time_series[3:].reshape(10, 2 + N_T)
-    time_series = time_series[:, 1:-1]
-    return time_series
+    data = time_series[3:].reshape(10, 2 + N_T)[:, 1:-1]
+    return (data, float(time_series[1])) if return_start else data
 
 
 def read_spgrn_data_two_indices(path_grn_data, dist_idx_low, dist_idx_high, green_info):
     """Read two distance indices in a single file open for efficiency."""
-    N_T = round(green_info["time_window"] / green_info["sampling_interval"]) + 1
-    length_each = 3 + (2 + N_T) * 10
+    N_T = green_info["samples_num"]
+    length_each = _spgrn_record_length(green_info)
     bytes_each = length_each * 4
 
     with open(path_grn_data, "rb") as fr:
@@ -127,14 +158,14 @@ def seek_spgrn2020(
     pad_zeros: bool = False,
     shift: bool = False,
     only_seismograms: bool = True,
-    model_name: str = "ak135fc",
+    model_name: Union[str, None] = None,
     green_info: Union[dict, None] = None,
     interpolate_type: int = 0,
     freq_band=None,
     butter_order: int = 4,
     zero_phase: bool = False,
 ):
-    """Synthesize spgrn2020 waveforms from a precomputed Green library.
+    """Synthesize SPGRN2020 waveforms from a precomputed Green library.
 
     Parameters
     ----------
@@ -153,69 +184,90 @@ def seek_spgrn2020(
     srate : float
         Positive output sampling rate in Hz.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        Choose 'disp' (m), 'velo' (m/s) or 'acce' (m/s^2).
     rotate : bool, optional
-        Rotate vector output to east, north, up when True; False retains radial, transverse, up. Tensor layouts are specified in Notes. Default: True.
+        Return east, north, up if True or radial, transverse, up if False.
+        Positive transverse points counterclockwise from radial viewed from above.
     before_p : float or None, optional
-        Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
+        Requested lead in seconds before the nearest node's P arrival.
+        The reader rounds the window shift to the nearest native sample.
+        Leave this unset to keep the native start or use pad_zeros.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Set the first sample to the source origin. Fractional offsets use
+        linear interpolation. Use this option only when before_p is None.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Adjust arrivals to the requested geometry with TauP while keeping
+        the selected window fixed. The correction uses P alone if the
+        stored or recomputed S arrival is unavailable.
     only_seismograms : bool, optional
         Return just the waveform array when True; False returns the array and six metadata fields. Default: True.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+    model_name : str or None, optional
+        TauP name or model path for shift=True. None uses the library's
+        noQ.nd when available and the built-in ak135 otherwise.
     green_info : dict or None, optional
         Preloaded green_lib_info.json mapping; None loads it from path_green. Default: None.
     interpolate_type : int, optional
-        0 selects nearest neighbor; 1 interpolates source depth, receiver depth and distance. Returned grid metadata remains nearest neighbor. Default: 0.
+        Use 0 for the nearest node or 1 for trilinear interpolation in
+        source depth, receiver depth and distance. Arrival metadata always
+        comes from the nearest node.
     freq_band : sequence of float or None, optional
-        Two cutoff frequencies [low, high] in Hz. None disables filtering in readers; a missing corner selects lowpass or highpass. Default: None.
+        Optional Butterworth cutoffs [low, high] in Hz at the native rate.
+        Use None for either cutoff to omit that side of the band.
     butter_order : int, optional
         Butterworth filter order. Default: 4.
     zero_phase : bool, optional
-        True applies forward/backward filtering; False uses causal filtering. Default: False.
+        Apply the optional filter forward and backward if True or causally
+        if False. Resampling is independent of this setting.
 
     Returns
     -------
     seismograms : numpy.ndarray
-        Shape (C, N): components by resampled time samples. C is 3 for vectors,
-        6 for tensors and 1 for scalar outputs.
+        Three components by N time samples at the requested rate.
     metadata : tuple, conditional
         If only_seismograms=False, returns the seven-tuple
         (seismograms, tpts_table, first_p, first_s, grn_dep_source,
         grn_dep_receiver, grn_dist). The last three fields describe the nearest
         stored node in km, including when waveforms are interpolated.
-        first_p and first_s are None unless shift=True; calculated arrivals
-        are in seconds relative to source origin and may be NaN if absent.
-        tpts_table is always loaded and contains P/S onset, takeoff and slowness fields.
+        first_p and first_s are None unless shift=True. Recomputed arrival
+        times are in seconds from the source origin. A missing S arrival
+        may be NaN.
+        tpts_table contains the nearest node's P and S onset times in
+        seconds from the source origin, takeoff angles and slownesses.
 
     Raises
     ------
     OSError
         Metadata, selected observables or travel-time files are missing.
     ValueError
-        Incompatible time-window options or invalid filter/output parameters.
+        Time options conflict, filter or output parameters are invalid,
+        or shift=True requires a missing P arrival.
     KeyError
         Library metadata lacks keys required by this backend.
 
     Notes
     -----
-    Vector rows with rotate=True are east, north, up (ENU), not NED. With rotate=False they are radial, transverse, up; positive transverse points counterclockwise from radial when viewed from above. Moments retain the scale supplied to check_convert_fm. See the spgrn2020 tutorial and scientific conventions for the native time origin. Supported outputs: disp (m), velo (m/s), acce (m/s2); C=3. Displacement integrates native velocity kernels and acceleration differentiates them.
+    The Fortran header gives the first sample time in seconds from the
+    source origin. Each grid node can start at a different time. For
+    interpolation, the reader aligns the contributing records to the
+    nearest node's time grid or to time zero if pad_zeros=True. Window
+    shifts preserve the sample count and fill uncovered times with zeros.
+
+    The reader resamples velocity before converting it to displacement or
+    acceleration. The cumulative sum includes the first velocity sample.
+    The backward difference assumes zero velocity before the first sample.
+    Moments retain the scale supplied to check_convert_fm.
     """
+    _check_spgrn_output_type(output_type)
     if green_info is None:
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
     srate_grn = 1 / green_info["sampling_interval"]
     sampling_num = green_info["samples_num"]
-    green_before_p = green_info["green_before_p"]
     grn_dep_list = green_info["event_depth_list"]
     grn_receiver_list = green_info["receiver_depth_list"]
     dist_list = green_info["dist_list"]
 
-    # --- 1. Identify Nearest Neighbors (Used for Metadata) ---
-    # These are still needed for reading tpts tables which typically don't support interpolation well
+    # Keep arrival times and reported coordinates tied to the same node.
     if not isinstance(grn_dep_list, list):
         grn_dep_source = grn_dep_list
     else:
@@ -229,106 +281,20 @@ def seek_spgrn2020(
             np.argmin(np.abs(receiver_depth_km - np.array(grn_receiver_list)))
         ]
 
-    # Nearest distance logic for metadata
     nearest_dist_idx = np.argmin(np.abs(np.array(dist_list) - dist_km))
     grn_dist = dist_list[nearest_dist_idx]
 
-    # --- 2. Retrieve Data based on Interpolation Type ---
-
+    # Read the actual start time from each record's Fortran header.
+    cache = GridGFCache(path_green, green_info)
     if interpolate_type == 0:
-        # === Type 0: Nearest Neighbor ===
-        path_greenfunc = str(
-            os.path.join(
-                path_green,
-                "GreenFunc",
-                "%.2f" % grn_dep_source,
-                "%.2f" % grn_dep_receiver,
-            )
+        time_series, record_start = cache._get_record(
+            grn_dep_source, grn_dep_receiver, nearest_dist_idx
         )
-        path_grn_data = os.path.join(path_greenfunc, "grn_d%.2f" % grn_dep_source)
-        time_series = read_spgrn_data_by_index(
-            path_grn_data, nearest_dist_idx, green_info
-        )
-
     else:
-        # === Type 1: Trilinear Interpolation (Source Depth & Receiver Depth & Distance) ===
+        time_series, record_start = cache._interpolate(
+            event_depth_km, receiver_depth_km, dist_km, pad_zeros=pad_zeros
+        )
 
-        # A. Source Depth Interpolation Parameters
-        if not isinstance(grn_dep_list, list):
-            d_src_low, d_src_high, w_src, _ = grn_dep_list, grn_dep_list, 0.0, 0
-        else:
-            d_src_low, d_src_high, w_src, _ = get_sorted_grid_params(
-                event_depth_km, grn_dep_list
-            )
-
-        # B. Receiver Depth Interpolation Parameters (NEW)
-        if not isinstance(grn_receiver_list, list):
-            d_rec_low, d_rec_high, w_rec, _ = (
-                grn_receiver_list,
-                grn_receiver_list,
-                0.0,
-                0,
-            )
-        else:
-            d_rec_low, d_rec_high, w_rec, _ = get_sorted_grid_params(
-                receiver_depth_km, grn_receiver_list
-            )
-
-        # C. Distance Interpolation Parameters
-        _, _, w_dist, dist_idx_low = get_sorted_grid_params(dist_km, dist_list)
-        dist_idx_high = min(dist_idx_low + 1, len(dist_list) - 1)
-
-        if dist_idx_low == dist_idx_high:
-            w_dist = 0.0
-
-        # D. Helper to fetch and interpolate distance for a specific (Source, Receiver) pair
-        def fetch_distance_layer(src_depth, rec_depth):
-            path_gf_layer = str(
-                os.path.join(
-                    path_green,
-                    "GreenFunc",
-                    "%.2f" % src_depth,
-                    "%.2f" % rec_depth,
-                )
-            )
-            path_data_layer = os.path.join(path_gf_layer, "grn_d%.2f" % src_depth)
-
-            if w_dist > 1e-4:
-                # Read both indices in one file open
-                data_d0, data_d1 = read_spgrn_data_two_indices(
-                    path_data_layer, dist_idx_low, dist_idx_high, green_info
-                )
-                return (1 - w_dist) * data_d0 + w_dist * data_d1
-            else:
-                return read_spgrn_data_by_index(
-                    path_data_layer, dist_idx_low, green_info
-                )
-
-        # E. Helper to fetch and interpolate Receiver Depth for a specific Source Depth
-        def fetch_receiver_layer(src_depth):
-            # 1. Fetch Low Receiver Depth
-            data_r0 = fetch_distance_layer(src_depth, d_rec_low)
-
-            # 2. Fetch High Receiver Depth (if needed)
-            if w_rec > 1e-4 and d_rec_high != d_rec_low:
-                data_r1 = fetch_distance_layer(src_depth, d_rec_high)
-                return (1 - w_rec) * data_r0 + w_rec * data_r1
-            else:
-                return data_r0
-
-        # F. Perform Source Depth Interpolation (Top Level)
-        # 1. Low Source Depth
-        ts_low_src = fetch_receiver_layer(d_src_low)
-
-        # 2. High Source Depth (if needed)
-        if w_src > 1e-4 and d_src_high != d_src_low:
-            ts_high_src = fetch_receiver_layer(d_src_high)
-            time_series = (1 - w_src) * ts_low_src + w_src * ts_high_src
-        else:
-            time_series = ts_low_src
-
-    # --- 3. Synthesize Seismograms ---
-    # r,t,z
     seismograms = synthesize_spgrn(
         az_in_deg=az_deg, time_series=time_series, focal_mechanism=focal_mechanism
     )
@@ -337,8 +303,6 @@ def seek_spgrn2020(
             az_in_deg=az_deg, r=seismograms[0], t=seismograms[1], z=seismograms[2]
         )[:]
 
-    # --- 4. Post-processing (Time shifting, resampling) ---
-    # Get metadata from the nearest neighbor path (Metadata uses Nearest Neighbor)
     path_greenfunc_meta = str(
         os.path.join(
             path_green,
@@ -351,25 +315,16 @@ def seek_spgrn2020(
         path_greenfunc=path_greenfunc_meta, dist_in_km=dist_km, green_info=green_info
     )
 
-    # Apply bandpass filter (vectorized over all 3 components at once)
+    # Filter at the native rate before moving the requested window.
     if freq_band is not None and (freq_band[0] is not None or freq_band[1] is not None):
         seismograms = filter_butter(
             seismograms, srate_grn, freq_band, butter_order, zero_phase
         )
 
-    ts_count = 0
-    if before_p is not None:
-        ts_count = round((green_before_p - before_p) * srate_grn)
-    if pad_zeros:
-        if before_p is not None:
-            raise ValueError("can not set before_p and pad_zeros together")
-        ts_count = round((green_before_p - tpts_table["p_onset"]) * srate_grn)
-        before_p = tpts_table["p_onset"]
-    seismograms = np.roll(seismograms, -ts_count)
-    if ts_count > 0:
-        seismograms[:, -ts_count:] = 0
-    elif ts_count < 0:
-        seismograms[:, :-ts_count] = 0
+    ts_count, green_before_p = _spgrn_timing(
+        record_start, tpts_table["p_onset"], srate_grn, before_p, pad_zeros
+    )
+    seismograms = _shift_window(seismograms, ts_count)
 
     first_p = None
     first_s = None
@@ -377,17 +332,17 @@ def seek_spgrn2020(
         seismograms, first_p, first_s = shift_green2real_tpts(
             seismograms=seismograms,
             tpts_table=tpts_table,
-            # time from the start of the (already rolled) array to the P onset
             srate=srate_grn,
+            # Measure the P lead from the first sample of the selected window.
             green_before_p=green_before_p - ts_count / srate_grn,
             event_depth_km=event_depth_km,
             dist_in_km=dist_km,
             receiver_depth_km=receiver_depth_km,
-            model_name=model_name,
+            model_name=resolve_shift_model(path_green, model_name),
         )
 
     len_after_resample = round(sampling_num * srate / srate_grn)
-    # Vectorized resample: resample_poly supports 2D arrays via axis parameter
+    # Trim the polyphase result to the same rounded length as the FFT path.
     if float(srate_grn).is_integer() and float(srate).is_integer():
         gcd = np.gcd(int(srate), int(srate_grn))
         p = int(srate) // gcd
@@ -429,47 +384,35 @@ def seek_spgrn2020(
         )
 
 
-# =============================================================================
-# Cached / deduplicated reading backend for dynamic FFI
-# =============================================================================
-# seek_spgrn2020 above re-reads the (<=4) interpolation-corner library blocks and
-# re-runs the whole filter/resample/integration chain for every (station,
-# subfault, component). For a finite-fault inversion that is hundreds of
-# thousands of redundant reads/decodes. The cache below reads each distinct
-# (depth_node, receiver_node, dist_index) block once; synthesize_from_cache then
-# (a) bilinearly interpolates from the cache with the *same* weights as
-# seek_spgrn2020 (bit-identical time_series), (b) synthesizes a *list* of focal
-# mechanisms in one pass (dedup of the per-component duplication), and (c)
-# optionally truncates the processing window to the only samples that survive
-# (exact for causal filtering + integer-ratio resampling). seek_spgrn2020 is left
-# untouched so other callers are unaffected.
-
-
 class GridGFCache:
-    """Cache raw SPGRN2020 grid blocks and travel-time tables in one process.
+    """Cache SPGRN waveform blocks and SPGRN2020 travel times on demand.
 
     Parameters
     ----------
     path_green : str
         Absolute library root containing green_lib_info.json and backend subdirectories.
-    green_info : dict or None
-        Preloaded green_lib_info.json mapping; None loads it from path_green.
+    green_info : dict
+        Contents of green_lib_info.json for this library.
     max_blocks : int or None, optional
-        Maximum raw blocks held with least-recently-used eviction; None retains all. Each block contains 10 * samples_num float32 values. Travel-time tables are retained separately. Default: None.
+        Maximum number of waveform blocks to retain. When full, the cache
+        evicts the least recently used block. None keeps all blocks.
+        Travel-time tables are cached separately without this limit.
 
     Returns
     -------
     cache : GridGFCache
-        Empty cache; disk reads occur on demand.
+        Initially empty cache. Reads occur when a block or table is requested.
 
     Raises
     ------
-    OSError
-        Required library files are missing or cannot be read.
+    KeyError
+        The metadata lacks a source depth, receiver depth or distance grid.
 
     Notes
     -----
-    See the SPGRN2020 tutorial and cache guide. Source and receiver grids must belong to the same library. Cached arrays may be returned directly: treat them as read-only. The cache is not automatically invalidated when files change.
+    Each block holds ten float32 traces and the first sample time from the
+    Fortran header. Treat returned arrays as read-only because they can
+    share memory with cached data. Create a new cache if the library changes.
     """
 
     def __init__(self, path_green, green_info, max_blocks=None):
@@ -480,7 +423,7 @@ class GridGFCache:
         self.dist_list = green_info["dist_list"]
         self.dist_arr = np.asarray(self.dist_list, dtype=float)
         self.max_blocks = max_blocks
-        # _blocks[(depth_node, rec_node, dist_idx)] -> (10, N_T) float32 (LRU order)
+        # Each LRU entry stores both the (10, N_T) block and its start time.
         self._blocks = OrderedDict()
         # _tpts[(depth_node, rec_node)] -> ((n_dist, 3) P, (n_dist, 3) S)
         self._tpts = {}
@@ -509,8 +452,12 @@ class GridGFCache:
 
         Notes
         -----
-        See the SPGRN2020 tutorial and cache guide. Source and receiver grids must belong to the same library. The returned float32 array has 10 elementary traces, each with green_info["samples_num"] samples.
+        The returned float32 array uses the stored block's native time grid.
+        Copy it before modifying any samples.
         """
+        return self._get_record(depth_node, rec_node, dist_idx)[0]
+
+    def _get_record(self, depth_node, rec_node, dist_idx):
         key = (depth_node, rec_node, dist_idx)
         b = self._blocks.get(key)
         if b is not None:
@@ -523,7 +470,9 @@ class GridGFCache:
             "%.2f" % rec_node,
             "grn_d%.2f" % depth_node,
         )
-        b = read_spgrn_data_by_index(path_grn_data, dist_idx, self.green_info)
+        b = read_spgrn_data_by_index(
+            path_grn_data, dist_idx, self.green_info, return_start=True
+        )
         self._blocks[key] = b
         if self.max_blocks is not None and len(self._blocks) > self.max_blocks:
             self._blocks.popitem(last=False)
@@ -600,7 +549,8 @@ class GridGFCache:
         dist_km : float
             Epicentral distance in km; query within the stored distance grid.
         n_cols : int or None, optional
-            Keep at most the first n_cols native samples before interpolating; None uses the full block. Default: None.
+            Keep the first n_cols samples after alignment. None keeps the
+            full window.
 
         Returns
         -------
@@ -614,8 +564,18 @@ class GridGFCache:
 
         Notes
         -----
-        See the SPGRN2020 tutorial and cache guide. Source and receiver grids must belong to the same library. Trilinear interpolation clamps coordinates outside the grid; n_cols truncates each input block before combining.
+        The nearest record sets the first sample time. Each contributing
+        record is sampled on that grid, with zeros outside its own window.
+        Spatial coordinates are clamped to the grid boundaries. The result
+        may be a view of a cached block.
         """
+        return self._interpolate(
+            event_depth_km, receiver_depth_km, dist_km, n_cols=n_cols
+        )[0]
+
+    def _interpolate(self, event_depth_km, receiver_depth_km, dist_km,
+                     *, pad_zeros=False, n_cols=None):
+        """Return aligned basis traces and their start in seconds from origin."""
         (
             d_src_low,
             d_src_high,
@@ -628,17 +588,30 @@ class GridGFCache:
             dist_idx_high,
         ) = self._interp_params(event_depth_km, receiver_depth_km, dist_km)
 
+        nearest = self._nearest_key(event_depth_km, receiver_depth_km, dist_km)
+        data, start = self._get_record(*nearest)
+        if all(weight in (0.0, 1.0) for weight in (w_src, w_rec, w_dist)):
+            # Preserve the native window (including filter history) at a node.
+            return data[:, :n_cols], start
+
+        # Align each record once, before any spatial mixing. For an origin
+        # window do this directly on the target grid to avoid two fractional
+        # interpolations and discontinuities when the nearest node changes.
+        if pad_zeros:
+            start = 0.0
+        dt = self.green_info["sampling_interval"]
+
+        def aligned(src_depth, rec_depth, dist_idx):
+            block, t0 = self._get_record(src_depth, rec_depth, dist_idx)
+            if t0 != start:
+                block = _shift_window(block, (start - t0) / dt)
+            return block[:, :n_cols]
+
         def fetch_distance_layer(src_depth, rec_depth):
+            d0 = aligned(src_depth, rec_depth, dist_idx_low)
             if w_dist > 1e-4:
-                d0 = self.get_block(src_depth, rec_depth, dist_idx_low)
-                d1 = self.get_block(src_depth, rec_depth, dist_idx_high)
-                if n_cols is not None:
-                    d0 = d0[:, :n_cols]
-                    d1 = d1[:, :n_cols]
+                d1 = aligned(src_depth, rec_depth, dist_idx_high)
                 return (1 - w_dist) * d0 + w_dist * d1
-            d0 = self.get_block(src_depth, rec_depth, dist_idx_low)
-            if n_cols is not None:
-                d0 = d0[:, :n_cols]
             return d0
 
         def fetch_receiver_layer(src_depth):
@@ -651,8 +624,8 @@ class GridGFCache:
         ts_low = fetch_receiver_layer(d_src_low)
         if w_src > 1e-4 and d_src_high != d_src_low:
             ts_high = fetch_receiver_layer(d_src_high)
-            return (1 - w_src) * ts_low + w_src * ts_high
-        return ts_low
+            ts_low = (1 - w_src) * ts_low + w_src * ts_high
+        return ts_low, start
 
     def tpts_table(self, event_depth_km, receiver_depth_km, dist_km):
         """Read nearest-node SPGRN P/S arrival metadata from cached tables.
@@ -669,8 +642,8 @@ class GridGFCache:
         Returns
         -------
         tpts_table : dict
-            p_onset, p_takeoff, p_slowness and corresponding ``s_`` keys: arrival seconds,
-            takeoff degrees and backend slowness in s/m. Metadata uses nearest nodes.
+            The p_onset, p_takeoff and p_slowness fields and their S
+            counterparts give seconds from origin, degrees and s/m.
 
         Raises
         ------
@@ -679,8 +652,26 @@ class GridGFCache:
 
         Notes
         -----
-        See the SPGRN2020 tutorial and cache guide. Source and receiver grids must belong to the same library.
+        A source and receiver depth pair shares one set of SPGRN2020
+        travel-time tables across all distances. Arrivals use the nearest
+        node even when the waveforms are interpolated.
         """
+        dep_node, rec_node, idx = self._nearest_key(
+            event_depth_km, receiver_depth_km, dist_km
+        )
+        p_tab, s_tab = self._get_tpts_tables(dep_node, rec_node)
+        p = p_tab[idx]
+        s = s_tab[idx]
+        return {
+            "p_onset": float(p[0]),
+            "p_takeoff": float(p[1]),
+            "p_slowness": float(p[2]),
+            "s_onset": float(s[0]),
+            "s_takeoff": float(s[1]),
+            "s_slowness": float(s[2]),
+        }
+
+    def _nearest_key(self, event_depth_km, receiver_depth_km, dist_km):
         if not isinstance(self.grn_dep_list, list):
             dep_node = self.grn_dep_list
         else:
@@ -693,18 +684,8 @@ class GridGFCache:
             rec_node = self.grn_receiver_list[
                 int(np.argmin(np.abs(receiver_depth_km - arr)))
             ]
-        p_tab, s_tab = self._get_tpts_tables(dep_node, rec_node)
         idx = int(np.argmin(np.abs(self.dist_arr - dist_km)))
-        p = p_tab[idx]
-        s = s_tab[idx]
-        return {
-            "p_onset": float(p[0]),
-            "p_takeoff": float(p[1]),
-            "p_slowness": float(p[2]),
-            "s_onset": float(s[0]),
-            "s_takeoff": float(s[1]),
-            "s_slowness": float(s[2]),
-        }
+        return dep_node, rec_node, idx
 
 
 def synthesize_from_cache(
@@ -724,7 +705,7 @@ def synthesize_from_cache(
     butter_order: int = 4,
     zero_phase: bool = False,
     n_keep: Union[int, None] = None,
-    model_name: str = "ak135fc",
+    model_name: Union[str, None] = None,
 ):
     """Synthesize multiple mechanisms from one SPGRN2020 cache.
 
@@ -745,25 +726,35 @@ def synthesize_from_cache(
     srate : float
         Positive output sampling rate in Hz.
     output_type : str, optional
-        Requested observable; supported values and units are listed in Notes. Default: 'disp'.
+        Choose 'disp' (m), 'velo' (m/s) or 'acce' (m/s^2).
     rotate : bool, optional
-        Rotate vector output to east, north, up when True; False retains radial, transverse, up. Tensor layouts are specified in Notes. Default: True.
+        Return east, north, up if True or radial, transverse, up if False.
+        Positive transverse points counterclockwise from radial viewed from above.
     before_p : float or None, optional
-        Seconds before the library P onset at the new first sample. None preserves the native window. Default: None.
+        Requested lead in seconds before the nearest node's P arrival.
+        The reader rounds the window shift to the nearest native sample.
+        Leave this unset to keep the native start or use pad_zeros.
     pad_zeros : bool, optional
-        Shift to source-origin time using zero padding. Use separately from before_p. Default: False.
+        Set the first sample to the source origin. Fractional offsets use
+        linear interpolation. Use this option only when before_p is None.
     shift : bool, optional
-        Correct the time axis using P/S arrivals recomputed for the requested geometry and model. Default: False.
+        Adjust arrivals to the requested geometry with TauP while keeping
+        the selected window fixed. The correction uses P alone if the
+        stored or recomputed S arrival is unavailable.
     freq_band : sequence of float or None, optional
-        Two cutoff frequencies [low, high] in Hz. None disables filtering in readers; a missing corner selects lowpass or highpass. Default: None.
+        Optional Butterworth cutoffs [low, high] in Hz at the native rate.
+        Use None for either cutoff to omit that side of the band.
     butter_order : int, optional
         Butterworth filter order. Default: 4.
     zero_phase : bool, optional
-        True applies forward/backward filtering; False uses causal filtering. Default: False.
+        Apply the optional filter forward and backward if True or causally
+        if False. Resampling is independent of this setting.
     n_keep : int or None, optional
-        Keep at most this many output samples; None returns the full available window. Default: None.
-    model_name : str, optional
-        TauP built-in model name or path to a custom model. Use a model consistent with the Green library. Default: 'ak135fc'.
+        Return at most this many samples per trace at the output rate.
+        None keeps the full available window.
+    model_name : str or None, optional
+        TauP name or model path for shift=True. None uses the library's
+        noQ.nd when available and the built-in ak135 otherwise.
 
     Returns
     -------
@@ -771,7 +762,8 @@ def synthesize_from_cache(
         Shape (number_of_mechanisms, 3, N), with ENU rows if rotate=True or
         radial, transverse, up otherwise. N is limited by n_keep and available data.
     tpts_table : dict
-        Nearest stored P/S arrival metadata; this is not a list per mechanism.
+        Nearest-node P and S metadata shared by all mechanisms. Arrival
+        times remain relative to the source origin even with shift=True.
 
     Raises
     ------
@@ -782,26 +774,29 @@ def synthesize_from_cache(
 
     Notes
     -----
-    See the SPGRN2020 tutorial and cache guide. Source and receiver grids must belong to the same library. Supports disp (m), velo (m/s) and acce (m/s2). Uses trilinear interpolation and the same time/filter conventions as seek_spgrn2020. Empty mechanism sequences are not accepted.
+    All mechanisms share one set of interpolated velocity traces. This
+    follows the time, filter and output conventions of seek_spgrn2020
+    with interpolate_type=1. The window is selected on the native grid
+    before resampling and conversion to displacement or acceleration.
     """
+    _check_spgrn_output_type(output_type)
     green_info = cache.green_info
     srate_grn = 1 / green_info["sampling_interval"]
     sampling_num = green_info["samples_num"]
-    green_before_p = green_info["green_before_p"]
 
     tpts_table = cache.tpts_table(event_depth_km, receiver_depth_km, dist_km)
 
-    # Shift amount (mirror seek_spgrn2020).
-    ts_count = 0
-    if before_p is not None:
-        ts_count = round((green_before_p - before_p) * srate_grn)
-    if pad_zeros:
-        if before_p is not None:
-            raise ValueError("can not set before_p and pad_zeros together")
-        ts_count = round((green_before_p - tpts_table["p_onset"]) * srate_grn)
+    record_start = None
+    if before_p is not None or (shift and not pad_zeros):
+        key = cache._nearest_key(event_depth_km, receiver_depth_km, dist_km)
+        record_start = cache._get_record(*key)[1]
+    ts_count, green_before_p = _spgrn_timing(
+        record_start, tpts_table["p_onset"], srate_grn, before_p, pad_zeros
+    )
 
-    # Truncation is exact only with causal filtering + integer-ratio resampling
-    # (the FFT resample path has global support). Disabled otherwise.
+    # Process a shorter prefix only when later samples cannot affect it.
+    # Zero-phase filtering, FFT resampling and arrival corrections need
+    # the full record. Keep extra samples for the polyphase FIR below.
     int_srate = float(srate_grn).is_integer() and float(srate).is_integer()
     truncate = (
         n_keep is not None
@@ -825,9 +820,15 @@ def synthesize_from_cache(
         else:
             n_cols = n_proc
 
-    time_series = cache.time_series(
-        event_depth_km, receiver_depth_km, dist_km, n_cols=n_cols
+    time_series, aligned_start = cache._interpolate(
+        event_depth_km, receiver_depth_km, dist_km, n_cols=n_cols,
+        pad_zeros=pad_zeros,
     )
+    # Interpolation may already have aligned the window to the origin.
+    if pad_zeros:
+        ts_count, green_before_p = _spgrn_timing(
+            aligned_start, tpts_table["p_onset"], srate_grn, before_p, pad_zeros
+        )
 
     seis_list = []
     for fm in focal_mechanisms:
@@ -842,22 +843,11 @@ def synthesize_from_cache(
     if freq_band is not None and (freq_band[0] is not None or freq_band[1] is not None):
         seis = filter_butter(seis, srate_grn, freq_band, butter_order, zero_phase)
 
-    # Time-align by ts_count. seek_spgrn2020 does np.roll(-ts_count) over the
-    # flattened (3, N) array then zeros the wrapped tail/head; the net effect is a
-    # per-trace shift with zero padding, reproduced here on the (n_fm, 3, N) stack.
-    N = seis.shape[-1]
-    if ts_count > 0:
-        shifted = np.zeros_like(seis)
-        shifted[..., : N - ts_count] = seis[..., ts_count:]
-        seis = shifted
-    elif ts_count < 0:
-        a = -ts_count
-        shifted = np.zeros_like(seis)
-        shifted[..., a:] = seis[..., : N - a]
-        seis = shifted
+    seis = _shift_window(seis, ts_count)
 
     if shift:
-        # same alignment seek_spgrn2020 does, applied to each mechanism in turn
+        # Recompute the P lead from the selected window for all mechanisms.
+        model_name = resolve_shift_model(cache.path_green, model_name)
         green_before_p_rolled = green_before_p - ts_count / srate_grn
         for fi in range(seis.shape[0]):
             seis[fi] = shift_green2real_tpts(

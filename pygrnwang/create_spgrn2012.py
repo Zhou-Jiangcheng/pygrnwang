@@ -46,7 +46,7 @@ def create_inp_spgrn2012(
     lines_earth = lines[110:-1]
     lines = lines[:110]  # cutoff earth model
     lines[25] = "%.2f\n" % receiver_depth
-    lines[41] = "%f  %f\n" % (spec_time_window, sampling_interval)
+    lines[41] = "%.17g  %.17g\n" % (spec_time_window, sampling_interval)
     lines[42] = "%f\n" % max_frequency
     lines[43] = "%f\n" % max_slowness
     lines[44] = "%f\n" % anti_alias
@@ -61,8 +61,8 @@ def create_inp_spgrn2012(
     )
     lines[89] = '"%s"\n' % path_func
     lines[90] = '"GreenInfo%.2f.dat"\n' % event_depth
-    lines[91] = "%f  %f\n" % (time_window, sampling_interval)
-    lines[92] = "%f %f\n" % (t0, v0)
+    lines[91] = "%.17g  %.17g\n" % (time_window, sampling_interval)
+    lines[92] = "%.17g %.17g\n" % (t0, v0)
     lines[93] = "%f\n" % source_duration
     lines[95] = "%f  %f  %f  %f\n" % (
         dist_range[0],
