@@ -1,25 +1,4 @@
-# pygrnwang
-
-**[Documentation](https://zhou-jiangcheng.github.io/pygrnwang/)** · [Quickstart](https://zhou-jiangcheng.github.io/pygrnwang/quickstart.html) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/index.html) · [Examples](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples)
-
-Use pygrnwang to build Green's function libraries, synthesize seismic
-waveforms and calculate static deformation. The package uses Rongjiang Wang's
-Fortran solvers. Choose QSEIS for a layered model, SPGRN or QSSP for a
-spherical Earth, and EDGRN/EDCMP for static displacements and stresses.
-Calculations can run serially, on multiple cores or across MPI ranks.
-
-[中文使用手册](docs/zh/index.md) · [波形时间轴与旧库处理](docs/zh/spherical-timing.md)
-
-When comparing QSSP and SPGRN, align the records by their start times.
-A peak can fall on an adjacent sample even when the waveforms agree best
-at zero lag. See the [timing example](docs/guides/spherical-timing.md)
-before applying a time shift to an existing library.
-
-The **QSEIS06** and **SPGRN2012** backends are **deprecated** in pygrnwang.
-For new calculations, use [QSEIS2025](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2025.html)
-and [SPGRN2020](https://zhou-jiangcheng.github.io/pygrnwang/backends/spgrn2020.html), respectively.
-Existing interfaces remain available; migration requires rebuilding libraries
-and validating the replacement backend's settings and output conventions.
+[English Manual](https://zhou-jiangcheng.github.io/pygrnwang/) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/index.html)
 
 # Installation
 
