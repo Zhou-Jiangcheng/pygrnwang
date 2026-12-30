@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.1
+
+- Fixed a NumPy 2.5 error in `mt2plane` that could interrupt EDCMP displacement
+  calculations when converting a moment tensor to a double couple.
+  You can reuse Green's function libraries built with 3.1.0.
+- The English and Chinese manuals now have separate navigation and search.
+  The quickstart shows how to check the time axis, component order and
+  units of the saved waveforms.
+
 ## 3.1.0
 
 ### Check existing libraries before reusing them
