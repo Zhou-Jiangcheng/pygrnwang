@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pygrnwang"
-version = "3.0.2"
-description = "A Python library for computing Green's function libaray."
+version = "3.1.0"
+description = "Compute seismic Green's functions, synthetic seismograms and static deformation."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

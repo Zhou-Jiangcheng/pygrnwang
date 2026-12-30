@@ -1,6 +1,43 @@
 # Changelog
 
-## Unreleased
+## 3.1.0
+
+### Check existing libraries before reusing them
+
+- QSSP2020 now samples rates from the start of the record. A rounding
+  error could also skip individual samples, including in integrated traces.
+  [Regenerate affected time series](guides/spherical-timing.md) from
+  compatible spectra. Remove any manual one-sample compensation.
+- SPGRN reads the stored start of each record before interpolating between
+  nodes. Existing files can be read again. Check the stored distance grid
+  if you need uniform spacing. Rebuild libraries with a missing or invalid
+  final sample on a custom coarse output grid.
+- For layered EDCMP, rebuild both stages if sources at the deepest
+  requested depth were ignored. EDGRN now supplies the extra interpolation
+  layer. Both programs accept paths containing spaces.
+- Check any QSEIS library whose input rounded a small integration tolerance
+  to zero. The reader uses the actual step from the window and sample count,
+  including for older metadata.
+
+### Reading and synthesis
+
+- Set `center_source=False` in `read_by_qssp` for native timing. The default
+  keeps the half-duration advance. Direct synthesis now uses the supplied
+  source location and checks its inputs and outputs before reusing files.
+- Dynamic readers use the library's `noQ.nd` for arrival corrections when
+  available. Missing S arrivals fall back to a P shift. The P–S interval
+  can stretch without stretching the coda.
+- QSEIS handles mixed ASCII and binary components and recovers reduced time
+  at the receiver depth. QSEIS06 finite differences now use the correct
+  central samples and azimuthal derivatives. Unsupported vector observables
+  raise an error.
+- Model readers validate row widths. CRUST1 and AK135 meet on the mantle
+  side of the Moho. Rebuilding a TauP model invalidates cached ObsPy data.
+- Moment calculations avoid integer overflow. Rotations and tapers retain
+  fractional values. Geographic offsets use the short route across the
+  antimeridian. Static batch queries validate slip and area lengths.
+
+## 3.0.2
 
 ### QSEIS2025 library check with custom wavelets, 26 September 2026
 
@@ -111,12 +148,12 @@
 - Added small executable tutorials for QSEIS2025, QSEIS06, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP.
 - Cropped the default QSEIS2025 introductory displacement, strain and stress arrays and figures to 0–100 s inclusive (201 samples at 0.5 s). The native 127.5 s, 256-sample Green's library and other backend examples retain their original windows.
 - Documented coordinate/component order, source normalization, time reduction, waveform units and solver-specific limitations.
-- Added strict documentation builds, example validation and GitHub Pages deployment configuration.
+- Added strict documentation checks and example validation.
 
 This documentation change preserves calculation signatures, return types and numerical code. It records existing behavior and known limitations.
 
-## Current 3.0.0 development baseline
+## 3.0.0
 
 The baseline used for this documentation declares Python 3.9+ and setuptools 77+. Travel-time calculations use a lazily compiled Java subprocess bridge, with ObsPy as the automatic alternative when a JDK is unavailable. JPype is no longer a dependency. Wheels contain a package-local TauP.jar and install a copy into the environment's scripts directory.
 
-These entries describe the checked-out source baseline; they do not assert a new PyPI release date. For earlier releases, consult the [repository history](https://github.com/Zhou-Jiangcheng/pygrnwang/commits/main/).
+For earlier versions, see the [repository history](https://github.com/Zhou-Jiangcheng/pygrnwang/commits/main/).
