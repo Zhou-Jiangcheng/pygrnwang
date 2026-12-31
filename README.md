@@ -140,12 +140,11 @@ The result is a `(6, 64) float32` array in Pa, ordered `EE, EN, EU, NN, NU, UU`.
 
 ### QSEIS2027 at zero epicentral distance
 
-Use $r=0$ only for distinct source and receiver depths. Let $d$ be their absolute depth difference in metres after any Earth flattening, $k$ the wavenumber and $p_d$ the difference order set by `slowness_int_algorithm` (default 0). The [axial strain and stress formulas](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) in Eq. (47) use the geometric weight and Bessel limit
+Use $r=0$ only for distinct source and receiver depths. Let $d$ be their absolute depth difference in metres after any Earth flattening, $k$ the wavenumber and $p_d$ the difference order set by `slowness_int_algorithm` (default 0). The [axial strain and stress formulas](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) in Eq. (47) use the following weight and Bessel function limit.
 
-```math
-g(0)=\begin{cases}1 & p_d=0,\\ d^{-2p_d} & p_d>0,\ d>0,\end{cases}
-\qquad \lim_{r\to0}\frac{J_1(kr)}{r}=\frac{k}{2}.
-```
+- For $p_d=0$, the geometric weight is $g(0)=1$.
+- For $p_d>0$ and $d>0$, the weight is $g(0)=d^{-2p_d}$.
+- In both cases, $\lim_{r\to 0}\frac{J_1(kr)}{r}=\frac{k}{2}$.
 
 If an older solver omitted $g(0)$, rebuild the distance groups containing $r=0$ before using horizontal strain or stress with $p_d>0$. The volumetric term already contains the factor, so a single multiplier cannot correct the entire stress tensor.
 
