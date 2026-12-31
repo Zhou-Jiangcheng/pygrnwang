@@ -7,6 +7,13 @@ data, not a disposable cache.
 
 ## Recommended 2027 layouts
 
+The [2027 builders](../api/builders.md) write native-endian `float32` waveform streams directly. There are no record markers, time columns or headers. Keep the timing and geometry metadata with the library. For `numpy.fromfile`, reshape in C order.
+
+| Backend | File within a job | Shape |
+| --- | --- | --- |
+| QSEIS2027 | `grn_<component>.bin` | `(distances, bases, samples)`. The basis order is `ex, ss, ds, cl` for P–SV or `ss, ds` for SH. |
+| QSSP2027 | One `.bin` per retained moment and component | `(distances, samples)`. The native Green spectra keep their own double-precision complex format. |
+
 [QSEIS2027](../backends/qseis2027.md) uses the existing QSEIS2025 depth and distance groups. Its time sample count is dynamic. [QSSP2027](../backends/qssp2027.md) retains `GreenSpec` and `GreenFunc` with six RTP directories per depth pair. The default `basis_mode="spgrn"` stores only the independent components, while `"full"` retains all components. An unmarked library is full. Keep the JSON file with the data so the reader can distinguish structural zeros from missing traces.
 
 For each polar vector the four directories mrr, mtt, mpp and mrt contain N and Z. The other two, mrp and mtp, contain E only. This gives ten records per distance. Each stored record has the original `time_reduction` and float32 sample order. The ten SPGRN basis rows are formed when reading. Rebuilding with a different basis replaces the existing waveforms.
@@ -60,7 +67,7 @@ the executable/package version and metadata with archived data.
 
 ## Conversion and cleanup
 
-QSEIS creation functions generally convert after computing. QSSP's
+For older QSEIS backends, creation functions generally convert after computing. QSSP2020's
 sequential/parallel paths default to `convert_pd2bin=True, remove_pd=True`,
 so ASCII files can disappear after conversion. During a first run, retaining
 ASCII helps inspect units, headers and failures. Disable removal with

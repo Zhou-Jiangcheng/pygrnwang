@@ -101,7 +101,71 @@ class Qseis2027Tests(unittest.TestCase):
         # A four-digit job can have exactly the same .bin size as a new one.
         (job / ".finished").write_text("Version 2027")
         run(self.green, check_finished=True, max_retries=0)
-        self.assertIn("float32 (9 digits)", (job / ".finished").read_text(encoding="utf-8"))
+        self.assertIn("float32 (binary)", (job / ".finished").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(Path(_get_binary_path("qseis2027")).is_file(), "requires QSEIS2027")
+    def test_direct_binary_matches_text_conversion(self):
+        info_path = self.root / "green_lib_info.json"
+        info = json.loads(info_path.read_text())
+        jobs = [self.root / "10.00" / z / "0_0" for z in ("0.00", "4.00")]
+        build = bulk.create_grnlib_qseis2027_sequential
+        for mode in ("multi", "grouped", "single"):
+            with self.subTest(mode=mode):
+                info["receiver_depth_mode"] = mode
+                info_path.write_text(json.dumps(info))
+                build(self.green, remove_pd=False, max_retries=0)
+                expected = {p: p.read_bytes() for job in jobs for p in job.glob("grn_*.bin")}
+                self.assertEqual(len(expected), 38)
+                self.assertTrue(all((job / "ex.szz").is_file() for job in jobs))
+                if mode == "multi":
+                    damaged = jobs[1] / "grn_szz.bin"
+                    damaged.write_bytes(b"truncated")
+                    build(self.green, remove_pd=False, check_finished=True, max_retries=0)
+                    self.assertEqual(damaged.read_bytes(), expected[damaged])
+                    with patch.object(shared, "call_exe", side_effect=AssertionError("unneeded retry")):
+                        build(self.green, check_finished=True, max_retries=0)
+                    self.assertFalse((jobs[0] / "ex.szz").exists())
+                with patch.object(shared_bulk, "convert_pd2bin_qseis2025_all",
+                                  side_effect=AssertionError("unexpected text conversion")):
+                    build(self.green, max_retries=0)
+                for job in jobs:
+                    self.assertIn("float32 (binary)", (job / ".finished").read_text())
+                    self.assertFalse((job / "ex.szz").exists())
+                for path, reference in expected.items():
+                    self.assertEqual(path.read_bytes(), reference, str(path))
+                # A short file must trigger a retry despite a successful log.
+                short = jobs[1] / "grn_szz.bin"
+                short.write_bytes(expected[short][:-4])
+                build(self.green, check_finished=True, max_retries=0)
+                self.assertEqual(short.read_bytes(), expected[short])
+                with patch.object(shared, "call_exe", side_effect=AssertionError("unneeded retry")):
+                    build(self.green, check_finished=True, max_retries=0)
+                build(self.green, check_finished=True, convert_pd2bin=False, max_retries=0)
+                self.assertTrue(all((job / "ex.szz").is_file() for job in jobs))
+                self.assertFalse(short.exists())
+
+    @unittest.skipUnless(Path(_get_binary_path("qseis2027")).is_file(), "requires QSEIS2027")
+    def test_scalar_storage_switch(self):
+        job = self.root / "10.00" / "4.00" / "0_0"
+        for binary in (True, False, True):
+            self.assertTrue(call_qseis2027(10, 4, 0, self.green, check_finished=True,
+                                           binary=binary))
+            self.assertEqual((job / "grn_szz.bin").exists(), binary)
+            self.assertEqual((job / "ex.szz").exists(), not binary)
+
+    def test_invalid_binary_batch_keeps_existing_files(self):
+        path = self.root / "10.00" / "0.00" / "0_0" / "grn_tz.bin"
+        path.write_bytes(b"previous")
+
+        def truncated(**kwargs):
+            self.assertTrue(kwargs["binary"])
+            (Path(kwargs["cwd"]) / "grn_z0001_tz.bin").write_bytes(b"bad")
+            return True
+        with patch.object(shared, "call_exe", side_effect=truncated):
+            with self.assertRaisesRegex(RuntimeError, "grn_z0001_tz.bin"):
+                call_qseis2027(10, [0, 4], 0, self.green, binary=True)
+        self.assertEqual(path.read_bytes(), b"previous")
+        self.assertFalse((path.parent / ".finished").exists())
 
     @unittest.skipUnless(Path(_get_binary_path("qseis2027")).is_file(), "requires QSEIS2027")
     def test_native_8193_sample_roundtrip(self):
@@ -128,6 +192,9 @@ class Qseis2027Tests(unittest.TestCase):
         bulk.convert_pd2bin_qseis2027_all(self.green, remove=True)
         self.assertEqual(bulk.check_grnlib_qseis2027(self.green, check_values=True), [])
         self.assertEqual((job / "grn_tv.bin").stat().st_size, 2 * 4 * nt * 4)
+        reference = (job / "grn_tv.bin").read_bytes()
+        bulk.create_grnlib_qseis2027_sequential(self.green, max_retries=0)
+        self.assertEqual((job / "grn_tv.bin").read_bytes(), reference)
         y = read_syn("qseis2027", self.green, 10, 4, 0, 7, [1, 0, 0, 1, 0, 1],
                      1, output_type="volume")
         self.assertEqual(y.dtype, np.float32)

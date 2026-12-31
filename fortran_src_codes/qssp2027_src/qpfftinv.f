@@ -1,26 +1,24 @@
-      subroutine qpfftinv(ierr)
+      subroutine qpfftinv(ierr,binary_output)
       use qpalloc
       implicit none
       integer*4 ierr
+      logical,intent(in) :: binary_output
 c
       integer*4 lf,mf,ir
       real*8 f,t
       complex*16 s
 c
-      real*8,allocatable:: y0(:),y(:),dswap(:)
-      complex*16,allocatable:: cy(:,:),lpf(:),hpf(:),bpf(:),cswap(:)
+      real*8,allocatable:: samples(:,:),dswap(:)
+      complex*16,allocatable:: lpf(:),hpf(:),bpf(:),cswap(:)
       integer*4 ib
       character*3,parameter :: label(6)=(/'mrr','mtt','mpp',
      &                                    'mrt','mrp','mtp'/)
       ierr=0
       if(.not.any(icmp.eq.1).or.nr.le.0)return
 c
-      allocate(y0(nr),stat=ierr)
-      if(ierr.ne.0)stop 'Error in qpfftinv: y0 not allocated!'
-      allocate(y(nr),stat=ierr)
-      if(ierr.ne.0)stop 'Error in qpfftinv: y not allocated!'
-      allocate(cy(nf,nr),stat=ierr)
-      if(ierr.ne.0)stop 'Error in qpfftinv: cy not allocated!'
+c     The binary stream needs just one station. Text rows span all stations.
+      allocate(samples(ntcutout,merge(1,nr,binary_output)),stat=ierr)
+      if(ierr.ne.0)error stop 'Error in qpfftinv: samples not allocated!'
       allocate(bpf(nf),stat=ierr)
       if(ierr.ne.0)stop 'Error in qpfftinv: bpf not allocated!'
       allocate(lpf(nf),stat=ierr)
@@ -268,7 +266,7 @@ c
       if(allocated(roe))deallocate(roe,ron,roz)
       if(allocated(uee))deallocate(uee,uen,uez,unn,unz,uzz)
       if(allocated(see))deallocate(see,sen,sez,snn,snz,szz)
-      deallocate(y0,y,cy,dswap,lpf,hpf,bpf,cswap)
+      deallocate(samples,dswap,lpf,hpf,bpf,cswap)
 c
       contains
       subroutine emit(a,iof,outfile,odd)
@@ -289,7 +287,7 @@ c       are needed for the meridional wavefield.
         if(ib.eq.6)slot=2
       endif
       call transfs2t(nf,nr,df,togsmin,dt,dtout,fi,tred,
-     &               a(:,:,slot),cy,cswap,dswap,iof,ntcutout,
-     &               rname,y0,y,outfile)
+     &               a(:,:,slot),samples,cswap,dswap,iof,ntcutout,
+     &               rname,outfile,binary_output)
       end subroutine emit
       end

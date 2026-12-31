@@ -26,6 +26,7 @@ class Qssp2027Tests(unittest.TestCase):
             for line in AK135.splitlines()
         ))
         self.inputs = []
+        self.binary_modes = []
 
     def prepare(self, **changes):
         args = dict(
@@ -46,7 +47,8 @@ class Qssp2027Tests(unittest.TestCase):
             for phase in ("tp", "ts"):
                 np.zeros(2, np.float32).tofile(folder / f"{phase}_table.bin")
 
-    def fake_solver(self, path_inp, name, cwd, path_finished):
+    def fake_solver(self, path_inp, name, cwd, path_finished, binary=False):
+        self.binary_modes.append(binary)
         self.assertEqual(name, "qssp2027")
         self.assertEqual(Path(cwd), self.root)
         self.assertFalse(Path(path_inp).is_absolute())
@@ -62,14 +64,92 @@ class Qssp2027Tests(unittest.TestCase):
             if lines[src+10] != "0":
                 for mt in backend.mt_com_list:
                     for axis in ("e", "n", "z"):
-                        data = "time a b\n" + "".join(f"{t} {z} 1\n" for t in range(32))
-                        (self.root / out / f"{mt}_disp_{axis}.dat").write_text(data)
+                        stem = self.root / out / f"{mt}_disp_{axis}"
+                        if binary:
+                            np.array([[float(z)] * 32, [1] * 32], dtype="f4").tofile(stem.with_suffix(".bin"))
+                        else:
+                            data = "time a b\n" + "".join(f"{t} {z} 1\n" for t in range(32))
+                            stem.with_suffix(".dat").write_text(data)
         Path(path_finished).write_text("success\n")
         return True
 
     def run_library(self, **options):
         with patch.object(backend, "call_exe", side_effect=self.fake_solver):
             bulk.create_grnlib_qssp2027_sequential(self.root, max_retries=0, **options)
+
+    def test_native_binary_and_explicit_text_modes(self):
+        self.prepare()
+        path = self.root / "GreenFunc/10.00/3.00/mrr/_disp_z.bin"
+        text = path.with_suffix(".dat")
+        with patch.object(bulk, "convert_pd2bin_qssp2027_all", side_effect=AssertionError("converter")):
+            self.run_library()
+        self.assertFalse(text.exists())
+        expected = np.array([[3] * 32, [1] * 32], dtype="f4").tobytes()
+        self.assertEqual(path.read_bytes(), expected)
+        self.run_library(cal_spec=False, check_finished=True, convert_pd2bin=False)
+        self.assertTrue(text.exists())
+        self.assertFalse(path.exists())
+        self.run_library(cal_spec=False, check_finished=True)
+        self.assertFalse(text.exists())
+        self.assertEqual(path.read_bytes(), expected)
+        self.run_library(cal_spec=False, remove_pd=False)
+        self.assertTrue(text.exists())
+        self.assertEqual(path.read_bytes(), expected)
+        path.write_bytes(b"short")
+        self.run_library(cal_spec=False, check_finished=True, remove_pd=False)
+        self.assertEqual(path.read_bytes(), expected)
+        self.run_library(check_finished=True)
+        self.assertFalse(text.exists())
+        self.assertEqual(self.binary_modes, [True, False, True, False, False])
+
+    def test_invalid_binary_batch_does_not_replace_existing_traces(self):
+        self.prepare()
+        self.run_library()
+        node = self.root / "GreenFunc/10.00"
+        existing = node / "0.00/mrr/_disp_e.bin"
+        existing.write_bytes(b"previous")
+
+        def truncated(**kwargs):
+            self.fake_solver(**kwargs)
+            (node / "3.00/mtp_disp_z.bin").write_bytes(b"short")
+            return True
+
+        with patch.object(backend, "call_exe", side_effect=truncated):
+            with self.assertRaisesRegex(RuntimeError, "5 bytes"):
+                backend.call_qssp2027(10, [0, 3], self.root, cal_spec=False, binary=True)
+        self.assertEqual(existing.read_bytes(), b"previous")
+        self.assertFalse((existing.parent / ".finished").exists())
+
+        # A prior failed batch may have left raw .bin files. A text-only
+        # executable must never publish these as the output of this run.
+        def old_solver(**kwargs):
+            kwargs["binary"] = False
+            return self.fake_solver(**kwargs)
+
+        with patch.object(backend, "call_exe", side_effect=old_solver):
+            with self.assertRaisesRegex(RuntimeError, "--binary"):
+                backend.call_qssp2027(10, [0, 3], self.root, cal_spec=False, binary=True)
+        self.assertEqual(existing.read_bytes(), b"previous")
+
+    def test_parallel_and_split_mpi_request_binary(self):
+        self.prepare()
+
+        def local(worker, tasks, *args):
+            return bulk.run_jobs_sequential(worker, tasks)
+
+        def mpi(_, groups, worker, *args, **kwargs):
+            return 0, [issue for jobs in groups for job in jobs for issue in worker(job)]
+
+        with patch.object(backend, "call_exe", side_effect=self.fake_solver), \
+                patch.object(bulk, "run_jobs_parallel", side_effect=local), \
+                patch.object(bulk, "_get_mpi"), patch.object(bulk, "run_jobs_mpi", side_effect=mpi):
+            bulk.create_grnlib_qssp2027_parallel(self.root)
+            bulk.create_grnlib_qssp2027_parallel_multi_nodes(self.root)
+            bulk.create_grnlib_qssp2027_spec_parallel_multi_nodes(self.root)
+            bulk.create_grnlib_qssp2027_func_parallel_multi_nodes(self.root)
+            bulk.create_grnlib_qssp2027_func_parallel_multi_nodes(self.root, convert_pd2bin=False)
+        self.assertEqual(self.binary_modes, [True, True, False, True, False])
+        self.assertIn("10.00 0 'Green_10.00km' 0", self.inputs[-2])
 
     def test_groups_resume_and_reject_incompatible_spectra(self):
         self.prepare(receiver_depth_list=[0, 3, 7], receiver_depth_batch_size=2)
@@ -198,6 +278,21 @@ class Qssp2027Tests(unittest.TestCase):
             self.assertEqual(block.dtype, np.float32)
         bulk.convert_pd2bin_qssp2027_all(self.root)
         bulk.remove_dat_files(self.root)
+        # Compare every station, source, depth and observable byte-for-byte
+        # against the previous nine-digit text -> float32 conversion path.
+        converted = {
+            p: p.read_bytes()
+            for z in ("0.00", "3.00")
+            for mt in backend.mt_com_list
+            for p in (self.root / "GreenFunc" / "10.00" / z / mt).iterdir()
+            if p.suffix == ".bin"
+        }
+        self.assertEqual(len(converted), 2 * 258)
+        with patch.object(bulk, "convert_pd2bin_qssp2027_all", side_effect=AssertionError("converter")):
+            bulk.create_grnlib_qssp2027_sequential(self.root, cal_spec=False, max_retries=0)
+        for path, reference in converted.items():
+            self.assertFalse(path.with_suffix(".dat").exists())
+            self.assertEqual(path.read_bytes(), reference, str(path))
         self.assertEqual(bulk.check_grnlib_qssp2027(self.root, check_values=True), [])
         for kind, traces in raw.items():
             with self.subTest(kind=kind):

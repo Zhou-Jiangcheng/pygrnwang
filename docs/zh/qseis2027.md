@@ -568,6 +568,8 @@ $$
 
 ## 13  独立 Fortran 快速运行
 
+下列命令默认使用 `--text`。在可执行程序后加 `--binary` 即可直接写入[二进制格林函数](storage.md)。示例第二个深度的 `grn_z0002_szz.bin` 用 NumPy 读取后可恢复为 `(3, 6, 128)`。任意震源合成和回放使用文本模式。Python 建库默认选四个矩张量基源，直接写入二进制波形。
+
 以下命令从独立 QSEIS2027 仓库根目录开始。若使用 pygrnwang 源码包，源码和示例都位于 `fortran_src_codes/qseis2027_src`，将命令中的 `SourceCode` 与 `InputFile` 都替换为这个目录。运行无需 Python。
 
 ### 编译与启动

@@ -194,39 +194,57 @@ def _depth_input(directories, mode):
     return "".join(template), int(template[46].split()[2]), int(template[44])
 
 
-def _discard_stale_outputs(directory, flags):
+def _discard_stale_outputs(directory, flags, binary=False):
     """Invalidate old binaries and components excluded from the new result."""
     selected = {com for com, _ in qseis2025_output_coms(flags)}
     present = set(os.listdir(directory))
     for com, stypes in qseis2025_output_coms([1] * 5):
-        stale = ["grn_%s.bin" % com, "grn_%s.bin.tmp" % com]
-        if com not in selected:
+        # Keep selected binaries until their validated replacements are ready.
+        stale = ["grn_%s.bin.tmp" % com]
+        if not binary or com not in selected:
+            stale.append("grn_%s.bin" % com)
+        if binary or com not in selected:
             stale.extend("%s.%s" % (stype, com) for stype in stypes)
         for name in stale:
             if name in present:
                 (directory / name).unlink()
 
 
-def _current_output(directory, backend):
+def _current_output(directory, backend, binary=False):
     """A four-digit run has the right byte count but must not pass a 2027 restart."""
     marker = Path(directory) / ".finished"
     if backend != "qseis2027":
         return marker.is_file()
     try:
         with marker.open("rb") as stream:
-            return b"Waveform output: float32 (9 digits)" in stream.read(4096)
+            header = stream.read(4096)
+        # Nine-digit traces converted by an earlier release have the same layout.
+        return (b"Waveform output: float32 (9 digits)" in header
+                or (binary and b"Waveform output: float32 (binary)" in header))
     except OSError:
         return False
 
 
-def _call_depth_batch(directories, mode, check_finished, path_green, backend):
-    text, nt, nr = _depth_input(directories, mode)
-    flags = read_output_observables_qseis2025(directories[0] / "grn.inp")
-    pending = [
-        (index, directory) for index, directory in enumerate(directories, 1)
-        if not (check_finished and _current_output(directory, backend)
-                and not check_output_qseis2025(directory, flags, nt, nr))
-    ]
+def _call_depth_batch(directories, mode, check_finished, path_green, backend, binary=False):
+    first = directories[0] / "grn.inp"
+    if mode == "single":
+        text = first.read_text()
+        lines = text.splitlines()
+        nt, nr = int(lines[46].split()[2]), int(lines[44])
+    else:
+        text, nt, nr = _depth_input(directories, mode)
+    flags = read_output_observables_qseis2025(first)
+    components = qseis2025_output_coms(flags)
+    storage = "bin" if binary else ("text" if backend == "qseis2027" else "auto")
+    pending = []
+    for index, directory in enumerate(directories, 1):
+        if (check_finished and _current_output(directory, backend, binary)
+                and not check_output_qseis(directory, components, nt, nr, storage=storage)):
+            if binary:
+                # A prior dual-format run can leave redundant text behind.
+                _discard_stale_outputs(directory, flags, binary=True)
+            continue
+        pending.append((index, directory))
     if not pending:
         return True
 
@@ -238,14 +256,32 @@ def _call_depth_batch(directories, mode, check_finished, path_green, backend):
         for _, directory in pending:
             (directory / ".finished").unlink(missing_ok=True)
         try:
-            if not call_exe(path_inp="grn.inp", path_finished=str(work / ".finished"),
-                            name=backend, cwd=tmp):
+            ok = call_exe(path_inp="grn.inp", path_finished=str(work / ".finished"),
+                          name=backend, cwd=tmp, binary=binary)
+            if not ok:
+                if mode == "single":
+                    # Preserve the scalar API's False return on executable failure.
+                    failure = directories[0] / ".failed"
+                    failure.write_text(read_failure_log(tmp) or f"{backend.upper()} failed",
+                                       encoding="utf-8")
+                    return False
                 raise RuntimeError(read_failure_log(tmp) or f"{backend.upper()} failed")
             outputs = []
             for index, directory in pending:
-                for com, stypes in qseis2025_output_coms(flags):
+                suffix = "" if mode == "single" else "_z%04d" % index
+                for com, stypes in components:
+                    if binary:
+                        # The solver packs (distance, basis, time) in reader order.
+                        source = work / f"grn{suffix}_{com}.bin"
+                        problem = check_file_size(source, nr * len(stypes) * nt * 4)
+                        if problem:
+                            if not source.exists() and (work / f"{stypes[0]}{suffix}.{com}").exists():
+                                raise RuntimeError(f"{problem}. Rebuild QSEIS2027 with --binary support")
+                            raise RuntimeError(problem)
+                        outputs.append((source, directory / f"grn_{com}.bin"))
+                        continue
                     for stype in stypes:
-                        source = work / ("%s_z%04d.%s" % (stype, index, com))
+                        source = work / f"{stype}{suffix}.{com}"
                         problem = check_ascii_table(source, nt, nr + 1)
                         if problem:
                             raise RuntimeError(problem)
@@ -253,7 +289,7 @@ def _call_depth_batch(directories, mode, check_finished, path_green, backend):
             # Readers prefer existing binaries. Invalidate stale results only
             # after every requested output has passed validation.
             for _, directory in pending:
-                _discard_stale_outputs(directory, flags)
+                _discard_stale_outputs(directory, flags, binary)
             for source, target in outputs:
                 source.replace(target)
             for _, directory in pending:
@@ -289,7 +325,7 @@ def call_qseis2025(
 
 
 def _call_qseis(backend, event_depth, receiver_depth, n_group, path_green,
-                check_finished, receiver_depth_mode):
+                check_finished, receiver_depth_mode, *, binary=False):
     """Run a compatible QSEIS executable with scalar or batched depth records."""
     if receiver_depth_mode not in ("multi", "grouped", "single"):
         raise ValueError("receiver_depth_mode must be 'multi', 'grouped' or 'single'")
@@ -304,8 +340,16 @@ def _call_qseis(backend, event_depth, receiver_depth, n_group, path_green,
         raise ValueError("Receiver depths must be distinct at 0.01 km precision")
     if len(depths) > 1 and receiver_depth_mode != "single":
         return _call_depth_batch(
-            directories, receiver_depth_mode, check_finished, path_green, backend
+            directories, receiver_depth_mode, check_finished, path_green, backend, binary
         )
+    if backend == "qseis2027":
+        # Stage both formats for scalar calls, including switches from binary
+        # to text. Otherwise a reader could prefer a stale binary.
+        for directory in directories:
+            if not _call_depth_batch([directory], "single", check_finished, path_green,
+                                     backend, binary):
+                return False
+        return True
 
     for directory in directories:
         path_finished = directory / ".finished"
@@ -355,7 +399,8 @@ def qseis2025_output_coms(output_observables):
     return coms
 
 
-def check_output_qseis(path_greenfunc, coms, sampling_num, n_dist, check_values=False):
+def check_output_qseis(path_greenfunc, coms, sampling_num, n_dist, check_values=False,
+                       *, storage="auto"):
     """List the problems with the output of one QSEIS job.
 
     Parameters
@@ -370,6 +415,8 @@ def check_output_qseis(path_greenfunc, coms, sampling_num, n_dist, check_values=
         Distances computed by the job.
     check_values : bool, optional
         Also read binary files and report NaN or infinite values. Default: False.
+    storage : {"auto", "bin", "text"}, optional
+        Require the requested format when resuming a 2027 build.
 
     Returns
     -------
@@ -380,12 +427,15 @@ def check_output_qseis(path_greenfunc, coms, sampling_num, n_dist, check_values=
     problems = []
     for com, stypes in coms:
         path_bin = os.path.join(path_greenfunc, "grn_%s.bin" % com)
-        if os.path.exists(path_bin):
+        if storage == "bin" or os.path.exists(path_bin):
             problem = check_file_size(
                 path_bin, len(stypes) * sampling_num * n_dist * 4, check_values
             )
             problems += [problem] if problem else []
-            continue
+            # A dual-format restart also needs the text. Readers still prefer
+            # the binary, so a truncated copy above must invalidate the job.
+            if storage != "text":
+                continue
         for stype in stypes:
             # a header line, then one row per sample: time and one value per distance
             problem = check_ascii_table(

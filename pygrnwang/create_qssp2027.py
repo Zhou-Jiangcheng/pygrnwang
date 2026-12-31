@@ -69,6 +69,8 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
         f"0 {info['max_slowness']:.17g}\n{len(stations)}\n" + "".join(stations)
     )
     tag = "spgrn:" if basis_mode(info) == "spgrn" else ""
+    # Text and native binary represent the same float32 traces. Preserve the
+    # earlier signature so existing converted libraries remain reusable.
     trace_key = hashlib.sha256(
         (spectral_key + ":float32-9:" + tag + body).encode("ascii")
     ).hexdigest()
@@ -122,19 +124,23 @@ def _matching_traces(folder, key):
 
 
 def check_func_qssp2027(path_func, output_observables, sampling_num, n_dist,
-                        check_values=False, *, mode=None):
-    """Check only the independent channels required by this source directory."""
+                        check_values=False, *, mode=None, binary=None):
+    """Validate a requested format, or follow the reader's preference for binary."""
     folder = Path(path_func).resolve()
     if mode is None:
         root = folder.parent.parent.parent.parent
         mode = basis_mode(_load_green_info(root)) if (root / "green_lib_info.json").is_file() else "full"
     problems = []
     for name in trace_names(output_observables, folder.name, mode):
-        binary = folder / (name + ".bin")
-        if binary.is_file():
-            problem = check_file_size(binary, n_dist * sampling_num * 4, check_values)
+        path = folder / (name + ".bin")
+        if binary or (binary is None and path.is_file()):
+            problem = check_file_size(path, n_dist * sampling_num * 4, check_values)
         else:
             problem = check_ascii_table(folder / (name + ".dat"), sampling_num, n_dist + 1)
+            # Readers prefer an existing binary even on a resumed dual-format
+            # job. A damaged copy must invalidate that job before conversion.
+            if not problem and binary is not None and path.is_file():
+                problem = check_file_size(path, n_dist * sampling_num * 4, check_values)
         if problem:
             problems.append(problem)
     return problems
@@ -157,20 +163,26 @@ def convert_pd2bin_qssp2027(path_green, event_depth, receiver_depth, output_type
             write_bin_atomic(data[:, 1:].T, str(binary))
 
 
-def _publish_traces(folders, names, nt, nr, key):
-    """Validate all six bases before replacing any library traces."""
+def _publish_traces(folders, names, nt, nr, key, binary):
+    """Validate the entire batch before renaming raw traces into the RTP directories."""
+    suffix = ".bin" if binary else ".dat"
     outputs = []
     for _, folder in folders:
         for mt in mt_com_list:
             for name in names[mt]:
-                raw = folder / f"{mt}{name}.dat"
-                problem = check_ascii_table(raw, nt, nr + 1)
+                raw = folder / f"{mt}{name}{suffix}"
+                # Native streams contain one contiguous float32 time series per
+                # station, with no time column or Fortran record markers.
+                problem = (check_file_size(raw, nr * nt * 4) if binary
+                           else check_ascii_table(raw, nt, nr + 1))
                 if problem:
+                    if binary and not raw.exists() and raw.with_suffix(".dat").exists():
+                        raise RuntimeError(f"{problem}. Rebuild QSSP2027 with --binary support")
                     raise RuntimeError(problem)
-                outputs.append((raw, folder / mt / f"{name}.dat"))
+                outputs.append((raw, folder / mt / (name + suffix)))
     for raw, target in outputs:
-        target.with_suffix(".bin").unlink(missing_ok=True)
         raw.replace(target)
+        target.with_suffix(".dat" if binary else ".bin").unlink(missing_ok=True)
     # A new selection must not leave old observables visible to the readers.
     all_names = set(output_names_qssp2027([1] * 11))
     for _, folder in folders:
@@ -184,11 +196,13 @@ def _publish_traces(folders, names, nt, nr, key):
 
 
 def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
-                  cal_spec=True, spec_only=False):
+                  cal_spec=True, spec_only=False, binary=False):
     """Run one batch using the prepared full or meridional basis.
 
     A spectrum-only run writes eight spectral files per depth. cal_spec=False
     requires matching spectral parameters, model and receiver batch.
+    Set binary=True for native float32 waveform streams. Standalone calls
+    default to text, while the bulk builders request binary by default.
     """
     root = Path(path_green).resolve()
     info = _load_green_info(root)
@@ -210,13 +224,15 @@ def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
             raise RuntimeError(f"Missing or incompatible QSSP2027 spectra in {job}. Run cal_spec=True")
         if check_finished and valid and (spec_only or all(
             _matching_traces(folder, trace_key)
-            and all(not check_func_qssp2027(folder / mt, flags, nt, nr, mode=mode) for mt in mt_com_list)
+            and all(not check_func_qssp2027(folder / mt, flags, nt, nr, mode=mode, binary=binary)
+                    for mt in mt_com_list)
             for _, folder in folders
         )):
             return True
 
     inp = _write_input(job, text, cal_spec, spec_only)
     names = {mt: trace_names(flags, mt, mode) for mt in mt_com_list}
+    suffix = ".bin" if binary else ".dat"
     for spec, folder in folders:
         if cal_spec:
             (spec / ".finished").unlink(missing_ok=True)
@@ -226,17 +242,18 @@ def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
             for mt in mt_com_list:
                 (folder / mt / ".finished").unlink(missing_ok=True)
                 for name in names[mt]:
-                    (folder / f"{mt}{name}.dat").unlink(missing_ok=True)
+                    (folder / f"{mt}{name}{suffix}").unlink(missing_ok=True)
     try:
         if not call_exe(path_inp=inp.relative_to(root).as_posix(),
-                        path_finished=str(job / "qssp2027.log"), name="qssp2027", cwd=str(root)):
+                        path_finished=str(job / "qssp2027.log"), name="qssp2027", cwd=str(root),
+                        binary=binary and not spec_only):
             raise RuntimeError(read_failure_log(job) or "QSSP2027 failed")
         if cal_spec:
             for spec, _ in folders:
                 record = _spectrum_record(spec, event_depth, spec_key)
                 (spec / ".finished").write_text(record, encoding="ascii")
         if not spec_only:
-            _publish_traces(folders, names, nt, nr, trace_key)
+            _publish_traces(folders, names, nt, nr, trace_key, binary)
     except Exception as exc:
         failed = job / ".failed"
         if not failed.exists():

@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.0.0
+
+- QSEIS2027 and QSSP2027 now write `float32` waveform libraries directly from
+  Fortran. The default builders skip intermediate text files and conversion.
+  Existing binary layouts, readers and station start times are unchanged.
+- When upgrading a source checkout, rebuild both executables before building
+  libraries. Standalone runs still default to `--text`. Pass `--binary` for
+  direct binary output.
+- For [Python builds](api/builders.md), use `convert_pd2bin=False` for text
+  only or `convert_pd2bin=True, remove_pd=False` to keep both formats.
+  This also applies to the separate QSSP2027 MPI waveform stage.
+
 ## 3.2.0
 
 ### Building and reading Green's function libraries

@@ -6,13 +6,17 @@ For new calculations, use [QSEIS2027](docs/backends/qseis2027.md) for a layered 
 
 New QSSP2027 libraries default to `basis_mode="spgrn"`. This setting retains QSSP directories, time windows and all 11 observable families. It stores 10 traces per motion quantity, 20 per symmetric tensor, 8 per rotation quantity and 4 for the gravimeter response.
 
-Both 2027 solvers keep propagation and self-gravity in double precision. Native time series now carry nine significant digits. Python stores and returns `float32` waveforms (four bytes per sample). Rebuild QSEIS2027 libraries to recover the extra digits and rerun the QSSP2027 spectrum stage with `cal_spec=True` for the corrected gravity integral in linear-density layers. Converting an old text file cannot restore lost precision.
+Both 2027 builders now ask Fortran to write `float32` waveform binaries directly. Existing library layouts and readers are unchanged. Standalone programs default to nine-digit text and accept `--binary` for library output. See [builder options](docs/api/builders.md) to keep text, binary or both.
+
+Propagation and self-gravity retain double precision. Recompute four-digit QSEIS2027 traces to recover the available precision. Rebuild QSSP2027 spectra from before the linear-density gravity correction with `cal_spec=True`.
 
 **Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. Their interfaces and examples remain available for reproducing existing work. The 2027 dynamic solvers do not replace the EDGRN/EDCMP static workflow.
 
 **新计算仅推荐** [QSEIS2027](docs/zh/qseis2027.md)（分层半空间）和 [QSSP2027](docs/zh/qssp2027.md)（球形地球）。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。旧接口与示例保留，便于复现已有计算。
 
-两个 2027 后端均保留双精度内部求解。时间和波形文本输出 9 位有效数字，Python 建库、读取及合成波形统一使用 `float32`，每个样点占 4 字节。已有 QSEIS2027 库需重算才能获得新增精度。QSSP2027 已修正线性密度层的重力积分，请用 `cal_spec=True` 重新计算频谱和波形。
+两个 2027 后端建库时默认由 Fortran 直接写入 `float32` 二进制波形，目录结构和读库方式不变。独立运行默认输出 9 位有效数字的文本，建库时可加 `--binary`。三种存储方式的设置见[建库参数](docs/zh/api.md)。
+
+内部传播与重力计算保留双精度。QSEIS2027 旧版仅保留 4 位有效数字的波形需重算。QSSP2027 在线性密度层重力积分修正前生成的频谱，请用 `cal_spec=True` 重算。
 
 The Windows wheel includes the two standalone source trees under
 `pygrnwang/fortran_src_codes/`. In a source checkout they live in

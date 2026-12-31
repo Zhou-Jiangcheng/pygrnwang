@@ -7,8 +7,25 @@ c
       integer*4 ig,ierr,runtime,iz
       integer*4 time
       character*512 inputfile
+      character*16 option
+      logical binary_output
 c
-c     read input file file
+c     Keep the input path on stdin for both standalone and library jobs.
+      binary_output=.false.
+      if(command_argument_count().gt.1)
+     &  error stop 'Usage: qssp2027 [--binary|--text]'
+      if(command_argument_count().eq.1)then
+        call get_command_argument(1,option,status=ierr)
+        if(ierr.ne.0)error stop 'Usage: qssp2027 [--binary|--text]'
+        select case(option)
+        case('--binary')
+          binary_output=.true.
+        case('--text')
+          binary_output=.false.
+        case default
+          error stop 'Usage: qssp2027 [--binary|--text]'
+        end select
+      endif
 c
       print *,'######################################################'
       print *,'#                                                    #'
@@ -37,6 +54,11 @@ c
       print *,'#                                                    #'
       print *,'######################################################'
       print *,'                                                      '
+      if(binary_output)then
+        write(*,'(a)')'Waveform output: float32 (binary)'
+      else
+        write(*,'(a)')'Waveform output: float32 (9 digits)'
+      endif
       write(*,'(a,$)')' the input data file is '
       read(*,'(a)')inputfile
       runtime=time()
@@ -67,7 +89,7 @@ c
           call qpselectdepth(iz)
           write(*,*)'Receiver depth (km): ',(dpr-depatmos)/KM2M
           call qpwvint(ierr)
-          call qpfftinv(ierr)
+          call qpfftinv(ierr,binary_output)
         enddo
       endif
 c

@@ -14,9 +14,24 @@ c
       logical done(ndepmax)
       character*176 basefile(19,7)
       character*6 suffix
+      character*9 binstem
+      character*16 output_mode
       complex*16,allocatable :: bank(:,:,:,:),grns(:,:,:)
 c
-c     read input file file
+c     The input deck still comes from stdin. Only the waveform
+c     representation changes when a library builder passes --binary.
+      binstem=' '
+      if(command_argument_count().gt.1)
+     &  error stop 'Usage: qseis2027 [--binary|--text]'
+      if(command_argument_count().eq.1)then
+        call get_command_argument(1,output_mode,status=ierr)
+        if(ierr.ne.0)error stop 'Invalid output option'
+        if(output_mode.eq.'--binary')then
+          binstem='grn'
+        else if(output_mode.ne.'--text')then
+          error stop 'Usage: qseis2027 [--binary|--text]'
+        endif
+      endif
 c
       print *,'######################################################'
       print *,'#                                                    #'
@@ -42,7 +57,11 @@ c
       print *,'######################################################'
       print *,'                          '
 c     Python checks this marker before reusing completed waveforms.
-      write(*,'(a)')'Waveform output: float32 (9 digits)'
+      if(binstem.ne.' ')then
+        write(*,'(a)')'Waveform output: float32 (binary)'
+      else
+        write(*,'(a)')'Waveform output: float32 (9 digits)'
+      endif
       write(*,'(a,$)')' the input data file is '
       read(*,'(a)')inputfile
       runtime=time()
@@ -53,6 +72,8 @@ c
       call qsgetinp(10,srate,nssel)
       close(10)
 c
+      if(binstem.ne.' '.and.ssel(7).ne.0)
+     &  error stop 'Use --text for mechanism synthesis or replay'
       grnexist=nssel.eq.ssel(7)
       basefile=outfile
       base_sel=fsel
@@ -125,6 +146,7 @@ c           Windows runtimes fail restoring the locale after this I/O.
               pos=pos/10
             enddo
             write(*,*)suffix,' receiver depth (km): ',depthkm(j)
+            if(binstem.ne.' ')binstem='grn'//suffix
             do istp=1,7
               do i=1,19
                 pos=index(basefile(i,istp),'.',back=.true.)
@@ -139,7 +161,8 @@ c         Transform contiguous spectra in the packed bank directly.
             do istp=1,6
               do i=1,19
                 if(fsel(i,istp).eq.1)
-     &            call qsfftinv(i,istp,bank(:,:,ich(i,istp),id))
+     &            call qsfftinv(i,istp,bank(:,:,ich(i,istp),id),
+     &                          binstem)
               enddo
             enddo
           endif
@@ -153,7 +176,7 @@ c         Transform contiguous spectra in the packed bank directly.
                 enddo
               endif
               call qsmultis(grnexist,i,grns)
-              if(.not.grnexist)call qsfftinv(i,7,grns(:,:,7))
+              if(.not.grnexist)call qsfftinv(i,7,grns(:,:,7),' ')
             enddo
           endif
         enddo

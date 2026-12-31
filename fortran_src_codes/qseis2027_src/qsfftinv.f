@@ -1,12 +1,18 @@
-      subroutine qsfftinv(icmp,istp,spec)
+      subroutine qsfftinv(icmp,istp,spec,binstem)
       implicit none
 c
       integer*4 icmp,istp
+      character*(*) binstem
 c
       include 'qsglobal.h'
       complex*16,intent(in) :: spec(nf,nr)
 c
       integer*4 lf,mf,ir,j,it,ierr
+      integer*4 nslot,slot,used,dot
+      integer*8 offset
+      character*24 binfile
+      character*7 disposition
+      real*4,allocatable,save :: block(:,:)
       real*8 t,pi,pi2,slw0,omi
       real*8 y0(nr),y(nr)
       real*8,allocatable,save :: f(:)
@@ -31,7 +37,26 @@ c
         slw0=0.d0
       endif
 c
-      print *,' Output: '//outfile(icmp,istp)(1:flen(icmp,istp))
+      if(binstem.ne.' ')then
+c       Each distance holds just the enabled bases for this component.
+c       Axisymmetric sources have no toroidal entries.
+        nslot=count(fsel(icmp,1:6).eq.1)
+        slot=count(fsel(icmp,1:istp-1).eq.1)
+        dot=index(outfile(icmp,istp),'.',back=.true.)
+        binfile=trim(binstem)//'_'//trim(outfile(icmp,istp)(dot+1:))
+     &          //'.bin'
+        disposition='old'
+        if(slot.eq.0)then
+          disposition='replace'
+          print *,' Output: '//trim(binfile)
+        endif
+        if(.not.allocated(block))then
+          allocate(block(min(nt,4096),nr),stat=ierr)
+          if(ierr.ne.0)error stop 'Cannot allocate output block'
+        endif
+      else
+        print *,' Output: '//outfile(icmp,istp)(1:flen(icmp,istp))
+      endif
       cy(1:nf,:)=spec
 c
       if(v0.gt.0.d0.or.dabs(tstart).gt.0.d0)then
@@ -102,8 +127,14 @@ c
         call four1(cy(1,ir),2*nf,+1)
       enddo
 c
-      open(20,file=outfile(icmp,istp),status='replace')
-      call qsputheader(20,icmp)
+      if(binstem.ne.' ')then
+        open(20,file=binfile,status=disposition,action='write',
+     &       access='stream',form='unformatted')
+        used=0
+      else
+        open(20,file=outfile(icmp,istp),status='replace')
+        call qsputheader(20,icmp)
+      endif
 c
       do ir=1,nr
         y0(ir)=0.d0
@@ -120,7 +151,21 @@ c
             y0(ir)=y(ir)
           enddo
         endif
-        call qsputrow(20,real(t+tstart,4),real(y,4),nr)
+        if(binstem.ne.' ')then
+c         Stream positions are one-based bytes. Use 64-bit arithmetic
+c         even for small FFTs when many distances share a file.
+          used=used+1
+          block(used,:)=real(y,4)
+          if(used.eq.size(block,1).or.it.eq.nt)then
+            do ir=1,nr
+              offset=((int(ir-1,8)*nslot+slot)*nt+it-used)*4_8
+              write(20,pos=offset+1_8)block(1:used,ir)
+            enddo
+            used=0
+          endif
+        else
+          call qsputrow(20,real(t+tstart,4),real(y,4),nr)
+        endif
       enddo
       close(20)
       return

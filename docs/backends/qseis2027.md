@@ -568,6 +568,8 @@ For vertical normal stress, (7) defines $Z$ and (23) restores state row 2. Equat
 
 ## 13  Running standalone Fortran
 
+The commands below use the default `--text` mode. Append `--binary` to the executable for direct [binary Green’s function output](../guides/storage.md). The example writes `grn_z0002_szz.bin` for the second depth with shape `(3, 6, 128)` in NumPy. Use text for arbitrary-source synthesis and replay. The Python builder selects four moment sources and writes binary waveforms by default.
+
 Start in the standalone QSEIS2027 repository root. In a pygrnwang source distribution both the sources and example are in `fortran_src_codes/qseis2027_src`. Substitute this directory for both `SourceCode` and `InputFile`. No Python runtime is needed.
 
 ### Build and launch

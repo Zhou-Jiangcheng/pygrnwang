@@ -16,14 +16,15 @@ from .create_qseis2025 import (
 
 def call_qseis2027(
     event_depth, receiver_depth, n_group, path_green, check_finished=False,
-    receiver_depth_mode="multi",
+    receiver_depth_mode="multi", *, binary=False,
 ):
     """Run QSEIS2027 on one distance group of prepared per-depth inputs.
 
     A scalar selects the original one-depth input. A sequence uses MULTI,
     GROUPED or separate invocations according to receiver_depth_mode.
+    Set binary=True to write the final grn_<component>.bin files directly.
     """
     return _call_qseis(
         "qseis2027", event_depth, receiver_depth, n_group, path_green,
-        check_finished, receiver_depth_mode,
+        check_finished, receiver_depth_mode, binary=binary,
     )

@@ -1,11 +1,13 @@
-"""Build QSEIS2027 float32 waveform libraries from nine-digit native output."""
+"""Build QSEIS2027 float32 libraries directly, or explicitly request text output."""
+
+from functools import partial
 
 from . import create_qseis2025_bulk as _shared
 from .create_qseis2025_bulk import (
     check_grnlib_qseis2025 as check_grnlib_qseis2027,
     convert_pd2bin_qseis2025_all as convert_pd2bin_qseis2027_all,
 )
-from .create_qseis2025 import _current_output
+from .utils import read_failure_log
 from .create_qseis2027 import QSEIS2027_MEMORY_PER_JOB_GB, call_qseis2027
 
 
@@ -30,23 +32,40 @@ def pre_process_qseis2027(
     )
 
 
-def _run_job(task):
+def _run_job(task, *, binary=True):
     source, receiver, group, root, resume = task
-    # Batched jobs validate each receiver in _call_depth_batch. Scalar jobs
-    # pass through run_checked_job, which would otherwise skip a legacy file.
-    if resume and not isinstance(receiver, tuple):
-        folder = _shared._job_dir(root, source, receiver, group)
-        if not _current_output(folder, "qseis2027"):
-            task = (source, receiver, group, root, False)
-    return _shared._run_job(task, solver=call_qseis2027)
+    # The native runner checks the requested format in a private directory
+    # before publishing. Keep the original batch on retries to preserve its grid.
+    try:
+        info = _shared._load_green_info(root)
+        if not call_qseis2027(source, receiver, group, root, resume,
+                             receiver_depth_mode=info.get("receiver_depth_mode", "single"),
+                             binary=binary):
+            folder = _shared._job_dir(root, source, receiver, group)
+            return [f"QSEIS2027 {task[:3]} failed: {read_failure_log(folder)}"]
+        return []
+    except Exception as exc:
+        return [f"QSEIS2027 {task[:3]} failed: {type(exc).__name__}: {exc}"]
+
+
+def _output_mode(convert_pd2bin, remove_pd):
+    # Explicitly requesting both formats retains the historical text conversion.
+    if convert_pd2bin and remove_pd:
+        return _run_job, False
+    return partial(_run_job, binary=False), convert_pd2bin
 
 
 def create_grnlib_qseis2027_sequential(
     path_green, check_finished=False, convert_pd2bin=True, remove_pd=True, max_retries=2
 ):
-    """Run a prepared QSEIS2027 library sequentially, then validate the output."""
+    """Write binary waveforms directly by default.
+
+    Set convert_pd2bin=False for text only, or remove_pd=False with conversion
+    enabled to keep both the text and its binary copy.
+    """
+    worker, convert_text = _output_mode(convert_pd2bin, remove_pd)
     _shared._run_sequential(
-        _run_job, path_green, check_finished, convert_pd2bin, remove_pd, max_retries
+        worker, path_green, check_finished, convert_text, remove_pd, max_retries
     )
 
 
@@ -55,8 +74,9 @@ def create_grnlib_qseis2027_parallel(
     memory_per_job_gb=QSEIS2027_MEMORY_PER_JOB_GB, max_retries=2,
 ):
     """Build a QSEIS2027 library using the worker count set during preprocessing."""
+    worker, convert_text = _output_mode(convert_pd2bin, remove_pd)
     _shared._run_parallel(
-        _run_job, path_green, check_finished, convert_pd2bin, remove_pd,
+        worker, path_green, check_finished, convert_text, remove_pd,
         memory_per_job_gb, max_retries,
     )
 
@@ -66,7 +86,8 @@ def create_grnlib_qseis2027_parallel_multi_nodes(
     memory_per_job_gb=QSEIS2027_MEMORY_PER_JOB_GB, max_retries=2,
 ):
     """Distribute QSEIS2027 batches across MPI ranks and validate on rank zero."""
+    worker, convert_text = _output_mode(convert_pd2bin, remove_pd)
     _shared._run_mpi(
-        _run_job, path_green, check_finished, convert_pd2bin, remove_pd,
+        worker, path_green, check_finished, convert_text, remove_pd,
         memory_per_job_gb, max_retries,
     )

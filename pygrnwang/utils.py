@@ -453,7 +453,7 @@ def _communicate(proc, data):
         raise
 
 
-def call_exe(path_inp, path_finished, name, cwd=None):
+def call_exe(path_inp, path_finished, name, cwd=None, *, binary=False):
     """Run one backend executable and record whether it succeeded.
 
     Parameters
@@ -467,6 +467,8 @@ def call_exe(path_inp, path_finished, name, cwd=None):
         Executable name without the platform suffix.
     cwd : str or None, optional
         Backend working directory. Defaults to the caller's current directory.
+    binary : bool, optional
+        Ask a 2027 solver to write headerless float32 waveform files directly.
 
     Returns
     -------
@@ -494,7 +496,7 @@ def call_exe(path_inp, path_finished, name, cwd=None):
             os.remove(path)
     try:
         proc = subprocess.Popen(
-            [path_exe],
+            [path_exe, "--binary"] if binary else [path_exe],
             cwd=cwd,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

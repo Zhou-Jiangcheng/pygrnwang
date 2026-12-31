@@ -138,10 +138,12 @@ def pre_process_qssp2027(
     metadata.write_text(json.dumps(info, indent=4, ensure_ascii=False), encoding="utf-8")
 
 
-def _tasks(path_green, cal_spec, check_finished, spec_only=False):
+def _tasks(path_green, cal_spec, check_finished, convert_pd2bin=True, remove_pd=True, *, spec_only=False):
     info = _load_green_info(path_green)
+    # Only an explicit request to keep both formats needs the text converter.
+    binary = convert_pd2bin and remove_pd and not spec_only
     tasks = [
-        (source, tuple(depths), str(path_green), check_finished, cal_spec, spec_only)
+        (source, tuple(depths), str(path_green), check_finished, cal_spec, spec_only, binary)
         for source in info["event_depth_list"] for depths in info["receiver_depth_batches"]
     ]
     return group(tasks, info["processes_num"])
@@ -212,12 +214,13 @@ def remove_dat_files(path_green):
                         (folder / mt / (name + ".dat")).unlink(missing_ok=True)
 
 
-def _finish(path_green, problems, convert_pd2bin, remove_pd):
+def _finish(path_green, problems, convert_pd2bin, remove_pd, check_finished):
     raise_if_incomplete(problems, path_green)
-    if convert_pd2bin:
+    if convert_pd2bin and not remove_pd:
         convert_pd2bin_qssp2027_all(path_green)
-        if remove_pd:
-            remove_dat_files(path_green)
+    elif convert_pd2bin and check_finished:
+        # A completed batch from a previous dual-format run may still have text.
+        remove_dat_files(path_green)
     raise_if_incomplete(check_grnlib_qssp2027(path_green), path_green)
 
 
@@ -225,39 +228,44 @@ def create_grnlib_qssp2027_sequential(
     path_green, cal_spec=True, check_finished=False, convert_pd2bin=True, remove_pd=True,
     max_retries=2,
 ):
-    """Compute or reuse spectra and synthesize the prepared batches sequentially."""
-    tasks = sum(_tasks(path_green, cal_spec, check_finished), [])
+    """Compute or reuse spectra and synthesize the prepared batches sequentially.
+
+    By default QSSP2027 writes float32 waveform binaries directly. Set
+    convert_pd2bin=False for text only, or remove_pd=False with conversion
+    enabled to retain text alongside the binary files.
+    """
+    tasks = sum(_tasks(path_green, cal_spec, check_finished, convert_pd2bin, remove_pd), [])
     problems = run_until_complete(
         lambda jobs: run_jobs_sequential(_run_job, jobs, desc="QSSP2027"), tasks, max_retries
     )
-    _finish(path_green, problems, convert_pd2bin, remove_pd)
+    _finish(path_green, problems, convert_pd2bin, remove_pd, check_finished)
 
 
 def create_grnlib_qssp2027_parallel(
     path_green, cal_spec=True, check_finished=False, convert_pd2bin=True, remove_pd=True,
     memory_per_job_gb=None, max_retries=2,
 ):
-    """Use local worker processes for independent source and receiver-depth batches."""
-    tasks = sum(_tasks(path_green, cal_spec, check_finished), [])
+    """Run local batches with the same native binary defaults as the sequential builder."""
+    tasks = sum(_tasks(path_green, cal_spec, check_finished, convert_pd2bin, remove_pd), [])
     processes = _load_green_info(path_green)["processes_num"]
     problems = run_until_complete(
         lambda jobs: run_jobs_parallel(_run_job, jobs, processes, memory_per_job_gb, "QSSP2027"),
         tasks, max_retries,
     )
-    _finish(path_green, problems, convert_pd2bin, remove_pd)
+    _finish(path_green, problems, convert_pd2bin, remove_pd, check_finished)
 
 
 def create_grnlib_qssp2027_parallel_multi_nodes(
     path_green, cal_spec=True, check_finished=False, convert_pd2bin=True, remove_pd=True,
     memory_per_job_gb=None, max_retries=2,
 ):
-    """Run complete batches on MPI ranks and validate on rank zero."""
+    """Write native binary traces by default on MPI ranks and validate on rank zero."""
     rank, problems = run_jobs_mpi(
-        _get_mpi(), _tasks(path_green, cal_spec, check_finished), _run_job,
+        _get_mpi(), _tasks(path_green, cal_spec, check_finished, convert_pd2bin, remove_pd), _run_job,
         memory_per_job_gb, exact_ranks=False, max_retries=max_retries,
     )
     if rank == 0:
-        _finish(path_green, problems, convert_pd2bin, remove_pd)
+        _finish(path_green, problems, convert_pd2bin, remove_pd, check_finished)
 
 
 def create_grnlib_qssp2027_spec_parallel_multi_nodes(
@@ -274,9 +282,10 @@ def create_grnlib_qssp2027_spec_parallel_multi_nodes(
 
 def create_grnlib_qssp2027_func_parallel_multi_nodes(
     path_green, check_finished=False, memory_per_job_gb=None, max_retries=2,
+    *, convert_pd2bin=True, remove_pd=True,
 ):
-    """Synthesize ASCII traces from existing spectra, as in QSSP2020's MPI second stage."""
+    """Synthesize native binaries from existing spectra, or select text with convert_pd2bin=False."""
     create_grnlib_qssp2027_parallel_multi_nodes(
-        path_green, cal_spec=False, check_finished=check_finished, convert_pd2bin=False,
-        remove_pd=False, memory_per_job_gb=memory_per_job_gb, max_retries=max_retries,
+        path_green, cal_spec=False, check_finished=check_finished, convert_pd2bin=convert_pd2bin,
+        remove_pd=remove_pd, memory_per_job_gb=memory_per_job_gb, max_retries=max_retries,
     )

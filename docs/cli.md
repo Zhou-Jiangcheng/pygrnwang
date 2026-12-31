@@ -21,6 +21,8 @@ The Fortran programs prompt for their input filename on standard input. From the
 
 On Windows the wrappers add the active environment's `Library/bin` to PATH if present. On Unix they ensure the packaged binary is executable. A missing binary produces an error and exit status 1; verify a matching wheel or successful source compilation.
 
+The `qseis2027` and `qssp2027` commands read the input path from standard input. Add `--binary` to write headerless float32 waveforms or `--text` for the default text tables. QSEIS2027 requires text for arbitrary-source synthesis and replay. The [Python builders](api/builders.md) default to binary.
+
 ## Reproducing earlier examples
 
 The example scripts expose their own documented options:

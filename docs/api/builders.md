@@ -16,9 +16,17 @@ Use `pygrnwang.create_qseis2027_bulk` or `pygrnwang.create_qssp2027_bulk`. Repla
 2. Choose `create_grnlib_BACKEND_sequential`, `create_grnlib_BACKEND_parallel` or `create_grnlib_BACKEND_parallel_multi_nodes`. QSSP also supports a separate spectrum stage and waveform stage.
 3. `check_grnlib_BACKEND(path_green, check_values=True)` returns a list of problems. Keep the prepared metadata and check results before reuse.
 
+| Builder options | Waveform files |
+| --- | --- |
+| `convert_pd2bin=True, remove_pd=True` (default) | Fortran writes `float32` binaries directly, without an intermediate waveform table. |
+| `convert_pd2bin=False` | Write text only. |
+| `convert_pd2bin=True, remove_pd=False` | Write text, then convert it and retain both copies. |
+
+These options apply to the sequential, multiprocessing and MPI builders, including the QSSP waveform stage. Standalone programs default to `--text`. Use `--binary` at the command line or `binary=True` with `call_qseis2027` and `call_qssp2027`. Rebuild older executables before using the direct path. Use `check_finished=True` only with unchanged inputs and receiver batches. See [storage layouts](../guides/storage.md).
+
 ### Rebuilding a library after the precision update
 
-Both 2027 backends write nine significant digits for native time and waveform columns. Their waveform libraries still use four bytes per sample. New metadata records `waveform_dtype="float32"` and `waveform_digits=9`. The solver uses double precision for propagation and gravity. QSSP intermediate spectra retain their native complex double format.
+In text mode both 2027 backends write nine significant digits for time and waveform columns. Binary waveforms use four bytes per sample. New metadata records `waveform_dtype="float32"` and `waveform_digits=9`. The solver uses double precision for propagation and gravity. QSSP intermediate spectra retain their native complex double format.
 
 Run preprocessing with the original model and grid, then rebuild the waveforms. The QSEIS2027 runner checks the solver log before skipping a completed job. Four-digit traces have the same byte count as current traces after conversion. QSSP2027 includes the gravity integral revision in its spectrum signature and rebuilds affected batches with `cal_spec=True`. For separate MPI stages, rerun the spectrum stage first. Changing only the waveform basis still allows reuse of spectra produced with the corrected integral.
 

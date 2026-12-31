@@ -6,7 +6,7 @@
 CPython 3.12 为例，请在文件所在目录运行，或将文件名换成完整路径。
 
 ```powershell
-python -m pip install .\pygrnwang-3.2.0-cp312-cp312-win_amd64.whl
+python -m pip install .\pygrnwang-4.0.0-cp312-cp312-win_amd64.whl
 ```
 
 若从软件源安装，请先核对可用版本。
