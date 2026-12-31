@@ -104,6 +104,34 @@ class Qseis2027Tests(unittest.TestCase):
         self.assertIn("float32 (binary)", (job / ".finished").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(Path(_get_binary_path("qseis2027")).is_file(), "requires QSEIS2027")
+    def test_native_axial_limit_with_differencing(self):
+        # Keep the axis and the 1 cm offset on the same wavenumber grid.
+        offset = 1e-5  # km
+        with patch.object(shared_bulk, "create_tpts_table"):
+            bulk.pre_process_qseis2027(
+                processes_num=1, path_green=self.green, event_depth_list=[10],
+                receiver_depth_list=[0, 4], dist_range=[0, offset], delta_dist=offset,
+                N_each_group=2, time_window=15.5, sampling_interval=0.5,
+                output_observables=[0, 0, 1, 1, 0], wavelet_duration=4, wavelet_type=2,
+                slowness_int_algorithm=1, slowness_window=[0.01, 0.02, 0.30, 0.40],
+                flat_earth_transform=False, path_nd=str(self.root / "model.nd"),
+            )
+        bulk.create_grnlib_qseis2027_sequential(self.green, max_retries=0)
+        # Excite both m=0 and m=2 and compare EE, EN and NN independently.
+        moment = [2, 1, 0, 0, 0, 1]
+        for depth in (0, 4):
+            for kind in ("strain", "stress"):
+                with self.subTest(depth=depth, kind=kind):
+                    axis, near = [
+                        read_syn("qseis2027", self.green, 10, depth, 0, r, moment, 2,
+                                 output_type=kind)[[0, 1, 3]].astype(np.float64)
+                        for r in (0, offset)
+                    ]
+                    scale = np.linalg.norm(near, axis=1)
+                    self.assertTrue(np.all(scale > 0))
+                    self.assertLess(np.max(np.linalg.norm(axis - near, axis=1) / scale), 1e-5)
+
+    @unittest.skipUnless(Path(_get_binary_path("qseis2027")).is_file(), "requires QSEIS2027")
     def test_direct_binary_matches_text_conversion(self):
         info_path = self.root / "green_lib_info.json"
         info = json.loads(info_path.read_text())

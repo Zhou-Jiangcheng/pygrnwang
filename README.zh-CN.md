@@ -137,6 +137,17 @@ print(stress.shape, stress.dtype, time_s[[0, -1]])
 
 应力数组为 `(6, 64) float32`，单位为 Pa，行顺序为 `EE, EN, EU, NN, NU, UU`。采样率为 2 Hz，时间范围为 0 至 31.5 s。如需三分量位移，将 `read_syn` 的参数改为 `output_type="disp"`。
 
+### QSEIS2027 的零震中距计算
+
+仅当震源和接收点深度不同时，才可取 $r=0$。用 $d$ 表示计算模型中两者深度差的绝对值（米），启用地球展平时取展平后的深度。设 $k$ 为波数，$p_d$ 为 `slowness_int_algorithm` 指定的差分阶数（默认为 0）。[数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027-derivation.html)式（47）中的轴上应变和应力使用以下几何因子和贝塞尔函数极限
+
+$$
+g(0)=\begin{cases}1 & p_d=0,\\ d^{-2p_d} & p_d>0,\ d>0,\end{cases}
+\qquad \lim_{r\to0}\frac{J_1(kr)}{r}=\frac{k}{2}.
+$$
+
+若旧版求解器漏乘了 $g(0)$，且建库时 $p_d>0$，请在使用水平应变或应力前重算包含零震中距的距离分组。体积应变项已包含该因子，不能将整个应力张量统一乘以一个系数来修正。
+
 ## QSSP2027
 
 ### 建立球形地球格林函数库

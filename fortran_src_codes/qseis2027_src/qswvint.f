@@ -25,6 +25,14 @@ c     ics = 1  when the azmuth-factor is cos(ms*theta) for poloidal mode
 c             (psv) and sin(ms*theta) for the toroidal mode (sh);
 c     ics = -1 otherwise.
 c
+c     A separate receiver model is matched at its base, which can
+c     be at source depth even when the receiver itself is not.
+      if(ndtrans.gt.0)then
+        do id=1,ndepth
+          if(zrec(id).eq.zs.and.any(ranges(1:nr,idx(id)).eq.0.d0))
+     &      error stop 'Zero range at source-depth matching plane: use ndtrans=0'
+        enddo
+      endif
       active=any(ich.gt.0,dim=1)
       pi=4.d0*datan(1.d0)
       pi2=2.d0*pi
@@ -221,6 +229,7 @@ c
       real*8 kcut(4),k,zdis,wvlen,rdisk,geom,taper,gauss
       real*8 dist,bj(-1:3)
       complex*16 g(19,nr,6),cy(6,6),yb(11),jmm1,jm0,jmp1
+      complex*16 axis_tt,axis_rr,axis_rt
       complex*16 carec,cbrec,clar,cmur,cr,ck,ck2,czdis2,cm,cfac
       zdis=dabs(zrec(iz)-zs)
       czdis2=dcmplx(zdis*zdis,0.d0)
@@ -250,7 +259,8 @@ c         Eq. (34): convert U,Z,V,X,W,S into nine cylindrical kernels.
 c
       do ir=1,nr
         dist=ranges(ir,idx(iz))
-        geom=1.d0/(zdis*zdis+dist*dist)**ndtrans
+        geom=1.d0
+        if(ndtrans.gt.0)geom=1.d0/(zdis*zdis+dist*dist)**ndtrans
         rdisk=rd2r*dmin1(dsqrt(zdis*zdis+dist*dist),wvlen)
         cr=dcmplx(dist,0.d0)
         ik1=nk1-ndtrans
@@ -320,6 +330,24 @@ c
             yb(9)=y(9,istp,ik)*jm0
             yb(10)=y(1,istp,ik)*jmm1
             yb(11)=y(1,istp,ik)*jmp1
+c           Eq. (47): J1(kr)/r tends to k/2. The raw y kernels
+c           need geom here, while yb(4) already includes it.
+            if(dist.eq.0.d0)then
+              select case(ms(istp))
+              case(0)
+                axis_tt=-ck/c2*(y(2,istp,ik)+y(3,istp,ik))*geom
+                axis_rr=-y(8,istp,ik)*geom-axis_tt
+                axis_rt=(0.d0,0.d0)
+              case(1)
+                axis_tt=(0.d0,0.d0)
+                axis_rr=(0.d0,0.d0)
+                axis_rt=(0.d0,0.d0)
+              case(2)
+                axis_tt=-ck/c2*y(2,istp,ik)*geom
+                axis_rr=-axis_tt
+                axis_rt=cics(istp)*axis_tt
+              end select
+            endif
 c
 c tz,tr,tt disp
             if(outsel(1).eq.1)then
@@ -349,25 +377,10 @@ c ett, err, ert strain
                 g(10,ir,istp)=g(10,ir,istp)+yb(9)/c2
      &                 -(cics(istp)*cm*(yb(2)-yb(3))
      &                 +(-cics(istp))*(yb(2)+yb(3)))/cr
-              else if(ms(istp).eq.0.d0)then
-                g(8,ir,istp)=g(8,ir,istp)
-     &             -ck/c2*(y(2,istp,ik)+y(3,istp,ik))
-                g(9,ir,istp)=g(9,ir,istp)
-     &             -y(8,istp,ik)+ck/c2*(y(2,istp,ik)+y(3,istp,ik))
-                g(10,ir,istp)=g(10,ir,istp)
-     &             +y(9,istp,ik)/c2
-     &             +cics(istp)*ck/c2*(y(2,istp,ik)+y(3,istp,ik))
-              else if(ms(istp).eq.1.d0)then
-                g(8,ir,istp)=g(8,ir,istp)+(0.d0,0.d0)
-                g(9,ir,istp)=g(9,ir,istp)+(0.d0,0.d0)
-                g(10,ir,istp)=g(10,ir,istp)+(0.d0,0.d0)
-              else if(ms(istp).eq.2.d0)then
-                g(8,ir,istp)=g(8,ir,istp)
-     &             -ck/c2*y(2,istp,ik)
-                g(9,ir,istp)=g(9,ir,istp)
-     &             +ck/c2*y(2,istp,ik)
-                g(10,ir,istp)=g(10,ir,istp)
-     &             -cics(istp)*ck/c2*y(2,istp,ik)
+              else
+                g(8,ir,istp)=g(8,ir,istp)+axis_tt
+                g(9,ir,istp)=g(9,ir,istp)+axis_rr
+                g(10,ir,istp)=g(10,ir,istp)+axis_rt
               endif
             endif
 c szz,szr,szt stress
@@ -385,25 +398,12 @@ c stt, srr, srt stress
                 g(16,ir,istp)=g(16,ir,istp)+2*cmur*(yb(9)/c2
      &              -(cics(istp)*cm*(yb(2)-yb(3))
      &              +(-cics(istp)*(yb(2)+yb(3))))/cr)
-              else if(ms(istp).eq.0.d0)then
+              else
                 g(14,ir,istp)=g(14,ir,istp)+clar*yb(4)
-     &              +2*cmur*(-ck/c2*(y(2,istp,ik)+y(3,istp,ik)))
+     &                        +2*cmur*axis_tt
                 g(15,ir,istp)=g(15,ir,istp)+clar*yb(4)
-     &          +2*cmur*(-y(8,istp,ik)+ck/c2*(y(2,istp,ik)+y(3,istp,ik)))
-                g(16,ir,istp)=g(16,ir,istp)+2*cmur*
-     &              (y(9,istp,ik)/c2+cics(istp)*ck/c2*(y(2,istp,ik)
-     &              +y(3,istp,ik)))
-              else if(ms(istp).eq.1.d0)then
-                g(14,ir,istp)=g(14,ir,istp)+dcmplx(0.d0,0.d0)
-                g(15,ir,istp)=g(15,ir,istp)+dcmplx(0.d0,0.d0)
-                g(16,ir,istp)=g(16,ir,istp)+dcmplx(0.d0,0.d0)
-              else if(ms(istp).eq.2.d0)then
-                g(14,ir,istp)=g(14,ir,istp)+2*cmur*
-     &               (-ck/c2*y(2,istp,ik))
-                g(15,ir,istp)=g(15,ir,istp)+2*cmur*
-     &               (+ck/c2*y(2,istp,ik))
-                g(16,ir,istp)=g(16,ir,istp)+2*cmur*
-     &              (-cics(istp)*ck/c2*y(2,istp,ik))
+     &                        +2*cmur*axis_rr
+                g(16,ir,istp)=g(16,ir,istp)+2*cmur*axis_rt
               endif
             endif
 c oz,or,ot rotation

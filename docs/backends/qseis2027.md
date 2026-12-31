@@ -761,13 +761,15 @@ Let $P$ denote shared propagation cost and $C$ the per-depth integration, transf
 
 ### Axis, interfaces and fluids
 
-Coincidence at $r=0$ and source depth is rejected. At other depths take the axial limit using $J_0(0)=1$, $J_1(x)\sim x/2$ and $J_2(x)\sim x^2/8$. For horizontal strains `qswvint.f` directly uses the $y_l$ of Section 10. Put $D_0=k(y_2+y_3)/2,\ D_2=ky_2/2$. The implemented branches are
+At $r=0$ the physical receiver must differ in depth from the source. Use computational depths, flattened if enabled. Normally $z_j$ is the receiver depth. With a separate receiver model, $z_j$ is the depth of its base, the matching plane in the main model. For one axial trace, `qscut` uses the vertical direct P time $T_P=\sum_\ell h_\ell/v_{P,\ell}$ from $z_s$ to $z_j$. Set $d=|z_j-z_s|$. If the matching plane is at source depth ($d=0$), only $p_d=0$ is valid.
+
+Use $g_0=1$ for $p_d=0$ and $g_0=d^{-2p_d}$ for $p_d>0$ and $d>0$. Take the limit of (36) using $J_0(0)=1$, $J_{-1}(x)=-J_1(x)\sim-x/2$ and $J_2(x)\sim x^2/8$. With $y_l$ from (35), set $D_0=k(y_2+y_3)/2$ and $D_2=ky_2/2$. The horizontal components from `qswvint.f` are
 
 $$
-(\varepsilon_{\theta\theta},\varepsilon_{rr},\varepsilon_{r\theta})=\begin{cases}(-D_0,-y_8+D_0,y_9/2+cD_0)&m=0,\\(0,0,0)&m=1,\\(-D_2,D_2,-cD_2)&m=2.\end{cases}\tag{47}
+\begin{aligned}(\varepsilon_{\theta\theta},\varepsilon_{rr},\varepsilon_{r\theta})&=g_0\begin{cases}(-D_0,-y_8+D_0,0)&m=0,\\(0,0,0)&m=1,\\(-D_2,D_2,-cD_2)&m=2,\end{cases}\\(\sigma_{\theta\theta},\sigma_{rr},\sigma_{r\theta})&=\lambda_r B_4(1,1,0)+2\mu_r(\varepsilon_{\theta\theta},\varepsilon_{rr},\varepsilon_{r\theta}).\end{aligned}\tag{47}
 $$
 
-Transverse outputs are masked for $m=0$. The axial branch above applies no additional $d^{-2p_d}$ factor. Cross-check differenced axial traces with $p_d=0$ and a small positive distance. The source plane uses the upper solution. A material node exactly at an interface uses the lower material index. Evaluate nearby points on both sides for interface stresses.
+For $m=0$, $y_2=y_3$ and $y_9=0$, so the shear vanishes. On the axis $B_4=\Theta=g_0 y_4 J_m(0)$, which vanishes for $m=1,2$. Apply $g_0$ once per term. Check continuity at small positive offsets with the same difference order. To assess integration accuracy, refine the wavenumber grid and compare with $p_d=0$. The source plane uses the upper solution. A material node exactly at an interface uses the lower material index. Evaluate nearby points on both sides for interface stresses.
 
 An input $v_S\le0.05v_P$ is replaced by $0.045v_P$ and a fluid mask is set. The dynamic basis projects the reverse SV row and associated coupling terms, with a separate receiver projection. SH stepping still occurs. Check the marine motion mask and the suitability of this approximation.
 
