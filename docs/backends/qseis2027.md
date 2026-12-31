@@ -502,7 +502,7 @@ $$
 
 Fill $C_{N-l}=\overline{C_l}$ for $1\le l<n_f$ and set $C_{n_f}=0$. Write only $n_t$ samples. Types 0 and 1 give rates. For type 2 Fortran returns $\Delta t\sum_{u=0}^n x_u$. The ASCII time column is $t_{\rm start}+n\Delta t$. Physical time also includes each trace’s $r/v_{\rm red}$ when enabled.
 
-The solver uses double precision internally. It rounds times, waveforms and the layer table to float32 before writing nine significant digits (ES17.8E3). Read whitespace-separated columns as float32. At large offsets two adjacent times can round to the same value. In that case reconstruct the grid from the input and sample index.
+The solver uses double precision internally. Text output rounds times, waveforms and the layer table to float32 and writes nine significant digits (ES17.8E3). Read whitespace-separated columns as float32. At large offsets two adjacent times can round to the same value. In that case reconstruct the grid from the input and sample index.
 
 ## 12  Source synthesis and component order
 
@@ -584,7 +584,7 @@ Start in the standalone QSEIS2027 repository root. In a pygrnwang source distrib
 
 ### Build and launch
 
-On Linux and Windows, install GNU Fortran and GNU Make, then run `make -C SourceCode` from the repository root. The program reads the input path from standard input and writes into its working directory. Use a fresh empty directory and keep paths within 160 characters.
+On Linux and Windows, install GNU Fortran and GNU Make, then run `make -C SourceCode` from the repository root. The program reads the input path from standard input and writes into its working directory. Keep paths within 160 characters and use a fresh directory.
 
 ```bash
 make -C SourceCode
@@ -594,6 +594,7 @@ mkdir run_depths && cd run_depths &&
 
 ```powershell
 # PowerShell
+make -C SourceCode
 $src = (Resolve-Path .\SourceCode).Path
 $inp = (Resolve-Path .\InputFile\qseis_multi.inp).Path
 New-Item -ItemType Directory -Path .\run_depths -ErrorAction Stop
@@ -626,7 +627,7 @@ GROUPED 2
 14.983519 44.950557
 ```
 
-The original example produces 558 waveform files and `layered_model.dat`. File `ss_z0002.szz` is at 3 km and `ss_z0005.szz` at 20 km. Indices follow input order regardless of internal solve order.
+In the default `--text` mode the example writes 558 waveform files and `layered_model.dat`. Depth indices follow input order. For example, `ss_z0002.szz` is at 3 km and `ss_z0005.szz` at 20 km.
 
 ## 14  Fortran records and output files
 
@@ -809,4 +810,4 @@ After synthesis, displacement, velocity and acceleration use m, m/s and m/s². V
 
 For the underlying stabilization see Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733.
 
-For dynamic Coulomb failure stress in layered media, see [Zhou, Wang & Zhang (2026), DynCFS](https://doi.org/10.1093/gji/ggaf534). The [citation guide](../references.md) lists the full reference.
+Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534. See the [citation guide](../references.md).

@@ -4,18 +4,54 @@ A Green's library stores basis responses on a depth/distance grid. A reader
 selects or interpolates those responses, combines them for a focal mechanism,
 rotates components and applies requested time/signal processing.
 
+## Read a three-component record
+
+Build the QSEIS2027 [first library](../first-library.md) and run this block in
+the same directory. `read_syn(method="qseis2027", ...)` and
+`seek_qseis2027` use the same waveform conventions.
+
+```python
+from pathlib import Path
+
+import numpy as np
+from pygrnwang.read_qseis2027 import seek_qseis2027
+
+library = Path("qseis-demo").resolve()
+query = dict(
+    path_green=str(library),
+    event_depth_km=10.0,
+    receiver_depth_km=3.0,
+    dist_km=30.0,
+    az_deg=37.0,
+    focal_mechanism=[1e15, 30.0, 45.0, 90.0],
+    srate=2.0,
+    output_type="disp",
+    rotate=True,
+)
+wave, table, first_p, first_s, zs, zr, distance = seek_qseis2027(
+    **query, only_seismograms=False
+)
+assert wave.shape == (3, 64) and np.isfinite(wave).all()
+assert wave.dtype == np.float32
+t = np.arange(wave.shape[-1]) / query["srate"]
+print(zs, zr, distance, t[0], t[-1])
+```
+
+The example has zero time reduction, so the 64 samples span 0–31.5 s after
+source origin. The rows are east, north and up displacement in metres.
+
 ## Choose an observable
 
 Enable a quantity while building the library before requesting it from a
 reader. QSEIS06/SPGRN vector readers can derive displacement, velocity and
-acceleration from the stored vector kernels. QSEIS2025 can also derive
+acceleration from the stored vector kernels. QSEIS2027 and QSEIS2025 can also derive
 rate/non-rate versions of an enabled tensor/rotation family. QSSP writes
 separate observable files, so an unselected output is not synthesized by
 the reader.
 
-For the exact QSEIS2025 flag order and the direct strain/stress example see
-[QSEIS2025](../backends/qseis2025.md). QSSP has a different eleven-flag order; see
-[QSSP2020](../backends/qssp2020.md).
+[QSEIS2027](../backends/qseis2027.md) uses five flags for motion, volume
+change, strain, stress and rotation. [QSSP2027](../backends/qssp2027.md)
+uses eleven flags, including separate entries for stress and stress rate.
 
 The dynamic readers' default `only_seismograms=True` returns an array.
 Use `False` to obtain the seven-element tuple described in
@@ -25,11 +61,24 @@ EDCMP returns static component vectors and has no time samples.
 
 ## Select a grid point
 
-Nearest-neighbor selection is the default (`interpolate_type=0`). Main
-QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 readers accept
+The single-query readers default to nearest-neighbor selection
+(`interpolate_type=0`). QSEIS2027, QSSP2027, QSEIS2025, SPGRN2012,
+SPGRN2020 and QSSP2020 accept
 `interpolate_type=1` for linear interpolation across source depth, receiver
 depth and distance. A one-element depth dimension simply contributes that
 one node. The QSEIS06 main reader does not expose this argument.
+
+For a point halfway between 15 and 30 km in the example above, use
+
+```python
+between = {**query, "dist_km": 22.5}
+wave_mid = seek_qseis2027(**between, interpolate_type=1)
+```
+
+For a QSSP2027 point source, keep the coincident node (zero distance at the
+source depth) out of the interpolation. Even a positive-distance request
+can give that singular node a positive weight. A `RuntimeWarning` reports
+the affected node without changing the interpolation weights.
 
 Use sorted depth grids and query within the computed distance/depth extent.
 Some interpolation branches clamp endpoints, but this is not uniform
@@ -71,7 +120,7 @@ treating its six entries as independent vector channels.
 ## Time axis and optional arrival adjustment
 
 For an unshifted trace, construct the time axis from its native start time
-and returned `srate`. `np.arange(n_samples) / srate` alone is time since
+and requested `srate`. `np.arange(n_samples) / srate` alone is time since
 the array start, not necessarily time since source origin.
 
 With `before_p=20`, the library P onset is approximately 20 s from array

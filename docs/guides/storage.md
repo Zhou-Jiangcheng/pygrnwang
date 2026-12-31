@@ -22,12 +22,13 @@ For each polar vector the four directories mrr, mtt, mpp and mrt contain N and Z
 
 | Backend | Important paths beneath its library root |
 | --- | --- |
-| QSEIS06/2025 | `<source:.2f>/<receiver:.2f>/<group>_<offset>/grn.inp` and basis output files |
+| QSEIS06/2025/2027 | `<source:.2f>/<receiver:.2f>/<group>_<offset>/grn.inp` and basis output files |
 | SPGRN2012/2020 | `GreenSpec/<source:.2f>/<receiver:.2f>/` and `GreenFunc/<source:.2f>/<receiver:.2f>/` |
+| QSSP2027 | `GreenSpec/<source:.2f>/<receiver:.2f>/` contains the spectra. The first receiver folder of each batch holds `qssp2027.inp` and the job log. `GreenFunc/<source:.2f>/<receiver:.2f>/<tensor-source>/` contains waveforms. |
 | QSSP2020 | `GreenSpec/<source:.2f>/<receiver:.2f>/spec.inp`; `GreenFunc/<source:.2f>/<receiver:.2f>/<tensor-source>/` |
 | EDGRN | `edgrn2/<receiver:.2f>/`, including `edgrn.ss`, `edgrn.ds` and `edgrn.cl` |
 | EDCMP | `edcmp2/<source:.2f>/<receiver:.2f>/<basis-index>/`, with five basis indices |
-| All preprocessed libraries | `green_lib_info.json`, task-group `.pkl` files and the model/`noQ.nd` |
+| Library metadata | `green_lib_info.json` describes the grid. QSEIS2027 also writes `group_list.pkl`. QSSP2027 stores the receiver batches in the JSON file and writes `qssp2027_model.dat`. Both retain `noQ.nd` for travel times. |
 
 Depth directory names have two decimal places. Choose depths that remain
 distinct after this formatting; otherwise separate requested depths can
@@ -48,9 +49,10 @@ and observable extensions. Conversion writes `grn_<component>.bin`.
 These binary arrays use `float32`, grouped by distance, basis source and
 time as expected by the matching reader.
 
-QSSP writes one file per selected observable component and six spherical
-moment-source bases, `mrr, mtt, mpp, mrt, mrp, mtp`. Conversion removes
-the time column and writes receiver-major `float32` data. Native SPGRN
+QSSP2020 and QSSP2027 in full mode write each selected component for
+all six spherical moment bases, `mrr, mtt, mpp, mrt, mrp, mtp`. In compact
+mode QSSP2027 omits the symmetry zeros. Text conversion removes the time
+column and writes receiver-major `float32` data. Native SPGRN
 files contain Fortran records and metadata; they are not plain arrays of
 three equally sized displacement channels.
 
@@ -66,6 +68,10 @@ record structure/byte order can depend on how a backend was built. Keep
 the executable/package version and metadata with archived data.
 
 ## Conversion and cleanup
+
+For QSEIS2027 and QSSP2027, `convert_pd2bin=True, remove_pd=True` selects
+direct binary output. To retain both formats, set `remove_pd=False` and
+leave conversion enabled. Use `convert_pd2bin=False` for text only.
 
 For older QSEIS backends, creation functions generally convert after computing. QSSP2020's
 sequential/parallel paths default to `convert_pd2bin=True, remove_pd=True`,
@@ -84,7 +90,8 @@ array shape, finite values and representative traces. Do not move only the
 ## Travel-time files and trusted libraries
 
 Python-created `tp_table.bin`/`ts_table.bin` store one `float32` time per
-distance. SPGRN2020 `tptable.dat`/`tstable.dat` instead contain native
+distance. Look under `<source:.2f>/<receiver:.2f>/` for QSEIS2027 and
+`GreenFunc/<source:.2f>/<receiver:.2f>/` for QSSP2027. SPGRN2020 `tptable.dat`/`tstable.dat` instead contain native
 Fortran onset/takeoff/slowness records; use their designated reader.
 
 The task-group `.pkl` files are internal serialized Python task lists.

@@ -46,11 +46,11 @@ python -m pip install -e .
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-在 Linux 和 macOS 上，可编辑安装能让批量建库程序找到求解器。环境中同时有 `java` 和 `javac` 时，程序通过 Java 调用 TauP 计算走时，否则使用 ObsPy。详见[安装指南](https://zhou-jiangcheng.github.io/pygrnwang/zh/installation.html)。
+如果更新前安装过 QSSP2027，请检查建库日志 `qssp2027.log` 是否包含 `QSSP2027 spectral revision 3`。Linux 和 macOS 下优先使用当前环境 `bin` 目录中的求解器，其次才使用包内的程序。环境中同时有 `java` 和 `javac` 时，程序通过 Java 调用 TauP 计算走时，否则使用 ObsPy。详见[安装指南](https://zhou-jiangcheng.github.io/pygrnwang/zh/installation.html)。
 
 ### 建立和读取第一个格林函数库
 
-两个算例均采用 10 km 的震源深度，读取 3 km 深处的波形。可查看[分步教程](https://zhou-jiangcheng.github.io/pygrnwang/zh/first-library.html)，或展开下方脚本。
+两个算例均以 10 km 为震源深度，一次计算多个接收深度，再读取 3 km 深处的波形。可查看[分步教程](https://zhou-jiangcheng.github.io/pygrnwang/zh/first-library.html)，或展开下方脚本。
 
 <details>
 <summary><strong>运行 QSEIS2027 应力算例和 QSSP2027 位移算例</strong></summary>
@@ -131,7 +131,8 @@ stress = read_syn(
     output_type="stress", rotate=True,
 )
 time_s = np.arange(stress.shape[1]) * 0.5
-assert stress.shape == (6, 64) and np.isfinite(stress).all()
+assert stress.shape == (6, 64) and stress.dtype == np.float32
+assert np.isfinite(stress).all()
 print(stress.shape, stress.dtype, time_s[[0, -1]])
 ```
 
@@ -139,12 +140,12 @@ print(stress.shape, stress.dtype, time_s[[0, -1]])
 
 ### QSEIS2027 的零震中距计算
 
-仅当震源和接收点深度不同时，才可取 $r=0$。用 $d$ 表示计算模型中两者深度差的绝对值（米），启用地球展平时取展平后的深度。设 $k$ 为波数，$p_d$ 为 `slowness_int_algorithm` 指定的差分阶数（默认为 0）。[数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027-derivation.html)式（47）中的轴上应变和应力使用以下几何因子和贝塞尔函数极限
+仅当震源和接收点深度不同时，才可取 $r=0$。用 $d$ 表示计算模型中两者深度差的绝对值（米），启用地球展平时取展平后的深度。波数记为 $k$。差分阶数 $p_d$ 由 `slowness_int_algorithm` 指定，默认为 0。[数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027-derivation.html)式（47）中的轴上应变和应力使用以下几何因子和贝塞尔函数极限
 
-$$
+```math
 g(0)=\begin{cases}1 & p_d=0,\\ d^{-2p_d} & p_d>0,\ d>0,\end{cases}
 \qquad \lim_{r\to0}\frac{J_1(kr)}{r}=\frac{k}{2}.
-$$
+```
 
 若旧版求解器漏乘了 $g(0)$，且建库时 $p_d>0$，请在使用水平应变或应力前重算包含零震中距的距离分组。体积应变项已包含该因子，不能将整个应力张量统一乘以一个系数来修正。
 
@@ -202,6 +203,7 @@ root = Path("qssp-demo").resolve()
 basis = seek_basis_qssp2027(
     str(root), event_depth=10, receiver_depth=3, dist=300, output_type="disp",
 )
+assert basis.shape == (10, 32)
 print(basis.shape)
 
 disp = read_syn(
@@ -211,7 +213,8 @@ disp = read_syn(
     output_type="disp", rotate=True,
 )
 time_s = -8 + np.arange(disp.shape[1]) * 4
-assert disp.shape == (3, 32) and np.isfinite(disp).all()
+assert disp.shape == (3, 32) and disp.dtype == np.float32
+assert np.isfinite(disp).all()
 print(disp.shape, disp.dtype, time_s[[0, -1]])
 ```
 
@@ -239,7 +242,7 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 
 同深度、非零震中距时，求解器通过 Abel 极限计算拟合的参考项。若网格还包含与点源重合的节点，程序会单独处理该节点。
 
-升级至 `spectral_revision=3` 后，请重新预处理。自动估算或自适应截断时，设置 `cal_spec=True` 重算频谱。固定截断且容差为零时，请重新合成与点源同深度的波形，以及零震中距修正和自适应求和更新前的波形。仅当径向谱兼容时，才可设置 `cal_spec=False, check_finished=False` 复用频谱。详见[数学推导第 7、9–10 和 16 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)。
+升级至 `spectral_revision=3` 后，请重新预处理。自动估算或自适应截断时，设置 `cal_spec=True` 重算频谱。固定截断且容差为零时，请重新合成与点源同深度的波形，以及零震中距修正和自适应求和更新前的波形。仅当径向谱兼容时，才可设置 `cal_spec=False, check_finished=False` 复用频谱。数值方法见[数学推导第 7、9–10 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)，旧库迁移见[手册第 18 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html)。
 
 ## 联系与反馈
 
@@ -252,11 +255,11 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 ### QSEIS2027 参考文献
 
 - Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
-- Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modeling dynamic coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, ggaf534.
+- Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
 ### QSSP2027 参考文献
 
-- Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
+- Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating Earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
 
 ### QSEIS / QSSP
 

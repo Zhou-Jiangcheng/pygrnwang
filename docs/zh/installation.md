@@ -58,16 +58,14 @@ conda install -c conda-forge gfortran
 python -m pip install -e .
 ```
 
-Windows CI 使用 Conda gfortran 16.2.0 build 4 时，链接阶段找不到 `crt2.o`
-和 `default-manifest.o`。上面的精确版本选择了可工作的 15.2.0 工具链，
-不影响 Python ≥3.9 的支持范围。
+若 Windows 上的 Conda gfortran 16.2.0 build 4 在链接阶段找不到 `crt2.o` 或 `default-manifest.o`，请使用上面的 15.2.0 构建并重新安装源码。
 
 源码构建要求 `setuptools>=77`，pip 会处理隔离构建依赖。安装过程中将编译九个 Fortran 程序；修改 Fortran 后需要重新构建。
 
-Windows 下必须在已激活的 Conda 环境中运行，以便找到数值库和编译器的 DLL。非交互调用可写成：
+Windows 下必须在已激活的 Conda 环境中运行，以便找到数值库和编译器的 DLL。如需非交互地检查导入，可运行下面的命令。
 
 ```powershell
-conda run -n pygrnwang python examples/qseis2025.py
+conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, create_qssp2027_bulk"
 ```
 
 不要通过未激活环境中的 `python.exe` 绝对路径启动计算。
@@ -78,4 +76,4 @@ conda run -n pygrnwang python examples/qseis2025.py
 - **TauP.jar：**wheel 包内保留副本，并将另一份安装到环境的 `Scripts`（Windows）或 `bin`（Unix）；程序优先读取包内副本。
 - **MPI：**仅多节点计算需要 `mpi4py` 和匹配的 MPI 运行时。默认串行教程无需 MPI。
 
-运行 `pygrnwang` 命令只检查入口能否启动。请用 [QSEIS2027](qseis2027.md) 或 [QSSP2027](qssp2027.md) 手册中的算例验证实际计算。更多平台说明见[英文安装指南](../installation.md)。
+运行 `pygrnwang` 命令只检查入口能否启动。请使用[入门示例](first-library.md)建立并读取格林函数库，验证求解器可以运行。更多平台说明见[英文安装指南](../installation.md)。

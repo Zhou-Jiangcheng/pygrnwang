@@ -18,7 +18,7 @@ with every exported array.
 | Model `Qp`, `Qs` | Dimensionless quality factors |
 | Scalar moment and moment tensor | N m |
 | Elastic moduli `lam`, `mu` | Pa |
-| Source radius | km for SPGRN/QSSP; QSEIS2025 exposes dimensionless `source_radius_ratio` |
+| Source radius | km for SPGRN/QSSP; QSEIS2027 and QSEIS2025 expose dimensionless `source_radius_ratio` |
 | Slowness | s/km for spherical backend input; SPGRN2020 native arrival tables use s/m; TauP ray parameter uses s/radian |
 
 For moment-scaled dynamic synthetics, displacement is in m, velocity in m/s,
@@ -28,7 +28,7 @@ per N m. QSSP `gravitation` is a three-component acceleration; `gravimeter` is
 scalar gravity change with **downward positive**, including ground acceleration
 and the free-air-gradient effect.
 
-QSEIS2025 `volume` is the fractional volume-change observable (volumetric
+QSEIS2027 and QSEIS2025 `volume` is the fractional volume-change observable (volumetric
 strain), not a volume in cubic metres. Its source-time-function handling follows
 the strain family. The wrappers convert EDGRN/EDCMP inputs to SI internally;
 do not pre-convert a `.nd` model to metres or kg/m³.
@@ -100,7 +100,7 @@ $$
 E=R\sin a-T\cos a,\qquad N=R\cos a+T\sin a,\qquad Z=Z.
 $$
 
-This order also applies to QSEIS2025/QSSP rotation observables. EDCMP
+This order also applies to QSEIS2027, QSEIS2025 and QSSP rotation observables. EDCMP
 displacement is a one-dimensional vector of length 3; its tilt has length 2,
 ordered E/N when rotated and R/T otherwise.
 
@@ -112,15 +112,15 @@ strains, not engineering shear strains; stress conversion uses
 
 | Reader | `rotate=True` | `rotate=False` |
 | --- | --- | --- |
-| QSEIS2025 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
-| QSSP2020 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
+| QSEIS2027 and QSEIS2025 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
+| QSSP2027 and QSSP2020 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
 | EDCMP strain/stress | EE, EN, EZ, NN, NZ, ZZ | RR, RT, RZ, TT, TZ, ZZ |
 | QSEIS06 main reader; SPGRN2012/2020 | No tensor observable | No tensor observable |
 
 The **north-reference basis** is the synthesized tensor before the final
 azimuthal rotation. It differs from the vector reader's RTZ output.
 Expressed in the reader's local RTZ axes, its entries correspond to
-`[TT, -TR, -TZ, RR, RZ, ZZ]`. In QSEIS2025 source-file notation the actual
+`[TT, -TR, -TZ, RR, RZ, ZZ]`. In QSEIS2027 and QSEIS2025 source-file notation the actual
 assembled array is `[s_tt, s_rt, -s_zt, s_rr, -s_zr, s_zz]`, with `e_*`
 instead for strain. Fortran uses downward z and north-to-east transverse t.
 
@@ -131,16 +131,16 @@ tensor order.
 The separate QSEIS06 finite-difference readers construct strain-rate and
 stress-rate from extra receiver-depth and distance samples. They have no
 `rotate` argument and use their own azimuthal transformation. Their accuracy
-and signs need a dedicated derivative/convergence check; use the direct
-QSEIS2025 tensor workflow for the introductory tensor example.
+and signs need a dedicated convergence check. For an introductory tensor
+calculation, use the [QSEIS2027 stress example](first-library.md).
 
 ## Source time functions
 
 | Backend | Parameter and unit | Interpretation |
 | --- | --- | --- |
-| QSEIS06/2025 | `wavelet_duration`, **number of samples** | Integer duration; multiply by `sampling_interval` to interpret in seconds |
+| QSEIS06/2025/2027 | `wavelet_duration`, **number of samples** | Integer duration; multiply by `sampling_interval` to interpret in seconds |
 | SPGRN2012/2020 | `source_duration`, seconds | Squared half-sinusoid duration |
-| QSSP2020 | `source_duration`, seconds | Squared half-sinusoid moment-rate duration |
+| QSSP2020/2027 | `source_duration`, seconds | Squared half-sinusoid moment-rate duration |
 | EDGRN/EDCMP | None | Static response |
 
 QSEIS `wavelet_type=1` selects a normalized squared half-sinusoid approximating
@@ -150,7 +150,7 @@ Type 0 supplies custom wavelet samples, which the readers treat as a
 moment-rate function: its kernels represent velocity, as for type 1.
 The reader integrates/differentiates to obtain the requested observable.
 The same distinction applies to rate/non-rate strain, stress, volume and
-rotation kernels in QSEIS2025. A nonpositive duration requests the Fortran
+rotation kernels in QSEIS2027 and QSEIS2025. A nonpositive duration requests the Fortran
 default of two samples, not an infinitely short physical source. The writer
 formats duration as an integer.
 
@@ -230,10 +230,10 @@ At the native sampling interval `dt`, unadjusted sample `i` represents
 
 | Backend | Native `t_start` relative to source origin |
 | --- | --- |
-| QSEIS06/2025 | Distance written to the solver divided by positive `time_reduction_velo`, otherwise zero |
+| QSEIS06/2025/2027 | Distance written to the solver divided by positive `time_reduction_velo`, otherwise zero |
 | SPGRN2012 | Nearest integer second to `t0 + distance / v0` |
 | SPGRN2020 | Nearest integer second to direct-P onset minus `green_before_p` |
-| QSSP2020 | `time_reduction`, in seconds |
+| QSSP2020/2027 | `time_reduction`, in seconds |
 
 Both SPGRN readers read the actual start time from each binary record
 header. When interpolating, they first reference neighboring records to
@@ -280,6 +280,13 @@ sampling, source duration and model discretization. A small tutorial
 demonstrates the workflow; it does not establish numerical accuracy for
 another source, distance or frequency band. Save the exact model, generated
 inputs, package version, grid and processing settings with published results.
+
+In [QSSP2027](backends/qssp2027.md), set `max_slowness`, `min_harmonic` or
+`max_harmonic` to zero to estimate that bound automatically. The default
+`harmonic_tolerance` is then `1e-4`. It measures changes in the radial
+spectra. Check convergence of the actual waveforms at the distances of
+interest, especially for a point source at the receiver depth. At zero
+distance and equal depth the point-source response is singular.
 
 For spherical backends, equal positive slowness limits do not guarantee
 equal low-frequency harmonic content. In SPGRN2020, `max_slowness=0`

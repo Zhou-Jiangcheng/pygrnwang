@@ -46,11 +46,11 @@ python -m pip install -e .
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-On Linux and macOS, an editable install lets bulk jobs find the solver executables. The builders compute travel times with Java TauP when both `java` and `javac` are available, otherwise with ObsPy. See the [installation guide](https://zhou-jiangcheng.github.io/pygrnwang/installation.html).
+If you previously installed QSSP2027, check for `QSSP2027 spectral revision 3` in `qssp2027.log` after building a library. On Linux and macOS, the builders look for the solver in the active environment’s `bin` directory before checking the package. The builders compute travel times with Java TauP when both `java` and `javac` are available, otherwise with ObsPy. See the [installation guide](https://zhou-jiangcheng.github.io/pygrnwang/installation.html).
 
 ### Build and read your first library
 
-Both examples use a source at 10 km depth and a receiver at 3 km depth. Start with the [step-by-step guide](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html) or expand the scripts below.
+Both examples build a library for a source at 10 km and multiple receiver depths, then read the waveforms at 3 km depth. Start with the [step-by-step guide](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html) or expand the scripts below.
 
 <details>
 <summary><strong>Run the QSEIS2027 stress and QSSP2027 displacement examples</strong></summary>
@@ -131,7 +131,8 @@ stress = read_syn(
     output_type="stress", rotate=True,
 )
 time_s = np.arange(stress.shape[1]) * 0.5
-assert stress.shape == (6, 64) and np.isfinite(stress).all()
+assert stress.shape == (6, 64) and stress.dtype == np.float32
+assert np.isfinite(stress).all()
 print(stress.shape, stress.dtype, time_s[[0, -1]])
 ```
 
@@ -139,12 +140,12 @@ The result is a `(6, 64) float32` array in Pa, ordered `EE, EN, EU, NN, NU, UU`.
 
 ### QSEIS2027 at zero epicentral distance
 
-Use $r=0$ only for distinct source and receiver depths. Let $d$ be their absolute depth difference in metres after any Earth flattening, $k$ the wavenumber and $p_d$ the order set by `slowness_int_algorithm` (default 0). The [axial strain and stress formulas](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) in Eq. (47) use the geometric weight and Bessel limit
+Use $r=0$ only for distinct source and receiver depths. Let $d$ be their absolute depth difference in metres after any Earth flattening, $k$ the wavenumber and $p_d$ the difference order set by `slowness_int_algorithm` (default 0). The [axial strain and stress formulas](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) in Eq. (47) use the geometric weight and Bessel limit
 
-$$
+```math
 g(0)=\begin{cases}1 & p_d=0,\\ d^{-2p_d} & p_d>0,\ d>0,\end{cases}
 \qquad \lim_{r\to0}\frac{J_1(kr)}{r}=\frac{k}{2}.
-$$
+```
 
 If an older solver omitted $g(0)$, rebuild the distance groups containing $r=0$ before using horizontal strain or stress with $p_d>0$. The volumetric term already contains the factor, so a single multiplier cannot correct the entire stress tensor.
 
@@ -202,6 +203,7 @@ root = Path("qssp-demo").resolve()
 basis = seek_basis_qssp2027(
     str(root), event_depth=10, receiver_depth=3, dist=300, output_type="disp",
 )
+assert basis.shape == (10, 32)
 print(basis.shape)
 
 disp = read_syn(
@@ -211,7 +213,8 @@ disp = read_syn(
     output_type="disp", rotate=True,
 )
 time_s = -8 + np.arange(disp.shape[1]) * 4
-assert disp.shape == (3, 32) and np.isfinite(disp).all()
+assert disp.shape == (3, 32) and disp.dtype == np.float32
+assert np.isfinite(disp).all()
 print(disp.shape, disp.dtype, time_s[[0, -1]])
 ```
 
@@ -239,7 +242,7 @@ For full wavefields, QSSP2027 estimates truncation error at each frequency from 
 
 At equal depth and positive distance, the fitted reference is evaluated in the Abel limit. With a mixed grid the solver processes the coincident node separately.
 
-After upgrading to spectral revision 3, rerun preprocessing. For automatic bounds or adaptive truncation, recompute spectra with `cal_spec=True`. With fixed bounds and zero tolerance, resynthesize same-depth point-source traces and any traces predating the zero-distance and adaptive summation updates. Use `cal_spec=False, check_finished=False` only with compatible radial spectra. See [Sections 7, 9–10 and 16 of the derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html).
+After upgrading to spectral revision 3, rerun preprocessing. For automatic bounds or adaptive truncation, recompute spectra with `cal_spec=True`. With fixed bounds and zero tolerance, resynthesize same-depth point-source traces and any traces predating the zero-distance and adaptive summation updates. Use `cal_spec=False, check_finished=False` only with compatible radial spectra. See [Sections 7 and 9–10 of the derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) for the numerical methods and [Section 18 of the manual](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) for library upgrades.
 
 ## Contact
 
@@ -252,11 +255,11 @@ Cite the methods you used and record the software version. The [citation guide](
 ### QSEIS2027 references
 
 - Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
-- Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modeling dynamic coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, ggaf534.
+- Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
 ### QSSP2027 references
 
-- Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
+- Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating Earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
 
 ### QSEIS / QSSP
 

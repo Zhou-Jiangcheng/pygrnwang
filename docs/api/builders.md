@@ -6,7 +6,7 @@ For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered ha
 
 Prepare inputs first, run a matching executor, then read the outputs. All paths passed to executors should be absolute. Use the backend tutorials to select numerical parameters and to understand model and spectrum reuse.
 
-The native programs can change the process working directory. The Python execution functions report progress; inspect result files and logs to establish calculation success. MPI entries require `mpi4py` and an MPI launch with the prepared group width.
+Resolve library paths before starting a build. Inspect the result files and solver logs after execution. For MPI, install `mpi4py` and follow the [parallel execution guide](../guides/parallel.md) to choose the rank count.
 
 ## 2027 builders
 
@@ -52,6 +52,48 @@ In text mode both 2027 backends write nine significant digits for time and wavef
 For QSEIS2027, repeat preprocessing with the original model and grid and rebuild affected waveforms. The runner checks output precision in the solver log. Converting four-digit text to binary cannot restore the missing precision.
 
 For QSSP2027, use `cal_spec=True` if the spectra predate the gravity integration correction for linear density layers or the spectrum settings have changed. With separate MPI stages, run the spectrum stage first. If only the waveform basis or angular summation method changed, reuse compatible spectra with `cal_spec=False, check_finished=False`.
+
+### QSEIS2027 builder signatures
+
+Import these functions from `pygrnwang.create_qseis2027_bulk`. The [first library](../first-library.md) provides a complete set of arguments for a three-depth calculation. The preprocessor returns the per-depth job groups. Each builder writes the library to disk.
+
+```{eval-rst}
+.. autofunction:: pygrnwang.create_qseis2027_bulk.pre_process_qseis2027
+
+.. autofunction:: pygrnwang.create_qseis2027_bulk.create_grnlib_qseis2027_sequential
+
+.. autofunction:: pygrnwang.create_qseis2027_bulk.create_grnlib_qseis2027_parallel
+
+.. autofunction:: pygrnwang.create_qseis2027_bulk.create_grnlib_qseis2027_parallel_multi_nodes
+
+.. py:function:: pygrnwang.create_qseis2027_bulk.check_grnlib_qseis2027(path_green, check_values=False)
+
+   Check the travel-time tables and selected waveforms in a QSEIS2027 library.
+   Pass the library root as ``path_green``. Set ``check_values=True`` to scan the
+   binary waveforms for non-finite samples. The result is a list of problems,
+   empty if all checks pass. This function shares its implementation with
+   :func:`pygrnwang.create_qseis2025_bulk.check_grnlib_qseis2025`.
+```
+
+### QSSP2027 builder signatures
+
+Import these functions from `pygrnwang.create_qssp2027_bulk`. The preprocessor writes the model, depth batches, input files and travel-time tables. Each builder writes to the prepared library root. For the two-stage MPI workflow, compute the spectra first and then synthesize the waveforms.
+
+```{eval-rst}
+.. autofunction:: pygrnwang.create_qssp2027_bulk.pre_process_qssp2027
+
+.. autofunction:: pygrnwang.create_qssp2027_bulk.create_grnlib_qssp2027_sequential
+
+.. autofunction:: pygrnwang.create_qssp2027_bulk.create_grnlib_qssp2027_parallel
+
+.. autofunction:: pygrnwang.create_qssp2027_bulk.create_grnlib_qssp2027_parallel_multi_nodes
+
+.. autofunction:: pygrnwang.create_qssp2027_bulk.create_grnlib_qssp2027_spec_parallel_multi_nodes
+
+.. autofunction:: pygrnwang.create_qssp2027_bulk.create_grnlib_qssp2027_func_parallel_multi_nodes
+
+.. autofunction:: pygrnwang.create_qssp2027_bulk.check_grnlib_qssp2027
+```
 
 ## create_edgrn_bulk
 

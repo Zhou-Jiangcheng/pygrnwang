@@ -19,12 +19,15 @@
 | `read_name` | 直接合成 QSSP 的结果子目录。默认 hash 按几何、机制与输出选择生成 |
 | `output_observables` | 建库时选择可用输出。开关的个数与次序因后端而异，请查相应教程 |
 | `processes_num`、`N_each_group` | 预处理任务分组用的进程数、QSEIS 每个距离组的节点数。后者不超过 101 |
+| `receiver_depth_mode` | QSEIS2027 和 QSEIS2025 的接收深度计算方式。`multi` 共享传播计算，`grouped` 保留各深度的积分网格并在网格兼容时共享传播，`single` 逐深度启动 |
+| `receiver_depth_batch_size` | 每批接收深度数上限。QSEIS2027 和 QSEIS2025 可指定 1–500，QSSP2027 可指定正整数。默认 `None` 时，QSSP2027 把同一震源深度的所有接收深度合为一批 |
+| `basis_mode` | QSSP2027 默认 `spgrn` 仅保存独立响应。`full` 保存六个矩张量基的全部分量。详见[存储格式](storage.md) |
 | `memory_per_job_gb` | 每个并发任务的内存估计，用来发出内存提示。程序不会据此自动限制并发数 |
 | `check_finished`、`max_retries` | 是否跳过已完成并通过检查的任务、失败后额外尝试的次数。模型改变后请另建目录 |
 | `check_finished_tpts_table` | 是否复用已经存在的走时表。换模型或网格后要重算 |
 | `check_values` | 在完整性检查中增加数值检查，例如排查非有限值 |
-| `convert_pd2bin`、`convert_bulk` | 启用文本转二进制或 EDCMP 汇总转换。按实际后端选择 |
-| `remove_pd`、`remove` | 转换后是否删除原始文本。首次计算或排错时建议设为 False |
+| `convert_pd2bin`、`remove_pd` | 两个 2027 后端默认均为 `True`，直接写二进制。只将 `remove_pd` 设为 `False` 会同时保留文本和二进制文件，将 `convert_pd2bin` 设为 `False` 则只写文本 |
+| `convert_bulk`、`remove` | EDCMP 汇总转换开关、转换后是否删除文本。按实际接口选择 |
 
 ## 深度、位置和距离
 
@@ -53,16 +56,17 @@
 | `max_slowness` | 慢度上限，s/km。QSSP2027 的 0 表示根据速度模型和源、接收深度自动估算。SPGRN2020 的 0 选择全波场，QSSP2020 要求正值 |
 | `min_harmonic`、`max_harmonic` | QSSP 低频截断基数和球谐度上限，求和仍从零阶开始。QSSP2027 可分别设为 0 自动估算。上限为正值时须至少为 12 且不小于基数 |
 | `harmonic_tolerance` | QSSP2027 径向谱自适应截断的相对容差。0 关闭，取值范围为 `[0, 1)`。默认 `None` 在任一界限自动估算时取 `1e-4`，否则取 0 |
-| `gravity_fc`、`gravity_harmonic` | 自引力计算的频率与球谐阶数上限，同时为 0 时关闭 |
+| `expos`、`analytic_decay` | QSSP2027 的衰减阈值和解析积分开关，默认分别为 `24.0`、`True`。改变后需重算频谱 |
+| `gravity_fc`、`gravity_harmonic` | 自引力计算的频率与球谐度上限，同时为 0 时关闭 |
 | `cal_sph`、`cal_tor` | 分别控制球型与环型振动。需要完整三分量时通常都开启 |
 | `cal_gf`、`cal_spec` | SPGRN 用 1、QSSP 用 True 计算新频谱。复用前核对模型和频率网格 |
 | `turning_point_filter`、`turning_point_d1`、`turning_point_d2` | QSSP 转向点筛选开关和两个深度边界，km |
-| `free_surface_filter`、`free_surface` | 保留自由表面反射时，QSSP 用 1，QSEIS2025 用 0，QSEIS06 用 True |
+| `free_surface_filter`、`free_surface` | 保留自由表面反射时，QSSP 用 1，QSEIS2027 和 QSEIS2025 用 0，QSEIS06 用 True |
 | `physical_dispersion`、`flat_earth_transform` | 球形后端物理频散修正、QSEIS 地球展平开关 |
 | `earth_model_layer_num` | 参与计算的模型数据行数。界面两侧的同深度行要分别计数 |
 | `wavelet_type`、`wavelet_duration` | QSEIS 的源函数类型与持续采样间隔数。自定义类型 0 需提供矩率样值 |
 | `source_duration`、`source_radius` | 球形后端的震源持续时间（s）与源半径（km）。半径 0 表示点源 |
-| `source_radius_ratio` | QSEIS2025 的无量纲高斯空间平滑系数。0 为点源对照 |
+| `source_radius_ratio` | QSEIS2027 和 QSEIS2025 的无量纲高斯空间平滑系数。0 为点源对照 |
 | `slowness_int_algorithm`、`slowness_window` | QSEIS 积分方案和四个依次排列的慢度窗端点（s/km）。0 号方案计算全波场 |
 | `eps_estimate_wavenumber`、`wavenumber_sampling_rate` | 波数截断容差和空间过采样系数。用多组参数检查收敛性 |
 | `k_dr`、`dz`、`diff_accu_order` | QSEIS06 差分的相对径向步长、竖向步长（km）、精度阶数（2、4、6、8） |
@@ -80,7 +84,7 @@
 | `center_source` | QSSP 直接合成时是否提前半个震源持续时间，按原生采样点取整 |
 | `only_seismograms` | 常规动力学读取器设为 False 时，除波形外还返回走时及最近节点信息 |
 | `freq_band`、`butter_order`、`zero_phase` | 频带端点（Hz）、巴特沃斯阶数、是否双向滤波。单边滤波时将另一端设为 None |
-| `cache`、`max_blocks` | SPGRN2020 的缓存实例与可保留的基解块数 |
+| `cache`、`max_blocks` | QSSP2027 和 SPGRN2020 的缓存实例与可保留的基解块数 |
 | `n_cols`、`n_keep` | 取基解时保留的原生样本数、完成处理后的输出样本数 |
 | `check_convert_pure_dp`、`times_mu` | EDCMP 是否投影为双力偶、是否保留剪切模量因子。缩放示例见[静态计算](edgrn-edcmp.md) |
 | `area_km_sq`、`area_km_sq_arr`、`slip_m_arr` | 单个面积、逐条面积（km²）和逐条滑移量（m） |

@@ -23,8 +23,9 @@ Check the active Python environment, package version and backend command.
 On Windows use an activated environment or `conda run -n ENV python ...`;
 launching an environment's `python.exe` directly may omit DLL directories.
 Use short, local, writable paths if a legacy Fortran path-length or input
-filename issue is suspected. Inspect `grn.inp` or `spec.inp` for absolute
-paths to the intended files.
+filename issue is suspected. For QSEIS, inspect `grn.inp`. QSSP2027
+uses paths relative to the library root in `qssp2027.inp`. Run a generated
+input from that root.
 
 Some backend calls change working directory. Resolve model/output paths
 before the first call and avoid assuming the caller's working directory
@@ -48,7 +49,9 @@ wave-propagation model and regenerate tables after a change.
 | --- | --- |
 | Missing `green_lib_info.json` | Run preprocessing for this backend in the correct root |
 | Missing requested observable | Confirm its build-time output flag was enabled |
-| Missing QSSP spectra | First run requires `cal_spec=True` |
+| Missing or incompatible QSSP spectra | Use `cal_spec=True` for the first build and after changing spectral inputs. For QSSP2027, preserve the receiver batches and their order when reusing spectra. |
+| QSSP2027 reports `harmonic tolerance unmet` | Inspect the affected frequencies in `GreenSpec/<source>/<first receiver>/qssp2027.log`. Check the degree ceiling and path filter, then compare waveforms after refinement. The solver keeps the output. |
+| Coincident point-source warning | Keep the zero-distance node at the source depth out of the interpolation. Its truncated value depends on the cutoff. |
 | Missing SPGRN2012 `tp_table.bin` | Check the final table-writing step, the model and the actual distance grid |
 | Unexpected array size/reshape error | Check native sampling, actual distance grid, matching metadata and completed conversion |
 | No signal in selected time window | Check native start time, phase arrival, source mechanism, output band and component |
@@ -58,6 +61,10 @@ A completed process or `.finished` marker is not a substitute for finite
 values and scientifically plausible output. A component may be physically
 zero for a particular mechanism/azimuth; inspect all components and a
 second mechanism before concluding a solver failed.
+
+QSSP2027 checks separate signatures for spectra and waveforms on restart.
+QSEIS2027 checks waveform format and completeness. For the required steps
+after a change to the model or solver, see [resuming a calculation](parallel.md#resuming-a-calculation).
 
 ## Arrival and waveform alignment
 
@@ -116,10 +123,11 @@ by half the source duration, rounded to whole samples. A duration of two
 sample intervals therefore advances the trace by one sample. Set
 `center_source=False` to retain native timing as in `seek_qssp2020`.
 
-**Boundary queries and reuse.** Reader endpoint clamping/validation is not
-uniform, and completion flags do not hash models or parameters. Query
-inside the computed grid and use a new directory after changing physical
-or numerical settings.
+**Boundary queries and reuse.** Query inside the computed grid. Readers
+handle out-of-range requests differently. QSSP2027 checks signatures for
+spectra and waveforms. For QSEIS2027, a completion marker and the expected
+file sizes cannot establish that the model and parameters still match.
+Use a new directory when changing the physical model.
 
 ## Report a reproducible issue
 

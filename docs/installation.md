@@ -63,16 +63,16 @@ Then install the checkout in the same activated environment:
 python -m pip install -e .
 ```
 
-The Windows CI run with Conda gfortran 16.2.0 build 4 failed to locate `crt2.o`
-and `default-manifest.o` during linking. The pin above selects the working
-15.2.0 build; it is a reproducible toolchain choice, not a Python version limit.
+If the linker cannot find `crt2.o` or `default-manifest.o` with Conda
+gfortran 16.2.0 build 4 on Windows, use the 15.2.0 build above and reinstall
+the checkout.
 
 `setuptools>=77` is required for source builds; pip installs the build requirements in its isolated build environment. The setup hook compiles nine Fortran executables. An editable installation makes Python source changes visible without reinstalling; changes to Fortran still require rebuilding.
 
-On Windows, keep the Conda environment activated when running Python. For scripts and automation, use:
+On Windows, keep the Conda environment activated when running Python. For a non-interactive import check, run
 
 ```powershell
-conda run -n pygrnwang python examples/qseis2025.py
+conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, create_qssp2027_bulk"
 ```
 
 The active environment supplies compiler and numerical-library DLL directories. A bare path to an inactive Conda environment's `python.exe` does not provide this setup.
@@ -104,4 +104,4 @@ For multi-node work, install `mpi4py` against your cluster's MPI implementation.
 
 ## Confirm the installation
 
-The `pygrnwang` command prints an installation message. Use the [QSEIS2027](backends/qseis2027.md) or [QSSP2027](backends/qssp2027.md) examples to verify a solver and consult [troubleshooting](guides/troubleshooting.md) when a binary, compiler or model is missing.
+The `pygrnwang` command prints an installation message. Build and read the [first library](first-library.md) to verify the installed solver and consult [troubleshooting](guides/troubleshooting.md) when a binary, compiler or model is missing.

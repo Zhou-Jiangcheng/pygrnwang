@@ -16,10 +16,10 @@ The [single-depth comparison dated 2026-09-15](https://zhou-jiangcheng.github.io
 records a separate five-backend displacement calculation and a
 QSEIS2025/QSSP2020 stress comparison. It uses 0.25 s sampling, a 2 Hz
 Nyquist limit, a 1.25 s effective source pulse and receivers 1 km deep.
-The scripts below retain their existing short introductions and
-4 s/64 s regional tutorials with surface receivers; running them does
-not generate the new comparison results. Their measurements remain in
-the [64 s comparison archive](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison-64s.html).
+The regional tutorials below use surface receivers, a 4 s sampling interval
+and a 64 s source pulse. Compare their results with the
+[64 s comparison archive](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison-64s.html).
+The 2026-09-15 comparison uses a separate set of inputs.
 
 The single-depth comparison also isolates the frequency-dependent wavenumber
 Gaussian smoothing: stock QSEIS06 and ratio-0.05 QSEIS2025 have bit-identical

@@ -16,7 +16,7 @@
 | `Qp`、`Qs` | 无量纲品质因子 |
 | 标量地震矩、矩张量 | N·m |
 | 拉梅参数 `lam`、`mu` | Pa |
-| 空间震源尺度 | SPGRN、QSSP 的 `source_radius` 用 km，QSEIS2025 的 `source_radius_ratio` 为无量纲比值 |
+| 空间震源尺度 | SPGRN、QSSP 的 `source_radius` 用 km，QSEIS2027 和 QSEIS2025 的 `source_radius_ratio` 为无量纲比值 |
 | 慢度与射线参数 | 球形地球后端输入为 s/km，SPGRN2020 原生走时表为 s/m，TauP 射线参数为 s/rad |
 
 按实际地震矩缩放后，位移、速度、加速度的单位分别为 m、m/s、m/s²，应变无量纲，应力用 Pa，旋转用 rad。相应变化率的单位再乘以 s⁻¹。单位地震矩的响应按每 N·m 计。
@@ -26,7 +26,7 @@
 
 - QSSP 的 `gravitation` 是三分量引力加速度，单位为 m/s²。
 - QSSP 的 `gravimeter` 是标量重力变化，**向下为正**，包含地面加速度和自由空气重力梯度的影响，单位也为 m/s²。
-- QSEIS2025 的 `volume` 是体积相对变化量，即无量纲体积应变。其震源时间函数的处理与应变相同。
+- QSEIS2027 和 QSEIS2025 的 `volume` 是体积相对变化量，即无量纲体积应变。其震源时间函数的处理与应变相同。
 
 ## 震源机制与振幅
 
@@ -84,7 +84,7 @@ N=R\cos a+T\sin a,\qquad
 Z_{\mathrm{out}}=Z_{\mathrm{in}} .
 $$
 
-QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP 的单点位移是长度为 3 的一维数组，倾斜为长度为 2 的数组，旋转后按 E、N 排列，未旋转时按 R、T 排列。
+QSEIS2027、QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP 的单点位移是长度为 3 的一维数组，倾斜为长度为 2 的数组，旋转后按 E、N 排列，未旋转时按 R、T 排列。
 
 ### 六分量对称张量
 
@@ -92,23 +92,23 @@ QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP 的单点位�
 
 | 读取接口 | `rotate=True` | `rotate=False` |
 | --- | --- | --- |
-| QSEIS2025、QSSP2020 的应变、应力及变化率 | EE、EN、EZ、NN、NZ、ZZ | 以正北为参考方位的 ENZ 张量 |
+| QSEIS2027、QSSP2027、QSEIS2025、QSSP2020 的应变、应力及变化率 | EE、EN、EZ、NN、NZ、ZZ | 以正北为参考方位的 ENZ 张量 |
 | EDCMP 应变和应力 | EE、EN、EZ、NN、NZ、ZZ | RR、RT、RZ、TT、TZ、ZZ |
 | QSEIS06 主读取接口、SPGRN2012 和 SPGRN2020 | 无张量输出 | 无张量输出 |
 
 以正北为参考方位的 ENZ 张量，是完成合成但尚未做最终方位角旋转的张量。用读取程序的局部 RTZ 坐标表示，它的六项对应 `[TT, -TR, -TZ, RR, RZ, ZZ]`。
-以 QSEIS2025 文件中的符号表示，实际组合为 `[s_tt, s_rt, -s_zt, s_rr, -s_zr, s_zz]`，应变将前缀换为 `e_`。原始 Fortran 的 z 轴向下，横向 t 取从北向东的方向。
+以 QSEIS2027 和 QSEIS2025 文件中的符号表示，实际组合为 `[s_tt, s_rt, -s_zt, s_rr, -s_zr, s_zz]`，应变将前缀换为 `e_`。原始 Fortran 的 z 轴向下，横向 t 取从北向东的方向。
 
 比较不同后端的张量时建议统一使用 `rotate=True`。对称张量应同时变换两个指标，不能把六个分量当作两组三分量矢量旋转。
-[QSEIS06](qseis06.md) 的独立有限差分接口还可利用额外的接收深度和距离节点构造应变率及应力率。它有自己的方位变换，不提供 `rotate` 参数。使用前要针对空间导数、符号和收敛性单独验证。首次计算张量可选用 [QSEIS2025](qseis2025.md) 直接输出。
+[QSEIS06](qseis06.md) 的独立有限差分接口还可利用额外的接收深度和距离节点构造应变率及应力率。它有自己的方位变换，不提供 `rotate` 参数。使用前要针对空间导数、符号和收敛性单独验证。首次计算张量可使用 [QSEIS2027 应力示例](first-library.md)。
 
 ## 震源时间函数
 
 | 后端 | 参数与单位 | 含义 |
 | --- | --- | --- |
-| QSEIS06、QSEIS2025 | `wavelet_duration`，采样间隔的个数 | 取整数，乘以 `sampling_interval` 得到持续时间（s） |
+| QSEIS06、QSEIS2025、QSEIS2027 | `wavelet_duration`，采样间隔的个数 | 取整数，乘以 `sampling_interval` 得到持续时间（s） |
 | SPGRN2012、SPGRN2020 | `source_duration`，s | 平方正弦脉冲的持续时间 |
-| QSSP2020 | `source_duration`，s | 平方正弦矩率脉冲的持续时间 |
+| QSSP2020、QSSP2027 | `source_duration`，s | 平方正弦矩率脉冲的持续时间 |
 | EDGRN、EDCMP | 无 | 静态形变 |
 
 ### QSEIS 如何处理存储的响应
@@ -119,7 +119,7 @@ QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP 的单点位�
 | `2` | 上述脉冲的积分，即平滑阶跃 | 位移 |
 | `0` | 自定义样本，读取程序按矩率函数处理 | 按速度处理 |
 
-读取程序按所需输出进行积分或微分。QSEIS2025 的应变、应力、体积应变、旋转及相应变化率也遵循同一规则。
+读取程序按所需输出进行积分或微分。QSEIS2027 和 QSEIS2025 的应变、应力、体积应变、旋转及相应变化率也遵循同一规则。
 内置震源的持续时间写成整数。非正值会使用 Fortran 默认的两个采样间隔，不能据此指定无限短的物理震源。
 
 `wavelet_type=0` 要在底层输入文件中提供完整的样本段。高层预处理器没有自定义数组参数，区域示例在预处理后写入样本。
@@ -154,10 +154,10 @@ QSEIS2025 的 `--point-source` 对照将比值设为零，保持机制、有效�
 
 | 后端 | 相对发震时刻的原生记录起点 |
 | --- | --- |
-| QSEIS06、QSEIS2025 | `time_reduction_velo` 为正时，求解器实际使用的距离除以约化速度，否则为 0 |
+| QSEIS06、QSEIS2025、QSEIS2027 | `time_reduction_velo` 为正时，求解器实际使用的距离除以约化速度，否则为 0 |
 | SPGRN2012 | `t0 + distance / v0` 取最近整数秒 |
 | SPGRN2020 | 直达 P 波到时减去 `green_before_p`，取最近整数秒 |
-| QSSP2020 | `time_reduction`，单位为 s。负值表示记录从发震前开始 |
+| QSSP2020、QSSP2027 | `time_reduction`，单位为 s。负值表示记录从发震前开始 |
 
 启用地球展平变换后，QSEIS 实际使用的距离为 `grn_dist * (6371 - receiver_depth_km) / 6371`，单位为 km，约化速度用 km/s。
 原生时间步长为 `time_window / (sampling_num - 1)`。库信息将实际值存入 `sampling_interval`，用户请求值另存入 `requested_sampling_interval`。
@@ -187,6 +187,8 @@ QSEIS2025 的 `--point-source` 对照将比值设为零，保持机制、有效�
 
 先确定研究所需的最短周期与最晚到时，再逐项检验频率与慢度上限、球谐截断、时间窗、波数采样、震源持续时间和模型离散精度。
 文件完整、数组形状正确、数值有限，只能说明结果能够读取。更换震源、距离或频带后仍需重新检验收敛性。
+
+[QSSP2027](qssp2027.md) 中，`max_slowness`、`min_harmonic` 和 `max_harmonic` 任一参数设为零时，程序会自动估算对应界限，此时 `harmonic_tolerance` 默认为 `1e-4`。该指标衡量径向谱的变化。应在目标震中距检验实际波形的收敛性，尤其是点源与接收点同深度时。若二者还处于同一位置，点源响应存在奇异性。
 
 对球形地球后端，给定相同的正慢度上限并不保证低频球谐成分相同。[SPGRN2020](spgrn2020.md) 的 `max_slowness=0` 会切换到自动选择慢度的全波场分支。
 [QSSP2020](qssp2020.md) 的 `min_harmonic` 控制低频段球谐阶数上限的基准，`max_harmonic` 还影响空间微分变换。不能将二者解释为舍去所有低阶分量的通带边界。

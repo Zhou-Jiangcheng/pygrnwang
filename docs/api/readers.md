@@ -14,6 +14,30 @@ Use `read_syn("qseis2027", ...)` or `read_syn("qssp2027", ...)` with the same ge
 
 The 2027 readers return `numpy.float32` waveforms, including raw records, interpolated traces, cached basis blocks and synthesized results. With `only_seismograms=False`, the first item holds the float32 traces. Arrival and geometry metadata keep their original conventions. Compute residuals and norms in float64 to avoid underflow when squaring small unit-moment strains.
 
+The [reading guide](../guides/reading.md) demonstrates a single query and an interpolated query. Single-query readers default to the nearest node. The QSSP2027 cache helper `synthesize_from_cache` defaults to trilinear interpolation. Set `interpolate_type` explicitly when comparing the two.
+
+### QSEIS2027
+
+```{eval-rst}
+.. autofunction:: pygrnwang.read_qseis2027.seek_qseis2027
+```
+
+### QSSP2027
+
+```{eval-rst}
+.. autofunction:: pygrnwang.read_qssp2027.seek_qssp2027
+
+.. autofunction:: pygrnwang.read_qssp2027.seek_raw_qssp2027
+
+.. autofunction:: pygrnwang.read_qssp2027.seek_basis_qssp2027
+
+.. autofunction:: pygrnwang.read_qssp2027.synthesize_qssp2027
+
+.. autoclass:: pygrnwang.read_qssp2027.GridGFCache
+
+.. autofunction:: pygrnwang.read_qssp2027.synthesize_from_cache
+```
+
 ## read_syn
 
 ```{eval-rst}

@@ -29,14 +29,14 @@ for Green's functions in terms of spherical or cylindrical harmonics.
 **Spherical self-gravitating synthetic seismograms.**
 Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017).
 Complete synthetic seismograms based on a spherical self-gravitating
-earth model with an atmosphere–ocean–mantle–core structure.
+Earth model with an atmosphere–ocean–mantle–core structure.
 *Geophysical Journal International*, **210**(3), 1739–1764.
 [DOI: 10.1093/gji/ggx259](https://doi.org/10.1093/gji/ggx259).
 
 **QSEIS2027 and dynamic Coulomb failure stress.**
-Zhou, J., Wang, R., & Zhang, Y. (2026). DynCFS: a program for modeling
+Zhou, J., Wang, R., & Zhang, Y. (2026). DynCFS: a program for modelling
 dynamic Coulomb failure stress changes in layered elastic media.
-*Geophysical Journal International*, article ggaf534.
+*Geophysical Journal International*, 244(3), ggaf534.
 [DOI: 10.1093/gji/ggaf534](https://doi.org/10.1093/gji/ggaf534).
 
 These references are the backend/method bibliography maintained by the
@@ -85,9 +85,13 @@ The Python routines define moment conversion, waveform synthesis, rotation
 and material normalization. For solver-specific conventions, consult the
 following sources.
 
-- QSEIS2025 `qswvint.f` and `qsgetinp.f` for strain/stress kernels and file names.
-- QSEIS input templates for axes, reduction velocity and wavelet duration.
-- QSSP2020 `qpfftinv.f` for output selections and the input source/receiver conventions.
+- [QSEIS2027](backends/qseis2027.md) uses `qswvint.f` for the strain and stress kernels and `qsgetinp.f` for input and output selections.
+- [QSSP2027](backends/qssp2027.md) chooses the harmonic cutoff in `qpgrnspec.f`, sums the angular series in `qpwvint.f` and writes waveforms in `qpfftinv.f`.
+
+For older libraries, consult the matching release of the solver.
+
+- QSEIS2025 `qswvint.f` and `qsgetinp.f` for strain and stress kernels and file names.
+- QSSP2020 `qpfftinv.f` for output selections.
 - SPGRN2020 `qpdocu.f` for native arrival table units.
 - EDGRN/EDCMP input writers for distance conversion, basis source area/slip and output layout.
 

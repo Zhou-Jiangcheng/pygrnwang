@@ -4,7 +4,7 @@ For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered ha
 
 **Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
 
-Use these low-level helpers to inspect file formats, customize native input files or read existing libraries. Their signatures may change between releases.
+See the [2027 builder signatures](builders.md) and [2027 readers](readers.md) for new libraries. This page lists low-level function signatures for inspecting file formats, preparing native inputs and reading earlier libraries. Each signature shows argument names and defaults. Supply values for the required arguments when calling the function.
 
 Start with the backend tutorials and supported builders/readers. Low-level calls require the exact directory structure and binary layout produced by the corresponding program version. A helper from one backend must not be substituted into another backend solely because its arguments look similar.
 
@@ -87,7 +87,7 @@ create_inp_qseis2025(path_green, event_depth, receiver_depth, dist_range, delta_
 ```
 
 ```python
-call_qseis2025(event_depth, receiver_depth, n_group, path_green, check_finished=False)
+call_qseis2025(event_depth, receiver_depth, n_group, path_green, check_finished=False, receiver_depth_mode="multi")
 ```
 
 ```python
@@ -377,5 +377,5 @@ reshape_sub_faults(sub_faults, num_strike, num_dip)
 ```
 
 ```python
-call_exe(path_inp, path_finished, name)
+call_exe(path_inp, path_finished, name, cwd=None, *, binary=False)
 ```

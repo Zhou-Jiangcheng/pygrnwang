@@ -5,14 +5,16 @@
 ## Python 能导入，求解器却无法启动
 
 1. 确认运行脚本的 Python 环境与安装环境一致。`import pygrnwang` 成功只说明 Python 包可导入。源码安装还要有可用的 `gfortran`，原生求解器运行时需要相应的动态库。修改 Fortran 源码后应重新编译。
-2. Windows 下先激活 Conda 环境，或使用下列命令。直接运行未激活环境内 `python.exe` 的绝对路径可能找不到 DLL。将环境名换成自己的安装环境，输出目录选择一个尚未使用的短路径。
+2. Windows 下先激活 Conda 环境，或使用下列命令。直接运行未激活环境内 `python.exe` 的绝对路径可能找不到 DLL。将环境名换成自己的安装环境。
 3. 在 Linux 和 macOS 上，先检查 `<环境>/bin/<求解器>.bin`。QSEIS2027、QSSP2027 和 QSEIS2025 仅在该文件不存在时查找包内的 `pygrnwang/exec/`，升级后请核对环境中可执行程序的版本。其他后端即使命令行能运行，建库时也可能找不到文件。遇到这种情况，请按[安装说明](installation.md)从源码安装。
 4. 使用本地可写的短路径。部分后端调用会改变当前工作目录，建议在第一次调用前用 `Path.resolve()` 取得模型和输出目录的绝对路径。检查 `grn.inp`、`spec.inp` 等文件中的实际路径，尤其是迁移旧库后。路径长度限制还包括自动生成的子目录和文件名。
 
 ```powershell
 conda run -n pygrnwang python -c "import sys, pygrnwang; print(sys.executable, pygrnwang.__version__)"
-conda run -n pygrnwang python examples/qseis2025.py --output-dir examples/output/qseis2025_check
+conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, create_qssp2027_bulk"
 ```
+
+导入成功后，再用[入门示例](first-library.md)验证求解器。单独运行生成的 `qssp2027.inp` 时，应从库根目录启动，以便解析输入文件中的相对路径。
 
 ## 模型解析或走时计算失败
 
@@ -26,8 +28,10 @@ conda run -n pygrnwang python examples/qseis2025.py --output-dir examples/output
 | 现象 | 优先检查 |
 | --- | --- |
 | 找不到 `green_lib_info.json` | `path_green` 应指向库根目录。确认已执行相应预处理，示例结果目录通常还需要进入 `library/`。 |
-| 找不到某个分量 | 核对建库时的 `output_observables`。QSEIS2025 按五类选择，QSSP2020 按 11 项分别选择。启用位移不等于启用应力。 |
-| QSSP 缺少频谱 | 首次建库用 `cal_spec=True`。MPI 先完成频谱阶段，再运行时域阶段。只有频谱存在且参数兼容时才可跳过第一阶段。 |
+| 找不到某个分量 | 核对建库时的 `output_observables`。QSEIS2027 和 QSEIS2025 按五类选择，QSSP2027 和 QSSP2020 按 11 项分别选择。启用位移不等于启用应力。 |
+| QSSP 频谱缺失或不兼容 | 首次建库或修改频谱输入后用 `cal_spec=True`。QSSP2027 支持一次完成 MPI 建库，若分阶段运行则应先算频谱。复用时保持接收深度批次和顺序不变。 |
+| QSSP2027 报告 `harmonic tolerance unmet` | 在 `GreenSpec/<震源深度>/<首个接收深度>/qssp2027.log` 中查看未通过检查的频点。程序仍会保留结果。检查球谐度上限、路径滤波，调整后复算并比较波形。 |
+| 收到接收点与点源重合的警告 | 插值时避开与震源同深度且震中距为零的节点，该处的截断值会随球谐度上限变化。 |
 | SPGRN2012 缺少 `tp_table.bin` 或 `ts_table.bin` | 当前串行、本地并行和 MPI 构建器都会在取得实际 `dist_list` 后生成走时表。检查收尾步骤、模型和权限。旧库可能在写表前中断。 |
 | SPGRN2020 找不到上述两个文件 | 此版本使用原生 `tptable.dat` 和 `tstable.dat`，应使用配套读取器。 |
 | `reshape` 报错、记录过短或少一个点 | 核对原始采样率、时间窗是否含两端、最后一组实际距离数、元数据和转换是否完整。QSSP 恰好半个间隔时按求解器规则向上取整。 |
@@ -39,20 +43,20 @@ conda run -n pygrnwang python examples/qseis2025.py --output-dir examples/output
 
 ## 建库中断后如何检查与续算
 
-先运行只读的完整性检查。下面以 QSEIS2025 近距离库为例。`check_values=True` 还会遍历二进制格林函数，检查 NaN 和无穷大，大库需要额外的磁盘读取时间。
+先运行只读的完整性检查。下面使用[入门示例](first-library.md)中的 QSEIS2027 库。`check_values=True` 还会遍历二进制格林函数，检查 NaN 和无穷大，大库需要额外的磁盘读取时间。
 
 ```python
 from pathlib import Path
-from pygrnwang.create_qseis2025_bulk import check_grnlib_qseis2025
+from pygrnwang.create_qseis2027_bulk import check_grnlib_qseis2027
 
-path_green = str(Path("examples/output/qseis2025/library").resolve())
-problems = check_grnlib_qseis2025(path_green, check_values=True)
+path_green = str(Path("qseis-demo").resolve())
+problems = check_grnlib_qseis2027(path_green, check_values=True)
 print(len(problems))
 for problem in problems[:10]:
     print(problem)
 ```
 
-返回空列表表示通过该函数覆盖的检查。若有问题，先查看任务目录下的 `.failed`、终端错误和求解器输入。`.finished` 只记录上次运行状态，常规建库标记不校验参数和模型是否改变。已存在但截短的二进制文件也可能优先于完整 ASCII 文件被读取，应检查并重新生成有问题的输出。
+返回空列表表示通过该函数覆盖的检查。若有问题，先查看任务目录下的 `.failed`、终端错误和求解器输入。QSEIS2027 的 `.finished` 可用于核对波形精度或二进制格式，不能判断模型是否改变。QSSP2027 则分别核对频谱和波形的输入参数。已存在但截短的二进制文件也可能优先于完整 ASCII 文件被读取，应检查并重新生成有问题的输出。
 
 修复根因并确认模型、输入、网格与原库匹配后，可给原建库函数传入 `check_finished=True`。这会跳过已有完成标记且输出通过检查的任务，并重算其余任务。重新执行会改写有关输出，重要结果请先备份。`max_retries=2` 表示首轮以后最多再尝试两轮。教程的 `--reuse` 只重读已完成的库，无法补算缺失任务。
 

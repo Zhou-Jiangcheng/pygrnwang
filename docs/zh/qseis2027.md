@@ -502,7 +502,7 @@ $$
 
 补齐 $C_{N-l}=\overline{C_l}$（$1\le l<n_f$），设 $C_{n_f}=0$。只写前 $n_t$ 点。类型 0、1 输出速率，类型 2 在 Fortran 中输出 $\Delta t\sum_{u=0}^n x_u$。ASCII 首列是 $t_{\rm start}+n\Delta t$，物理时刻还要加各道的 $r/v_{\rm red}$。
 
-程序内部用双精度求解。时间、波形和分层模型表在输出前转为 float32，按 ES17.8E3 保留九位有效数字。按空白分列并读成 float32 可恢复原值。若时间起点很大，相邻时刻可能舍入到同一个数，此时按输入起点、采样间隔和样点编号重建时间轴。
+程序内部用双精度求解。文本输出时，时间、波形和分层模型表转为 float32，按 ES17.8E3 保留九位有效数字。按空白分列并读成 float32 可恢复原值。若时间起点很大，相邻时刻可能舍入到同一个数，此时按输入起点、采样间隔和样点编号重建时间轴。
 
 ## 12  震源合成、坐标和分量顺序
 
@@ -594,6 +594,7 @@ mkdir run_depths && cd run_depths &&
 
 ```powershell
 # PowerShell
+make -C SourceCode
 $src = (Resolve-Path .\SourceCode).Path
 $inp = (Resolve-Path .\InputFile\qseis_multi.inp).Path
 New-Item -ItemType Directory -Path .\run_depths -ErrorAction Stop
@@ -626,7 +627,7 @@ GROUPED 2
 14.983519 44.950557
 ```
 
-原示例产生 558 个波形文件和 `layered_model.dat`。`ss_z0002.szz` 对应 3 km，`ss_z0005.szz` 对应 20 km。后缀按输入顺序编号，与内部求解顺序无关。
+默认的 `--text` 模式写出 558 个波形文件和 `layered_model.dat`。深度按输入顺序编号，`ss_z0002.szz` 对应 3 km，`ss_z0005.szz` 对应 20 km。
 
 ## 14  Fortran 参数与输出文件
 
@@ -809,4 +810,4 @@ $$
 
 稳定传播方法背景见 Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733。
 
-分层介质中的动态库仑破裂应力计算见 [Zhou、Wang 和 Zhang（2026）的 DynCFS 论文](https://doi.org/10.1093/gji/ggaf534)。完整著录信息见[参考文献](references.md)。
+Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534. 另见[参考文献](references.md)。

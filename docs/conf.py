@@ -23,6 +23,8 @@ extensions = [
     "sphinx.ext.githubpages", "sphinx_design", "sphinx_copybutton",
 ]
 myst_enable_extensions = ["colon_fence", "dollarmath", "amsmath", "deflist"]
+# The first-library pages include GitHub math fences from the two READMEs.
+myst_fence_as_directive = ["math"]
 myst_heading_anchors = 3
 exclude_patterns = ["_build", "zh", "requirements*.txt", "requirements.in", "README.md"]
 autosummary_generate = True
