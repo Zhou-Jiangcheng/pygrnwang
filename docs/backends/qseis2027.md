@@ -1,6 +1,8 @@
 # QSEIS2027 Green functions at multiple receiver depths
 
-{download}`中文 PDF <../_static/manuals/QSEIS2027-zh.pdf>` · {download}`English PDF <../_static/manuals/QSEIS2027-en.pdf>`
+[Mathematical derivation](qseis2027-derivation.md) · {download}`中文 PDF <../_static/manuals/QSEIS2027-zh.pdf>` · {download}`English PDF <../_static/manuals/QSEIS2027-en.pdf>`
+
+<!-- derivation-start -->
 
 ## 1  What one solve returns
 
@@ -13,6 +15,8 @@ G_{ab}(r_{ji},z_j,t)=\mathcal F^{-1}\!\left[W(f)\int_0^\infty \mathcal H_{a,j}(k
 $$
 
 Here $Y_b$ is a six-component spectral state. The operator $\mathcal H$ includes Bessel functions, spatial smoothing and conversion into observables. $W$ is the source spectrum. Later sections add time reduction, instrumentation and numerical corrections. The shared work is boundary propagation and source matching. Receiver state, distance, material, integration and inverse transform remain receiver specific.
+
+<!-- derivation-overview -->
 
 ### Choosing the mode
 
@@ -27,6 +31,8 @@ Here $Y_b$ is a six-component spectral state. The operator $\mathcal H$ includes
 Sections 1A–12 derive time series from momentum balance. Sections 12A–12B map equations to the implementation. Sections 13–16 cover standalone Fortran, Python, storage and memory. Sections 17–18 give reproducible checks and diagnostics. The equations follow the accompanying implementation and flag distinctions between continuum identities and discrete conventions.
 
 **First stress calculation.** Run the standalone example in Section 13 or the Python script in Section 15. Section 12 maps array entries to physical directions. For file-by-file comparison to an earlier library, start with `grouped`, then measure speed and differences with `multi`.
+
+<!-- derivation-waves -->
 
 ## 1A  From momentum balance to elastic waves
 
@@ -338,6 +344,8 @@ $$
 
 Nodes 1 and 3 share $T_3$. Results are gathered in input order. Swapping factors, applying the first step twice or negating the lower branch again produces incorrect waveforms.
 
+<!-- derivation-step -->
+
 ## 8  Time-window truncation and the common grid
 
 Trace $i$ at depth $j$ starts at $t_{0,ji}=t_{\rm start}+r_{ji}/v_{\rm red}$. Drop the second term without reduction. For each depth `qscut` estimates which deep P paths can arrive in the window. This numerical rule selects the model for propagation. Python stores separate P and S arrival tables for waveform processing.
@@ -566,6 +574,8 @@ For an extra mechanism, `qsmultis` applies (42) one component at a time. In repl
 
 For vertical normal stress, (7) defines $Z$ and (23) restores state row 2. Equations (34)–(35) turn it into $B_5$. `integrate` adds it to slot 11, `szz`. After inversion and lookup, combine moment bases with the ordinary weights of (42). Two vertical sign reversals give $\sigma_{UU}=\sigma_{zz}$ in ENU.
 
+<!-- derivation-usage -->
+
 ## 13  Running standalone Fortran
 
 The commands below use the default `--text` mode. Append `--binary` to the executable for direct [binary Green’s function output](../guides/storage.md). The example writes `grn_z0002_szz.bin` for the second depth with shape `(3, 6, 128)` in NumPy. Use text for arbitrary-source synthesis and replay. The Python builder selects four moment sources and writes binary waveforms by default.
@@ -682,6 +692,8 @@ if __name__ == "__main__":
 The result has six rows in EE, EN, EU, NN, NU, UU order and 64 samples in Pa. With pad_zeros=True the reduction shift is rounded to samples and padded with zeros.
 
 For an existing library, set `lib` to its root and start at the `seek_qseis2027` call. For stress rate set `output_type="stress_rate"`. Each requested observable must have been enabled during construction.
+
+<!-- derivation-supplement -->
 
 ## 16  Storage, parallelism and memory
 

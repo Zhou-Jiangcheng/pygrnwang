@@ -17,8 +17,8 @@
 - [安装与环境配置](installation.md)
 - [选择计算后端](backends.md)
 - [建立和读取格林函数库](first-library.md)
-- [QSEIS2027 分层半空间](qseis2027.md)
-- [QSSP2027 球形地球](qssp2027.md)
+- [QSEIS2027 分层半空间](qseis2027.md) · [推导](qseis2027-derivation.md)
+- [QSSP2027 球形地球](qssp2027.md) · [推导](qssp2027-derivation.md)
 - [地球模型](models.md)
 :::
 
@@ -57,6 +57,15 @@
 建立和读取格林函数库 <first-library>
 QSEIS2027 <qseis2027>
 QSSP2027 <qssp2027>
+```
+
+```{toctree}
+:caption: 数学推导
+:hidden:
+:maxdepth: 1
+
+QSEIS2027 <qseis2027-derivation>
+QSSP2027 <qssp2027-derivation>
 ```
 
 ```{toctree}

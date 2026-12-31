@@ -17,8 +17,8 @@ Build seismic Green’s function libraries and synthesize seismograms and stress
 - [Installation](installation.md)
 - [Choose a backend](backends/index.md)
 - [Build and read a library](first-library.md)
-- [QSEIS2027 · Half-space](backends/qseis2027.md)
-- [QSSP2027 · Spherical Earth](backends/qssp2027.md)
+- [QSEIS2027 · Half-space](backends/qseis2027.md) · [Theory](backends/qseis2027-derivation.md)
+- [QSSP2027 · Spherical Earth](backends/qssp2027.md) · [Theory](backends/qssp2027-derivation.md)
 - [Earth models](guides/models.md)
 :::
 
@@ -57,6 +57,15 @@ Choose a backend <backends/index>
 Build and read a library <first-library>
 QSEIS2027 <backends/qseis2027>
 QSSP2027 <backends/qssp2027>
+```
+
+```{toctree}
+:caption: Mathematical derivations
+:hidden:
+:maxdepth: 1
+
+QSEIS2027 <backends/qseis2027-derivation>
+QSSP2027 <backends/qssp2027-derivation>
 ```
 
 ```{toctree}

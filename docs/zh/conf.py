@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from conf import *  # Share the theme and project version with the English manual.
+from conf import _preserve_math_tags
 
 language = "zh_CN"
 html_search_language = "zh"
@@ -35,5 +36,6 @@ def _link_english_pages(app, docname, source):
 
 
 def setup(app):
+    app.connect("doctree-resolved", _preserve_math_tags)
     app.connect("config-inited", _use_local_api, priority=100)
     app.connect("source-read", _link_english_pages)

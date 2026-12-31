@@ -26,8 +26,8 @@ Compute a library once for a given Earth model, source depth and receiver grid. 
 
 | Recommended solver | Earth model | Worked example | Standalone Fortran |
 | --- | --- | --- | --- |
-| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-en.pdf) |
-| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-en.pdf) |
+| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-en.pdf) |
+| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-en.pdf) |
 
 - **Multiple receiver depths.** Both solvers share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](https://zhou-jiangcheng.github.io/pygrnwang/guides/parallel.html).
 - **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/guides/reading.html). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.

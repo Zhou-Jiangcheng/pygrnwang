@@ -4,6 +4,8 @@ import os
 import sys
 import tomllib
 
+from docutils import nodes
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("MPLBACKEND", "Agg")
@@ -59,6 +61,8 @@ PAGE_PAIRS = {
 PAGE_PAIRS.update({
     "backends/index": "backends",
     "backends/qseis2025-multidepth": "qseis2025-multidepth",
+    "backends/qseis2027-derivation": "qseis2027-derivation",
+    "backends/qssp2027-derivation": "qssp2027-derivation",
     "backends/edgrn_edcmp": "edgrn-edcmp",
     "guides/index": "guides",
     "api/index": "api",
@@ -102,5 +106,21 @@ def _backend_guidance(app, what, name, obj, options, lines):
             lines[i] = lines[i].replace(old, new)
 
 
+def _preserve_math_tags(app, doctree, docname):
+    """Keep hand-numbered equations outside Sphinx's automatic split wrapper."""
+    if app.builder.format != "html" or app.builder.math_renderer_name != "mathjax":
+        return
+    opening, closing = app.config.mathjax_display
+    for block in doctree.findall(nodes.math_block):
+        if block.get("no-wrap", block.get("nowrap")) or block.get("number"):
+            continue
+        tex = block.astext()
+        # Matrix rows also trigger split, where MathJax disallows \tag.
+        if r"\tag{" in tex and r"\\" in tex:
+            block["no-wrap"] = True
+            block[:] = [nodes.Text(opening + tex + closing)]
+
+
 def setup(app):
+    app.connect("doctree-resolved", _preserve_math_tags)
     app.connect("autodoc-process-docstring", _backend_guidance, priority=400)

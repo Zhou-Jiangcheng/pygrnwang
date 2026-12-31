@@ -1,6 +1,8 @@
 # QSEIS2027 多接收深度格林函数计算手册
 
-{download}`中文 PDF <../_static/manuals/QSEIS2027-zh.pdf>` · {download}`English PDF <../_static/manuals/QSEIS2027-en.pdf>`
+[数学推导](qseis2027-derivation.md) · {download}`中文 PDF <../_static/manuals/QSEIS2027-zh.pdf>` · {download}`English PDF <../_static/manuals/QSEIS2027-en.pdf>`
+
+<!-- derivation-start -->
 
 ## 1  计算目标与模式选择
 
@@ -13,6 +15,8 @@ G_{ab}(r_{ji},z_j,t)=\mathcal F^{-1}\!\left[W(f)\int_0^\infty \mathcal H_{a,j}(k
 $$
 
 $Y_b$ 是六维谱状态，$\mathcal H$ 包含贝塞尔函数、空间平滑及从状态到物理量的变换，$W$ 为源谱。时间归算、仪器响应及数值修正在后文展开。共享部分是边界基底的推进和源面匹配。接收深度、距离、材料、积分以及逆变换仍进入各自的结果。
+
+<!-- derivation-overview -->
 
 ### 怎样选模式
 
@@ -27,6 +31,8 @@ $Y_b$ 是六维谱状态，$\mathcal H$ 包含贝塞尔函数、空间平滑及�
 第 1A–12 节从动量守恒推导到时域分量。第 12A–12B 节对照程序和公式。第 13–16 节给出独立 Fortran 和 Python 操作、读库和内存预算。第 17–18 节提供核验算例和排错步骤。所有公式均对应随附源码的实现，特别标明理想连续关系与程序离散约定的差别。
 
 **先做一次应力计算。** 使用第 13 节的独立示例或第 15 节的 Python 脚本。第 12 节说明如何将槽位与物理方向对应。若目标是和旧库逐文件比对，先选 `grouped`，随后再测 `multi` 的速度与差异。
+
+<!-- derivation-waves -->
 
 ## 1A  从动量守恒到弹性波方程
 
@@ -338,6 +344,8 @@ $$
 
 深度 1 和 3 共用 $T_3$。同一节点的输出按输入顺序提取。交换矩阵次序、重复乘第一步或对下侧再取负号，都会产生错误波形。
 
+<!-- derivation-step -->
+
 ## 8  时间窗截断与公共波数网格
 
 第 $j$ 个深度、第 $i$ 道的起始时刻为 $t_{0,ji}=t_{\rm start}+r_{ji}/v_{\rm red}$，无归算时去掉第二项。`qscut` 逐深度估算哪些深层的 P 波能落入时窗。这是选择计算模型的数值规则，与 Python 另存的 P、S 走时表用途不同。
@@ -566,6 +574,8 @@ $$
 
 例如竖向正应力。式 (7) 定义 $Z$，式 (23) 在各接收点恢复状态第 2 行。式 (34)–(35) 将其变为 $B_5$。`integrate` 逐波数加到第 11 槽 `szz`。对各矩源逆变换并读取后，按式 (42) 的普通权重叠加。翻转竖轴两次，得到 ENU 中的 $\sigma_{UU}=\sigma_{zz}$。
 
+<!-- derivation-usage -->
+
 ## 13  独立 Fortran 快速运行
 
 下列命令默认使用 `--text`。在可执行程序后加 `--binary` 即可直接写入[二进制格林函数](storage.md)。示例第二个深度的 `grn_z0002_szz.bin` 用 NumPy 读取后可恢复为 `(3, 6, 128)`。任意震源合成和回放使用文本模式。Python 建库默认选四个矩张量基源，直接写入二进制波形。
@@ -682,6 +692,8 @@ if __name__ == "__main__":
 读取结果按 EE、EN、EU、NN、NU、UU 排列，共 6 行、64 个采样点，单位为 Pa。设置 pad_zeros=True 后，归算时间按最近采样点补零对齐。
 
 已有库可直接从 `seek_qseis2027` 调用开始，令 `lib` 指向库根目录。要改为应力率，设置 `output_type="stress_rate"`。读取其他量时需在建库时打开对应开关。
+
+<!-- derivation-supplement -->
 
 ## 16  存储、并行与内存预算
 

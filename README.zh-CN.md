@@ -26,8 +26,8 @@
 
 | 推荐后端 | 地球模型 | 本文算例 | 独立 Fortran 程序 |
 | --- | --- | --- | --- |
-| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027.html) | 分层半空间 | 30 km 处的六分量应力 | [仓库](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-zh.pdf) |
-| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html) | 球形地球 | 300 km 处的三分量位移 | [仓库](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-zh.pdf) |
+| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027.html) · [数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027-derivation.html) | 分层半空间 | 30 km 处的六分量应力 | [仓库](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-zh.pdf) |
+| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html) · [数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html) | 球形地球 | 300 km 处的三分量位移 | [仓库](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-zh.pdf) |
 
 - **多接收深度计算**。两个后端均可在多个接收深度间共用传播计算。可串行建库，也可用[多进程或 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwang/zh/parallel.html)。
 - **波形合成**。向 [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/zh/reading.html) 传入矩张量或双力偶震源参数。QSSP2027 支持 11 类物理量，采用精简基响应时，位移存储 10 条记录，应力存储 20 条。
