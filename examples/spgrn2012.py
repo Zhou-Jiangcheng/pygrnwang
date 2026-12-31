@@ -1,6 +1,6 @@
 """Deprecated SPGRN2012 tutorial with an explicitly matched physical source.
 
-Retained for existing long-period workflows; use SPGRN2020 for new calculations.
+Use QSSP2027 for new calculations. This example reproduces an older long-period workflow.
 Here the full-period native impulse Green functions are forward-convolved with
 the same 64 s moment-rate pulse used by the other regional examples. The reader
 then returns displacement from that source-matched library.

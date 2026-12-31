@@ -41,7 +41,7 @@ def seek_spgrn2012(
 
     .. warning::
 
-        SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.
+        SPGRN2012 is deprecated. Use QSSP2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.

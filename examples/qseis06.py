@@ -1,4 +1,4 @@
-"""Deprecated QSEIS06 tutorial; use qseis2025.py for new calculations.
+"""Deprecated QSEIS06 tutorial. Use QSEIS2027 for new calculations.
 
 Retained to build, read and plot existing QSEIS06 workflows. Migration requires
 rebuilding the library and validating the replacement backend settings.

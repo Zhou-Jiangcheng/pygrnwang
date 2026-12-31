@@ -93,19 +93,6 @@ linkcheck_timeout = 20
 linkcheck_retries = 2
 
 
-def _backend_guidance(app, what, name, obj, options, lines):
-    """Keep migration advice in the rendered API consistent with the manuals."""
-    replacements = {
-        "QSEIS06 is deprecated. Use QSEIS2025 for new calculations.":
-            "QSEIS06 is deprecated. Use QSEIS2027 for new calculations.",
-        "SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.":
-            "SPGRN2012 is deprecated. Use QSSP2027 for new calculations.",
-    }
-    for i in range(len(lines)):
-        for old, new in replacements.items():
-            lines[i] = lines[i].replace(old, new)
-
-
 def _preserve_math_tags(app, doctree, docname):
     """Keep hand-numbered equations outside Sphinx's automatic split wrapper."""
     if app.builder.format != "html" or app.builder.math_renderer_name != "mathjax":
@@ -123,4 +110,3 @@ def _preserve_math_tags(app, doctree, docname):
 
 def setup(app):
     app.connect("doctree-resolved", _preserve_math_tags)
-    app.connect("autodoc-process-docstring", _backend_guidance, priority=400)

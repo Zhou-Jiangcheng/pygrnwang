@@ -21,7 +21,7 @@ The examples use AK135 elastic velocities/density included in the package and
 append illustrative constant `Qp=600` and `Qs=300`. This is **not** the
 original AK135-F attenuation model. The QSEIS and EDGRN examples use the
 first 24 numeric rows (ending at 809.5 km); spherical examples retain the
-full Earth. No model download or developer-specific absolute path is needed.
+full Earth. The package includes the model file.
 Their shared helper is:
 
 ```{literalinclude} ../../examples/common.py

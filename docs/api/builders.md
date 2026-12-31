@@ -28,7 +28,9 @@ These options apply to the sequential, multiprocessing and MPI builders, includi
 
 In text mode both 2027 backends write nine significant digits for time and waveform columns. Binary waveforms use four bytes per sample. New metadata records `waveform_dtype="float32"` and `waveform_digits=9`. The solver uses double precision for propagation and gravity. QSSP intermediate spectra retain their native complex double format.
 
-Run preprocessing with the original model and grid, then rebuild the waveforms. The QSEIS2027 runner checks the solver log before skipping a completed job. Four-digit traces have the same byte count as current traces after conversion. QSSP2027 includes the gravity integral revision in its spectrum signature and rebuilds affected batches with `cal_spec=True`. For separate MPI stages, rerun the spectrum stage first. Changing only the waveform basis still allows reuse of spectra produced with the corrected integral.
+For QSEIS2027, repeat preprocessing with the original model and grid and rebuild affected waveforms. The runner checks output precision in the solver log. Converting four-digit text to binary cannot restore the missing precision.
+
+For QSSP2027, use `cal_spec=True` if the spectra predate the gravity integration correction for linear density layers or the spectrum settings have changed. With separate MPI stages, run the spectrum stage first. If only the waveform basis or angular summation method changed, reuse compatible spectra with `cal_spec=False, check_finished=False`.
 
 ## create_edgrn_bulk
 

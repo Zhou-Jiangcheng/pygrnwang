@@ -65,7 +65,7 @@ def seek_qseis06_strain_rate_diff(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -393,7 +393,7 @@ def seek_qseis06_stress_rate_diff(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.

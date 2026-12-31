@@ -168,7 +168,7 @@ def pre_process_qseis06(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -379,7 +379,7 @@ def pre_process_qseis06_strain_rate(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -632,7 +632,7 @@ def create_grnlib_qseis06_sequential(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -686,7 +686,7 @@ def create_grnlib_qseis06_parallel(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -740,7 +740,7 @@ def create_grnlib_qseis06_parallel_multi_nodes(
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -791,7 +791,7 @@ def convert_pd2bin_qseis06_all(path_green, remove=False):
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -834,7 +834,7 @@ def check_grnlib_qseis06(path_green, check_values=False):
 
     .. warning::
 
-        QSEIS06 is deprecated. Use QSEIS2025 for new calculations.
+        QSEIS06 is deprecated. Use QSEIS2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.

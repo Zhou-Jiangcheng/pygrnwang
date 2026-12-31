@@ -2,7 +2,7 @@
 
 These utilities make axis, material, sampling and source conventions explicit. Model-building depths are generally kilometres, while the geographic Cartesian conversion functions take depths and offsets in **metres**. A six-component moment tensor uses NED; a rotated waveform vector uses ENU.
 
-Only the objects listed here are included in the documented support surface. Additional helpers are catalogued in the advanced reference.
+For additional low-level utilities, see the [advanced reference](advanced.md).
 
 ## focal_mechanism
 

@@ -11,13 +11,13 @@ requires gfortran; compiled executables also need their platform runtime
 libraries. A successful `import pygrnwang` alone does not demonstrate that
 a backend executable can run.
 
-On Linux/macOS, the current bulk calculation helper looks for
-`<environment>/bin/<solver>.bin`, while standard wheels keep native
-executables under `pygrnwang/exec/` and provide entry points without
-the `.bin` suffix. For current bulk calculation tutorials, use the
-documented source/editable installation, which places the expected files
-in the environment. The direct wrapper command can find a package binary,
-but this does not fix the bulk helper's separate lookup path.
+On Linux and macOS, check `<environment>/bin/<solver>.bin` first. QSEIS2027,
+QSSP2027 and QSEIS2025 builders also look in `pygrnwang/exec/` if the
+environment copy is missing. An older executable in the environment takes
+precedence, so check its version after upgrading. For other backends, a
+working command-line wrapper alone does not guarantee that the builder can
+find the binary. If the file is missing, follow the
+[source installation instructions](../installation.md).
 
 Check the active Python environment, package version and backend command.
 On Windows use an activated environment or `conda run -n ENV python ...`;

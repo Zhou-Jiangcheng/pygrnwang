@@ -1,10 +1,9 @@
 # Comparing backend waveforms
 
-This report records the fresh **15 September 2026** comparison of QSEIS06,
-QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 displacement, together with
-**QSEIS2025/QSSP2020 six-component stress**. Every library was newly computed
-for one source depth and one receiver depth; no existing Green's libraries
-were reused.
+The **15 September 2026** comparison covers displacement from QSEIS06,
+QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020, plus six-component stress
+from QSEIS2025 and QSSP2020. All libraries were built from scratch for
+one source depth and one receiver depth.
 
 With a common point source, temporal STF and bandwidth, the three spherical
 backends agree closely. QSEIS06 and QSEIS2025 produce exactly equal saved
@@ -283,7 +282,7 @@ controls agreed to approximately `3–4e-15` relative L2. Regional frequency
 coverage, time grids and out-of-band leakage were also checked. The QSEIS06
 copy additionally changed the hard-coded radius ratio. These isolated build
 changes do not alter package defaults. See the
-[validation record](../validation.md#fresh-2-hz-displacement-and-stress-comparison).
+{ref}`validation record <fresh-2-hz-displacement-and-stress-comparison>`.
 
 ## Replot the documented result
 

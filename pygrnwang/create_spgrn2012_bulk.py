@@ -114,7 +114,7 @@ def pre_process_spgrn2012(
 
     .. warning::
 
-        SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.
+        SPGRN2012 is deprecated. Use QSSP2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -266,7 +266,7 @@ def create_grnlib_spgrn2012_sequential(path_green, check_finished=False, max_ret
 
     .. warning::
 
-        SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.
+        SPGRN2012 is deprecated. Use QSSP2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -314,7 +314,7 @@ def create_grnlib_spgrn2012_parallel(
 
     .. warning::
 
-        SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.
+        SPGRN2012 is deprecated. Use QSSP2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -368,7 +368,7 @@ def create_grnlib_spgrn2012_parallel_multi_nodes(
 
     .. warning::
 
-        SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.
+        SPGRN2012 is deprecated. Use QSSP2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.
@@ -419,7 +419,7 @@ def check_grnlib_spgrn2012(path_green, check_values=False):
 
     .. warning::
 
-        SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.
+        SPGRN2012 is deprecated. Use QSSP2027 for new calculations.
         Rebuild the Green library with the replacement backend and revalidate
         numerical settings, source and time conventions, and results; existing
         libraries and parameter choices are not guaranteed to be interchangeable.

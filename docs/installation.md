@@ -27,11 +27,10 @@ To require a wheel for pygrnwang and fail immediately if none is available, add 
 The Python dependencies are NumPy, SciPy, pandas, ObsPy and tqdm. Matplotlib is used by the example plots. MPI needs both `mpi4py` and a working MPI runtime.
 
 ```{important}
-On Unix, the current Python bulk runners look for `<solver>.bin` in the
-environment's `bin` directory, while a standard wheel stores native binaries
-inside `pygrnwang/exec`. The command-line wrappers can find the package copy,
-but bulk creation may fail with a missing executable. Use the editable source
-installation below for these calculation workflows.
+On Linux and macOS, QSEIS2027, QSSP2027 and QSEIS2025 builders look for
+`<solver>.bin` in the active environment's `bin` directory first, then in
+`pygrnwang/exec` inside the package. If a legacy backend cannot find its
+executable, see [troubleshooting](guides/troubleshooting.md).
 ```
 
 ## Run the examples from this repository

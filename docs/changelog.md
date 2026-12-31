@@ -2,6 +2,15 @@
 
 ## 4.0.0
 
+- [QSEIS2027](backends/qseis2027.md) and [QSSP2027](backends/qssp2027.md)
+  correct the zero-distance limits for sources and receivers at different
+  depths. Rebuild affected QSEIS2027 libraries.
+- QSSP2027 now estimates truncation error to select the difference order
+  and uses a Kummer reference when the high-degree spectrum passes a
+  validation check. Resynthesize older waveforms. Compatible radial spectra
+  can be reused with `cal_spec=False, check_finished=False`. See the
+  [rebuilding guide](api/builders.md) for when to recompute spectra.
+
 - QSEIS2027 and QSSP2027 now write `float32` waveform libraries directly from
   Fortran. The default builders skip intermediate text files and conversion.
   Existing binary layouts, readers and station start times are unchanged.

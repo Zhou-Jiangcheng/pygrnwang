@@ -1,6 +1,6 @@
 # API reference
 
-This reference defines the documented support surface for pygrnwang. Import objects from their modules; the package root does not re-export the whole API.
+Import each function from the module that provides it. The examples below show where to find the 2027 builders and readers.
 
 For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered half-space or [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
 
@@ -15,17 +15,15 @@ from pygrnwang.create_qssp2027_bulk import pre_process_qssp2027
 from pygrnwang.read_qssp2027 import seek_qssp2027
 ```
 
-The explicit [public API manifest](public-api.json) lists 99 functions, classes and methods. It is reviewed when interfaces are added; documentation builds verify that every entry exists and every argument is documented. Names without a leading underscore are not automatically part of this surface.
+Use the [builder guide](builders.md) to prepare a library and the
+[reader guide](readers.md) to synthesize waveforms or inspect basis traces.
+The following utilities work across backends.
 
 ```{eval-rst}
 .. autosummary::
    :nosignatures:
 
-   pygrnwang.create_qseis2025_bulk.pre_process_qseis2025
    pygrnwang.read_syn.read_syn
-   pygrnwang.read_qseis2025.seek_qseis2025
-   pygrnwang.read_spgrn2020.GridGFCache
-   pygrnwang.read_edcmp.seek_edcmp2
    pygrnwang.pytaup.cal_first_p_s
    pygrnwang.focal_mechanism.check_convert_fm
 ```

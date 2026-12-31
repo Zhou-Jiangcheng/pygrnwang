@@ -24,9 +24,9 @@ python -c "import pygrnwang; print(pygrnwang.__version__)"
 Python 最低版本为 **3.9**。常用平台包括 Linux x86-64、Windows x86-64 和 macOS Apple Silicon。安装前核对 Python 版本与处理器架构。没有匹配 wheel 时，pip 可能转为源码编译，需要 `gfortran`。可用 `--only-binary=pygrnwang` 要求仅安装本库的 wheel。
 
 ```{important}
-当前 Unix 系统上的 Python 批量计算函数查找环境 `bin/<solver>.bin`，
-而标准 wheel 将原生程序保存在包内 `pygrnwang/exec`，因此可能报告找不到程序。
-命令行包装器能找到包内副本；本教程的完整建库流程请使用下方源码可编辑安装。
+在 Linux 和 macOS 上，QSEIS2027、QSSP2027 和 QSEIS2025 建库时先在当前环境的
+`bin` 目录查找 `<solver>.bin`，找不到时再查找包内的 `pygrnwang/exec` 目录。
+其他旧后端若找不到程序，请参阅[故障排查](troubleshooting.md)。
 ```
 
 ## 准备教程环境

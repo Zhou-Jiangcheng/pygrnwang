@@ -4,11 +4,11 @@ For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered ha
 
 **Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
 
-The supported API is an explicit selection, not every name lacking an underscore. The following helpers remain available for inspecting formats, customizing native input files and reading old workflows. Their signatures are recorded here, but they do not carry the same compatibility guarantee as the supported reference.
+Use these low-level helpers to inspect file formats, customize native input files or read existing libraries. Their signatures may change between releases.
 
 Start with the backend tutorials and supported builders/readers. Low-level calls require the exact directory structure and binary layout produced by the corresponding program version. A helper from one backend must not be substituted into another backend solely because its arguments look similar.
 
-Private names, backup modules, input-template string constants and command wrappers are excluded. The command-line guide describes installed executable wrappers. Historical utility aliases for create_rotate_z_mat and rotate_symmetric_tensor_series continue to point to the functions documented under geo.
+See the [command-line guide](../cli.md) to run an installed solver. The legacy names `create_rotate_z_mat` and `rotate_symmetric_tensor_series` refer to the corresponding functions in `pygrnwang.geo`.
 
 ## pygrnwang.create_edcmp
 

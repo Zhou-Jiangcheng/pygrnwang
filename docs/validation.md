@@ -1,19 +1,22 @@
 # Tutorial validation record
 
-All six backend workflows were executed locally on 14 September 2026 using the
-scripts included in this repository. This record describes the actual Windows
-runs used to produce the tutorial figures. A separate GitHub Actions run also
-built and executed all six workflows on Linux, Windows and macOS, as recorded
-below. The current spherical examples were recalculated after the harmonic
-cutoff audit, and additional QSEIS regional workflows were run at 300/600/900 km.
+The September 2026 results below cover six earlier backend workflows.
+For current calculations, follow the convergence checks for
+[QSEIS2027](backends/qseis2027.md) or [QSSP2027](backends/qssp2027.md).
 
-## Fresh 2 Hz displacement and stress comparison
+The tutorial figures use Windows calculations from 14 September 2026.
+Separate tests ran these six workflows on Linux, Windows and macOS.
+The spherical examples were recalculated after checking the harmonic
+cutoff. Additional regional QSEIS tests used distances of 300, 600 and 900 km.
+
+(fresh-2-hz-displacement-and-stress-comparison)=
+## 2 Hz displacement and stress comparison
 
 On 15 September 2026, all five dynamic backends and two Gaussian smoothing
 controls completed new calculations at source depth 10 km, receiver depth
 1 km and distances 300/600/900 km. The shared AK135-FC model, 0.25 s sampling,
 2 Hz maximum and 1.25 s sin² source differ from the lightweight tutorials
-below. See the [fresh report](guides/backend-comparison.md) and
+below. See the [comparison report](guides/backend-comparison.md) and
 [public validation summary](_static/comparisons/2026-09-15/result-summary.json).
 
 | Calculation | Complete processed displacement shape | Runtime | Recorded output size, decimal |
@@ -45,8 +48,7 @@ These are **Windows 11** measurements using Python 3.12.13, NumPy 2.3.5,
 SciPy 1.18.0, Matplotlib 3.11.0 and ObsPy 1.5.0. Some calculations overlapped,
 so their elapsed times are not a controlled performance benchmark. Sizes
 include each result directory's retained data and exclude later website
-assets. These scientific runs were not added to per-PR tutorial CI and do
-not extend the older cross-platform validation claim to this new setup.
+assets. The 2 Hz comparison was tested on Windows only.
 
 The {download}`portable plotting script <../examples/plot_documented_comparison.py>`
 replots the committed comparison arrays with NumPy and Matplotlib. It does
