@@ -1,4 +1,5 @@
 include README.md
+include README.zh-CN.md
 include LICENSE
 include fortran_src_codes/qseis2025_src/Makefile
 include fortran_src_codes/qseis2025_src/qseis_multi.inp
@@ -11,6 +12,8 @@ include fortran_src_codes/qssp2027_src/qssp2027.inp
 include fortran_src_codes/qssp2027_src/qssp_multi.inp
 include fortran_src_codes/qssp2027_src/LICENSE
 include docs/_templates/language-switcher.html
+include docs/_templates/breadcrumbs.html
+include docs/_static/pygrnwang.svg
 include docs/_static/manuals/QSEIS2025-zh.pdf
 include docs/_static/manuals/QSEIS2025-en.pdf
 include docs/_static/manuals/QSEIS2027-en.pdf

@@ -18,7 +18,7 @@ root_doc = "index"
 extensions = [
     "myst_parser", "sphinx.ext.autodoc", "sphinx.ext.autosummary",
     "sphinx.ext.napoleon", "sphinx.ext.mathjax", "sphinx.ext.viewcode",
-    "sphinx.ext.githubpages", "sphinx_design",
+    "sphinx.ext.githubpages", "sphinx_design", "sphinx_copybutton",
 ]
 myst_enable_extensions = ["colon_fence", "dollarmath", "amsmath", "deflist"]
 myst_heading_anchors = 3
@@ -30,7 +30,7 @@ napoleon_numpy_docstring = True
 napoleon_google_docstring = False
 napoleon_use_param = True
 napoleon_use_rtype = False
-html_theme = "pydata_sphinx_theme"
+html_theme = "sphinx_rtd_theme"
 html_title = f"pygrnwang {release}"
 html_short_title = "pygrnwang"
 html_baseurl = "https://zhou-jiangcheng.github.io/pygrnwang/"
@@ -38,19 +38,21 @@ templates_path = [str(ROOT / "docs" / "_templates")]
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_theme_options = {
-    "github_url": "https://github.com/Zhou-Jiangcheng/pygrnwang",
-    "show_nav_level": 1,
-    "navigation_depth": 3,
-    "show_toc_level": 2,
-    "navbar_end": ["theme-switcher", "navbar-icon-links"],
-    "navbar_persistent": ["language-switcher", "search-button"],
     "collapse_navigation": True,
-    "announcement": f"pygrnwang English manual · {release}",
+    "sticky_navigation": False,
+    "navigation_depth": 4,
+    "includehidden": True,
+    "titles_only": False,
+    "prev_next_buttons_location": "bottom",
+    "style_external_links": False,
+    # This site serves its own language links at the root and under zh/.
+    "language_selector": False,
+    "version_selector": False,
 }
 # Preserve the reader's topic when switching manuals, including offline.
 PAGE_PAIRS = {
     name: name for name in (
-        "index", "installation", "quickstart", "conventions", "cli",
+        "index", "installation", "first-library", "quickstart", "conventions", "cli",
         "validation", "development", "references", "search", "genindex",
     )
 }
@@ -79,10 +81,8 @@ html_context = {
         "guides/backend-comparison-64s": "backend-comparison",
         "guides/backend-comparison-history": "backend-comparison",
     },
-    "github_user": "Zhou-Jiangcheng", "github_repo": "pygrnwang",
-    "github_version": "main", "doc_path": "docs",
 }
-html_show_sourcelink = True
+html_show_sourcelink = False
 html_last_updated_fmt = None
 linkcheck_anchors = False
 linkcheck_timeout = 20

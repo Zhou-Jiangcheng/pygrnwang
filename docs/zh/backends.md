@@ -53,10 +53,9 @@ Windows 非交互调用可将 `python` 换成 `conda run -n pygrnwang python`，
 
 ```{toctree}
 :maxdepth: 1
-:caption: 建库与合成教程
+:caption: 旧版算例与教程（不推荐）
 
-qseis2027
-qssp2027
+QSEIS2025 旧算例（不推荐） <quickstart>
 qseis2025
 qseis2025-multidepth
 spgrn2020

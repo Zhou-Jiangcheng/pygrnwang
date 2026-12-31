@@ -1,77 +1,82 @@
-# 合成地震记录的 Python 前端
+# pygrnwang 中文手册 ({sub-ref}`release`)
 
-```{raw} html
-<p class="hero-kicker">pygrnwang · 计算地震学</p>
-<p class="hero-copy">pygrnwang 是一个 Python 前端，用于计算格林函数，并为合成地震记录建立格林函数库。后端采用汪荣江博士开发的 EDGRN/EDCMP、QSEIS、SPGRN 和 QSSP 等 Fortran 程序的修改版。</p>
+```{figure} ../_static/pygrnwang.svg
+:alt: pygrnwang
+:align: center
+:width: 52%
+:target: https://github.com/Zhou-Jiangcheng/pygrnwang
+
+用 Python 建立地震格林函数库，合成地震记录与应力时程
 ```
 
-新建库仅推荐 [QSEIS2027](qseis2027.md)（分层半空间）和 [QSSP2027](qssp2027.md)（球形地球）。
-
-**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。旧接口和示例仍可用于复现已有工作。
-
-::::{grid} 1 1 3 3
+::::{grid} 1 1 2 3
 :gutter: 3
 
-:::{grid-item-card} 从 QSEIS2027 开始
-:link: qseis2027
-:link-type: doc
+:::{grid-item-card} 入门
 
-按第 15 节的 Python 示例一次计算多个接收深度，并从库中读取应力。
+- [安装与环境配置](installation.md)
+- [选择计算后端](backends.md)
+- [建立和读取格林函数库](first-library.md)
+- [QSEIS2027 分层半空间](qseis2027.md)
+- [QSSP2027 球形地球](qssp2027.md)
+- [地球模型](models.md)
 :::
 
-:::{grid-item-card} 选择计算后端
-:link: backends
-:link-type: doc
+:::{grid-item-card} 使用指南
 
-根据地球模型、震中距和所需的物理量，选择适合的计算程序。
+- [分量、单位与时间](conventions.md)
+- [并行建库](parallel.md)
+- [存储格式](storage.md)
+- [读取与合成](reading.md)
+- [命令行工具](cli.md)
+- [常见问题](troubleshooting.md)
 :::
 
-:::{grid-item-card} 读取已有的库
-:link: reading
-:link-type: doc
+:::{grid-item-card} 参考资料
 
-从一条三分量记录开始，设置震源机制、分量方向、时间窗和采样率。
+- [Python 接口](api.md)
+- [算例验证](validation.md)
+- [开发与测试](development.md)
+- [版本变化](changes.md)
+- [参考文献](references.md)
+- [GitHub 源码](https://github.com/Zhou-Jiangcheng/pygrnwang)
 :::
 ::::
 
-## 用自己的模型和台站计算
+新建库时，分层半空间模型推荐使用 [QSEIS2027](qseis2027.md)，球形地球模型推荐使用 [QSSP2027](qssp2027.md)。两个后端均可一次计算多个接收深度，并直接写入 `float32` 二进制波形。
 
-1. [安装 pygrnwang](installation.md)，运行一个小算例，确认可以调用所需的 Fortran 程序。
-2. [准备地球模型](models.md)，检查深度、波速、密度和衰减参数。根据震源和台站的分布，确定建库的深度和距离范围。
-3. 按[后端教程](backends.md)生成输入文件并建库。大规模计算可以[并行运行](parallel.md)。计算结束后，核对[输出文件](storage.md)和实际采样点数。
-4. 从库中合成波形。与观测记录比较前，先核对[单位、分量顺序和时间起点](conventions.md)。
-
-复现同震静态计算时可参考 [EDGRN 与 EDCMP 教程](edgrn-edcmp.md)。两个 2027 动力学求解器不能直接替代这项静态计算。
-
-## 怎样比较不同程序的结果？
-
-[五后端对比](backend-comparison.md)展示了 300、600 和 900 km 处的位移波形，以及 QSEIS2025 和 QSSP2020 的六分量应力。复用旧库前，先查看[版本变化与旧库处理](changes.md)，判断哪些文件需要重新生成。
+**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 或 EDGRN/EDCMP 开展新计算。复现旧结果时可查阅[后端对比](backend-comparison.md)和[静态形变算例](edgrn-edcmp.md)。
 
 ```{toctree}
-:maxdepth: 2
 :caption: 入门
+:hidden:
+:maxdepth: 1
 
-installation
-QSEIS2025 旧算例（不推荐） <quickstart>
+安装与环境配置 <installation>
+选择计算后端 <backends>
+建立和读取格林函数库 <first-library>
+QSEIS2027 <qseis2027>
+QSSP2027 <qssp2027>
 ```
 
 ```{toctree}
-:maxdepth: 2
 :caption: 使用指南
+:hidden:
+:maxdepth: 1
 
-计算后端 <backends>
-conventions
+科学约定 <conventions>
 操作指南 <guides>
-命令行 <cli>
+命令行工具 <cli>
 ```
 
 ```{toctree}
-:maxdepth: 2
-:caption: 参考资料与开发
+:caption: 参考资料
+:hidden:
+:maxdepth: 1
 
 Python 接口 <api>
 算例验证 <validation>
-本地检查 <development>
+开发与测试 <development>
 版本变化 <changes>
 参考文献 <references>
 ```

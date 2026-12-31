@@ -234,6 +234,9 @@ def pre_process_qseis2025(
     receiver_depth_batch_size : int or None, optional
         Maximum receivers per Fortran call (1 to 500). None uses 500.
         Smaller batches reduce peak memory and expose more parallel jobs.
+    _backend : str, optional
+        Internal selector for library metadata. The QSEIS2027 wrapper sets
+        this automatically. Use the public preprocessor for the chosen solver.
 
     Returns
     -------

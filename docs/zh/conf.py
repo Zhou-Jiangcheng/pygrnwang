@@ -10,16 +10,8 @@ language = "zh_CN"
 html_search_language = "zh"
 html_baseurl += "zh/"
 html_static_path = ["../_static"]
-html_theme_options = {
-    **html_theme_options,
-    "announcement": f"pygrnwang 中文手册 · {release}",
-    "search_bar_text": "搜索中文手册",
-    "header_dropdown_text": "更多",
-    "icon_links_label": "相关链接",
-}
 html_context = {
     **html_context,
-    "doc_path": "docs/zh",
     "alternate_pages": {zh: en for en, zh in PAGE_PAIRS.items()} | {"parameters": "api/index"},
 }
 

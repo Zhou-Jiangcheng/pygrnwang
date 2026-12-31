@@ -33,7 +33,7 @@ earth model with an atmosphere–ocean–mantle–core structure.
 *Geophysical Journal International*, **210**(3), 1739–1764.
 [DOI: 10.1093/gji/ggx259](https://doi.org/10.1093/gji/ggx259).
 
-**Dynamic Coulomb failure stress.**
+**QSEIS2027 and dynamic Coulomb failure stress.**
 Zhou, J., Wang, R., & Zhang, Y. (2026). DynCFS: a program for modeling
 dynamic Coulomb failure stress changes in layered elastic media.
 *Geophysical Journal International*, article ggaf534.

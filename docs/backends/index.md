@@ -53,8 +53,7 @@ before comparing backend amplitudes, tensor components or time origins.
 ```{toctree}
 :maxdepth: 1
 
-qseis2027
-qssp2027
+QSEIS2025 example (Not recommended) <../quickstart>
 qseis2025
 qseis2025-multidepth
 qseis06

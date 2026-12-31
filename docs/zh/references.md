@@ -11,7 +11,7 @@
 | EDGRN 与 EDCMP 分层静态形变 | Wang (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust](https://doi.org/10.1016/S0098-3004(02)00111-5). Computers & Geosciences, 29, 195–207. |
 | 球谐或柱谐展开的收敛与抗混叠 | Wang & Wang (2007). [A fast converging and anti-aliasing algorithm for Green's functions in terms of spherical or cylindrical harmonics](https://doi.org/10.1111/j.1365-246X.2007.03385.x). GJI, 170, 239–248. |
 | 球形自引力地球中的合成地震图 | Wang et al. (2017). [Complete synthetic seismograms based on a spherical self-gravitating earth model](https://doi.org/10.1093/gji/ggx259). GJI, 210, 1739–1764. |
-| 动态库仑破裂应力计算 | Zhou et al. (2026). [DynCFS](https://doi.org/10.1093/gji/ggaf534). GJI, ggaf534. |
+| QSEIS2027 与动态库仑破裂应力计算 | Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modeling dynamic coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, ggaf534. |
 
 使用 Java TauP 计算走时时，请注明版本和速度模型，参见 Crotwell、Owens 与
 Ritsema (1999) 的 *The TauP Toolkit*（Seismological Research Letters, 70, 154–160）

@@ -794,3 +794,5 @@ After synthesis, displacement, velocity and acceleration use m, m/s and m/s². V
 ### Method and version scope
 
 For the underlying stabilization see Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733. The reverse sweep, batching and file conventions here describe the synchronized QSEIS2027 implementation.
+
+For dynamic Coulomb failure stress in layered media, see [Zhou, Wang & Zhang (2026), DynCFS](https://doi.org/10.1093/gji/ggaf534). The [citation guide](../references.md) lists the full reference.

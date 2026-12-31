@@ -1,86 +1,82 @@
-# A Python frontend for synthetic seismograms
+# pygrnwang documentation ({sub-ref}`release`)
 
-```{raw} html
-<p class="hero-kicker">pygrnwang · computational seismology</p>
-<p class="hero-copy">This Python package serves as the frontend for calculating and building a Green's function library for synthetic seismograms. The backend consists of modified versions of Dr. Wang Rongjiang's Fortran programs, including EDGRN/EDCMP, QSEIS, SPGRN, and QSSP.</p>
+```{figure} _static/pygrnwang.svg
+:alt: pygrnwang
+:align: center
+:width: 52%
+:target: https://github.com/Zhou-Jiangcheng/pygrnwang
+
+Build seismic Green’s function libraries and synthesize seismograms and stress histories in Python.
 ```
 
-For new libraries, use [QSEIS2027](backends/qseis2027.md) for a layered half-space and [QSSP2027](backends/qssp2027.md) for a spherical Earth.
-
-**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. Existing workflows remain available.
-
-::::{grid} 1 1 3 3
+::::{grid} 1 1 2 3
 :gutter: 3
 
-:::{grid-item-card} Start with QSEIS2027
-:link: backends/qseis2027
-:link-type: doc
+:::{grid-item-card} Getting started
 
-Build a multi-depth library and read stress using the Python example in Section 15.
+- [Installation](installation.md)
+- [Choose a backend](backends/index.md)
+- [Build and read a library](first-library.md)
+- [QSEIS2027 · Half-space](backends/qseis2027.md)
+- [QSSP2027 · Spherical Earth](backends/qssp2027.md)
+- [Earth models](guides/models.md)
 :::
 
-:::{grid-item-card} Choose a backend
-:link: backends/index
-:link-type: doc
+:::{grid-item-card} User guide
 
-Compare static and dynamic workflows, spherical and layered models, and supported observables.
+- [Components, units and time](conventions.md)
+- [Parallel builds](guides/parallel.md)
+- [Storage formats](guides/storage.md)
+- [Reading and synthesis](guides/reading.md)
+- [Command line](cli.md)
+- [Troubleshooting](guides/troubleshooting.md)
 :::
 
-:::{grid-item-card} Read an existing library
-:link: guides/reading
-:link-type: doc
+:::{grid-item-card} Reference
 
-Set the source mechanism, choose components and check the time window and sampling rate.
+- [Python API](api/index.md)
+- [Validation](validation.md)
+- [Development](development.md)
+- [Release notes](changelog.md)
+- [References](references.md)
+- [Source on GitHub](https://github.com/Zhou-Jiangcheng/pygrnwang)
 :::
 ::::
 
-## A complete workflow
+For new libraries, use [QSEIS2027](backends/qseis2027.md) for a layered half-space or [QSSP2027](backends/qssp2027.md) for a spherical Earth. Both compute multiple receiver depths together and write `float32` binary waveforms directly.
 
-1. **Prepare the model.** Define layered velocities, density, attenuation and the source/receiver geometry.
-2. **Compute the library.** Preprocess the solver input, run the backend and convert its output where required.
-3. **Synthesize observables.** Select a source mechanism, distance, sampling and output quantity.
-4. **Interpret the result.** Check component order, amplitude normalization and the time origin before comparing observations.
-
-The [scientific conventions](conventions.md) are part of the interface. In particular, vector and tensor orders, time reduction and source-duration units vary across backends.
-
-## Compare displacement and stress
-
-The [earlier backend comparison](guides/backend-comparison.md) shows displacement
-from five earlier dynamic backends and six-component QSEIS2025/QSSP2020 stress at
-300, 600 and 900 km. It includes matched-source controls, downloadable arrays
-and a script to replot the results.
-
-## What is included
-
-Both 2027 solvers support multiple receiver depths in one run. Python provides preprocessing, serial and parallel orchestration, library lookup, source synthesis, coordinate transforms and signal processing. TauP travel times run through Java subprocesses or an ObsPy fallback.
-
-Python **3.9 or newer** is supported. Binary wheels cover the platforms listed in the [installation guide](installation.md). This site follows `main`; the package version appears in the header.
+**Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. To reproduce earlier results, see the [backend comparison](guides/backend-comparison.md) and the [static deformation example](backends/edgrn_edcmp.md).
 
 ```{toctree}
-:maxdepth: 2
 :caption: Getting started
+:hidden:
+:maxdepth: 1
 
-installation
-QSEIS2025 example (Not recommended) <quickstart>
+Installation <installation>
+Choose a backend <backends/index>
+Build and read a library <first-library>
+QSEIS2027 <backends/qseis2027>
+QSSP2027 <backends/qssp2027>
 ```
 
 ```{toctree}
-:maxdepth: 2
 :caption: User guide
+:hidden:
+:maxdepth: 1
 
-Backends <backends/index>
 Conventions <conventions>
-Guides <guides/index>
-CLI <cli>
+Workflows <guides/index>
+Command line <cli>
 ```
 
 ```{toctree}
-:maxdepth: 2
-:caption: Reference and development
+:caption: Reference
+:hidden:
+:maxdepth: 1
 
-api/index
-validation
-development
-changelog
-references
+Python API <api/index>
+Validation <validation>
+Development <development>
+Release notes <changelog>
+References <references>
 ```
