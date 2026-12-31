@@ -1,34 +1,67 @@
-# pygrnwang
+<p align="center">
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="45%" /></a>
+</p>
 
-**English** · [简体中文](README.zh-CN.md) · [Documentation](https://zhou-jiangcheng.github.io/pygrnwang/) · [Release notes](docs/changelog.md)
+<p align="center">
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang"><img alt="Code size" src="https://img.shields.io/github/languages/code-size/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/actions/workflows/docs.yml"><img alt="Documentation" src="https://img.shields.io/github/actions/workflow/status/Zhou-Jiangcheng/pygrnwang/docs.yml?label=docs" /></a>
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/tags"><img alt="Latest tag" src="https://img.shields.io/github/v/tag/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Zhou-Jiangcheng/pygrnwang" /></a>
+</p>
 
-Build seismic Green’s function libraries in Python and reuse them to synthesize waveforms for different source mechanisms and azimuths. The Fortran solvers are based on Rongjiang Wang’s programs. Both 2027 backends compute several receiver depths in a single run.
+<h2 align="center">
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; Seismic Green’s functions in Python<br />for synthetic seismograms and stress histories
+</h2>
 
-| Recommended backend | Earth model | Worked example | Standalone solver |
+<h4 align="center">
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> &nbsp;|&nbsp;
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a>
+</h4>
+
+<p align="center">
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="./docs/changelog.md">Release notes</a>
+</p>
+
+## Features
+
+Compute a library once for a given Earth model, source depth and receiver grid. Change the focal mechanism or azimuth in Python to synthesize a new waveform from the same library.
+
+| Recommended solver | Earth model | Worked example | Standalone Fortran |
 | --- | --- | --- | --- |
-| [QSEIS2027](docs/backends/qseis2027.md) | Layered half-space | Six stress components at 30 km | [Source](fortran_src_codes/qseis2027_src) · [Manual (PDF)](docs/_static/manuals/QSEIS2027-en.pdf) |
-| [QSSP2027](docs/backends/qssp2027.md) | Spherical Earth | Three displacement components at 300 km | [Source](fortran_src_codes/qssp2027_src) · [Manual (PDF)](docs/_static/manuals/QSSP2027-en.pdf) |
+| [QSEIS2027](docs/backends/qseis2027.md) | Layered half-space | Stress at 30 km, six components | [Source](fortran_src_codes/qseis2027_src) · [Manual (PDF)](docs/_static/manuals/QSEIS2027-en.pdf) |
+| [QSSP2027](docs/backends/qssp2027.md) | Spherical Earth | Displacement at 300 km, three components | [Source](fortran_src_codes/qssp2027_src) · [Manual (PDF)](docs/_static/manuals/QSSP2027-en.pdf) |
 
-**Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. Their [examples](examples) remain available for reproducibility. EDGRN/EDCMP handles a separate static deformation problem.
+- **Multiple receiver depths.** Both solvers share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](docs/guides/parallel.md).
+- **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](docs/guides/reading.md). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.
+- **Binary libraries.** Fortran writes `float32` waveforms directly. Readers and synthesis return `float32` arrays. Propagation and gravity integration use double precision.
 
-## Install
+Both solvers build on Rongjiang Wang’s Fortran programs. **Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. The [archived examples](examples) include EDGRN/EDCMP for static deformation.
 
-Use Python 3.9 or later. These examples target **pygrnwang 4.0.0**. If a matching wheel is available, install it in your active environment.
+## Quick install
+
+Use Python 3.9 or later. If a matching wheel is available, run these commands in an activated environment.
 
 ```bash
 python -m pip install "pygrnwang>=4.0.0"
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-For bulk calculations on Linux and macOS, use an editable installation so the runners can locate the solver executables. From the repository root, with `gfortran` on your path, run `python -m pip install -e .`. See the [installation guide](docs/installation.md) for compilers and platform details. Travel times use Java TauP when `java` and `javac` are available, with ObsPy as a fallback.
+For bulk builds on **Linux and macOS**, use an editable installation so the runners can locate the executables. With `gfortran` on your path, run `python -m pip install -e .` from the repository root. The builders compute travel times with Java TauP when both `java` and `javac` are available, otherwise with ObsPy. See the [installation guide](docs/installation.md).
+
+### Build and read your first library
+
+Both examples use a source at 10 km depth and a receiver at 3 km depth. Start with the [step-by-step guide](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html) or expand the scripts below.
+
+<details>
+<summary><strong>Run the QSEIS2027 stress and QSSP2027 displacement examples</strong></summary>
 
 <!-- examples-start -->
 
-## Prepare the model once
+## Prepare a shared model
 
-Run the following block in a new working directory. Choose either backend below and run its build and read blocks as separate Python scripts in that directory. The scripts create new files and directories and stop if they already exist. To reuse a matching library, skip setup and building and set `root` in the read script.
+Run this block once in an empty working directory. Choose either solver and save its build and read blocks as separate Python scripts in the same directory. Run the build script first. To reuse a matching library, set `root` in the read script and skip the creation steps.
 
-The model uses the bundled AK135-FC velocities and densities with **constant** `Qp=600` and `Qs=300`. These short windows and coarse grids demonstrate the workflow. Check the model, frequency band and numerical convergence for your application.
+The examples use AK135-FC velocities and densities with constant `Qp=600` and `Qs=300`. The short records and coarse grids keep the examples small. Check convergence over your target frequency band before interpreting waveforms.
 
 ```python
 from pathlib import Path
@@ -40,13 +73,13 @@ with Path("ak135-demo.nd").open("x", encoding="ascii") as model:
         model.write(line + q + "\n")
 ```
 
-Both examples use a 10 km source depth and store displacement and stress. Depths increase downward. Distances and depths are in kilometres. In `read_syn`, `[1e15, 30, 45, 90]` specifies scalar moment (N·m), strike, dip and rake (degrees). The source-to-receiver azimuth is 37° clockwise from north. A six-component moment tensor uses the north–east–down order `[Mnn, Mne, Mnd, Mee, Med, Mdd]`.
+Both libraries contain displacement and stress. Depths increase downward. Depths and distances are in kilometres. The source `[1e15, 30, 45, 90]` gives scalar moment (N·m), strike, dip and rake (degrees). The azimuth is 37° clockwise from north. For a moment tensor, use north–east–down components in the order `[Mnn, Mne, Mnd, Mee, Med, Mdd]`.
 
 ## QSEIS2027
 
 ### Build a layered half-space library
 
-Keep the first 24 numeric rows of the model, skipping interface labels. The last retained row defines the half-space in the input model. Receiver depths are 0, 3 and 7 km and distances are 15, 30 and 45 km. The final check inspects the stored samples.
+Use the first 24 numeric rows of the model. The last retained row defines the half-space. Compute all three receiver depths (0, 3 and 7 km) at distances of 15, 30 and 45 km, then check the stored samples.
 
 ```python
 from pathlib import Path
@@ -74,9 +107,9 @@ if __name__ == "__main__":
     assert not problems, problems
 ```
 
-### Read stress kernels and synthesize stress
+### Read and synthesize stress
 
-The directory `10.00/3.00/0_0` selects the source depth, receiver depth and distance group. Within that group, `start_count=1` selects the second distance (30 km). The low-level reader returns component names and basis responses. `read_syn` applies the source mechanism and rotates the result.
+In `10.00/3.00/0_0` the first two directories give the source and receiver depths. The last selects a distance group. Within that group, `start_count=1` selects the second distance, 30 km. Inspect the basis responses, then use `read_syn` to apply the source mechanism and rotate the output.
 
 ```python
 from pathlib import Path
@@ -102,13 +135,15 @@ assert stress.shape == (6, 64) and np.isfinite(stress).all()
 print(stress.shape, stress.dtype, time_s[[0, -1]])
 ```
 
-Expect `(6, 64) float32` in pascals, ordered `EE, EN, EU, NN, NU, UU`. The 64 samples span 0 to 31.5 s at 2 Hz. For displacement, set `output_type="disp"` in `read_syn` and expect three rows.
+The result is a `(6, 64) float32` array in Pa, ordered `EE, EN, EU, NN, NU, UU`. The 2 Hz record spans 0 to 31.5 s. Set `output_type="disp"` in `read_syn` for three displacement components.
 
 ## QSSP2027
 
 ### Build a spherical Earth library
 
-Use the full model for receiver depths of 0, 3, 10 and 15 km and distances of 300, 600 and 900 km. The first run computes the spectra in `GreenSpec` and writes time series in `GreenFunc`. Reuse spectra with `cal_spec=False` only when the spectral inputs match.
+Use the full model for four receiver depths (0, 3, 10 and 15 km) at distances of 300, 600 and 900 km. QSSP2027 stores spectra in `GreenSpec` and waveforms in `GreenFunc`. Use `cal_spec=False` to reuse spectra only when the spectral inputs match.
+
+**The harmonic limits of 60 and 800 are for testing the interface.** For research, start with the solver defaults and check convergence for your distances and frequency band.
 
 ```python
 from pathlib import Path
@@ -140,9 +175,9 @@ if __name__ == "__main__":
     assert not problems, problems
 ```
 
-### Read ten basis traces and synthesize displacement
+### Read and synthesize displacement
 
-At a receiver depth of 3 km and a distance of 300 km, `seek_basis_qssp2027` returns ten independent displacement traces. The same library can be queried for other source mechanisms without rerunning the solver.
+Read ten independent basis traces for a receiver at 3 km depth and 300 km distance. To model another earthquake at the same source depth, change `focal_mechanism` and call `read_syn` again.
 
 ```python
 from pathlib import Path
@@ -167,22 +202,29 @@ assert disp.shape == (3, 32) and np.isfinite(disp).all()
 print(disp.shape, disp.dtype, time_s[[0, -1]])
 ```
 
-Expect `basis.shape == (10, 32)` and `(3, 32) float32` displacement in metres, ordered east, north, up. The 32 samples span −8 to 116 s at 0.25 Hz. For stress, set `output_type="stress"` in `read_syn` and expect six rows.
+Expect `basis.shape == (10, 32)`. Displacement is a `(3, 32) float32` array in metres, ordered east, north, up. The 0.25 Hz record spans −8 to 116 s. Set `output_type="stress"` in `read_syn` for six stress components.
 
 <!-- examples-end -->
 
-## Keep and reuse a library
+</details>
 
-- Keep `green_lib_info.json` with the depth and distance directories. Both builders write `float32` binary waveforms directly from Fortran. Readers and synthesis return `float32`. Propagation and gravity integration use double precision.
-- For [text output](docs/api/builders.md), set `convert_pd2bin=False`. To keep text alongside binary files, leave conversion enabled and set `remove_pd=False`. The standalone solvers default to text and accept `--binary`.
-- QSSP2027 supports all 11 observable families. Its default `basis_mode="spgrn"` stores 10 traces per motion quantity, 20 per symmetric tensor, 8 per rotation quantity and 4 for the gravimeter response. Use `basis_mode="full"` for the full basis.
-- Regenerate older four-significant-digit QSEIS2027 waveforms to recover precision. For QSSP2027 spectra built before the linear-density gravity correction, recompute with `cal_spec=True`.
+<details>
+<summary><strong>Storage, output formats and upgrading a library</strong></summary>
 
-See [component and time conventions](docs/conventions.md), [parallel builds](docs/guides/parallel.md), [library readers](docs/guides/reading.md) and [validation](docs/validation.md).
+- Keep `green_lib_info.json` with the depth and distance directories. Check [components, units and time](docs/conventions.md) before comparing traces.
+- For [text output](docs/api/builders.md), set `convert_pd2bin=False`. To keep both formats, use `convert_pd2bin=True, remove_pd=False`. Standalone runs default to text and accept `--binary`.
+- The default QSSP2027 `basis_mode="spgrn"` stores 10 traces per motion quantity, 20 per symmetric tensor, 8 per rotation quantity and 4 for the gravimeter response. Use `basis_mode="full"` for the full basis.
+- Rebuild older four-significant-digit QSEIS2027 waveforms to recover precision. For QSSP2027 spectra built before the linear-density gravity correction, recompute with `cal_spec=True`.
 
-## References
+</details>
 
-Cite the methods used in your calculation and record the package version, model and numerical settings. See the [citation guide](docs/references.md) for travel times and other dependencies.
+## Contact
+
+Report a problem or suggest a change through [GitHub Issues](https://github.com/Zhou-Jiangcheng/pygrnwang/issues). For numerical questions, include the package version, solver, model, input settings and a minimal example.
+
+## Citation
+
+Cite the methods you used and record the software version. The [citation guide](docs/references.md) covers travel times and other dependencies.
 
 ### QSEIS2027
 

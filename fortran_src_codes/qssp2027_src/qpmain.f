@@ -52,6 +52,11 @@ c
       print *,'#    GFZ German Research Centre for Geosciences      #'
       print *,'#              Based on QSSP, June 2024              #'
       print *,'#                                                    #'
+      print *,'#           2027 contact: Zhou Jiangcheng            #'
+      print *,'#            zhou-jiangcheng@outlook.com             #'
+      print *,'#                                                    #'
+      print *,'#                  GitHub (planned)                  #'
+      print *,'#    https://github.com/Zhou-Jiangcheng/qssp2027     #'
       print *,'######################################################'
       print *,'                                                      '
       if(binary_output)then

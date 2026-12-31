@@ -1,34 +1,67 @@
-# pygrnwang
+<p align="center">
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="45%" /></a>
+</p>
 
-[English](README.md) · **简体中文** · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/index.html) · [版本变化](docs/zh/changes.md)
+<p align="center">
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang"><img alt="Code size" src="https://img.shields.io/github/languages/code-size/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/actions/workflows/docs.yml"><img alt="Documentation" src="https://img.shields.io/github/actions/workflow/status/Zhou-Jiangcheng/pygrnwang/docs.yml?label=docs" /></a>
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/tags"><img alt="Latest tag" src="https://img.shields.io/github/v/tag/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Zhou-Jiangcheng/pygrnwang" /></a>
+</p>
 
-pygrnwang 用于建立地震格林函数库，并从库中合成不同震源机制和方位角下的波形。Python 负责建库、读取和合成，Fortran 求解器基于汪荣江博士的程序开发。两个 2027 后端均可在一次计算中处理多个接收深度。
+<h2 align="center">
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; 用 Python 建立地震格林函数库<br />合成地震记录和应力时程
+</h2>
 
-| 推荐后端 | 地球模型 | 本文算例 | 独立运行 |
+<h4 align="center">
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> &nbsp;|&nbsp;
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a>
+</h4>
+
+<p align="center">
+  <a href="./README.md">English</a> · <strong>简体中文</strong> · <a href="./docs/zh/changes.md">版本变化</a>
+</p>
+
+## 主要功能
+
+给定地球模型、震源深度和接收网格，建立一次格林函数库。之后在 Python 中改变震源机制或方位角，即可复用同一套库合成新的波形。
+
+| 推荐后端 | 地球模型 | 本文算例 | 独立运行 Fortran 程序 |
 | --- | --- | --- | --- |
 | [QSEIS2027](docs/zh/qseis2027.md) | 分层半空间 | 30 km 处的六分量应力 | [源码](fortran_src_codes/qseis2027_src) · [中文手册（PDF）](docs/_static/manuals/QSEIS2027-zh.pdf) |
 | [QSSP2027](docs/zh/qssp2027.md) | 球形地球 | 300 km 处的三分量位移 | [源码](fortran_src_codes/qssp2027_src) · [中文手册（PDF）](docs/_static/manuals/QSSP2027-zh.pdf) |
 
-**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 和 EDGRN/EDCMP 开展新计算。保留[旧算例](examples)供复现使用。EDGRN/EDCMP 用于单独的静态形变计算。
+- **多接收深度合算**。两个后端均可在多个接收深度间共用传播计算。可串行建库，也可用[多进程或 MPI 并行建库](docs/zh/parallel.md)。
+- **波形合成**。向 [`read_syn`](docs/zh/reading.md) 传入矩张量或双力偶震源参数。QSSP2027 支持 11 类物理量，采用精简基响应时，位移存储 10 条记录，应力存储 20 条。
+- **二进制存储**。Fortran 直接写入 `float32` 波形，读库和合成结果均为 `float32` 数组。内部传播和重力积分保留双精度。
 
-## 安装
+两个求解器均基于汪荣江博士的 Fortran 程序开发。新计算**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 和 EDGRN/EDCMP。[历史算例](examples)中保留了这些后端的用法，其中 EDGRN/EDCMP 用于计算静态形变。
 
-使用 Python 3.9 或更高版本。以下示例基于 **pygrnwang 4.0.0**。如果当前平台有对应的预编译包，在已激活的环境中运行以下命令。
+## 快速安装
+
+需要 Python 3.9 或更高版本。若软件源提供与当前平台匹配的 wheel，请在已激活的环境中运行以下命令。
 
 ```bash
 python -m pip install "pygrnwang>=4.0.0"
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-在 Linux 和 macOS 上批量建库时，请采用可编辑安装，确保建库程序能找到求解器。将 `gfortran` 加入系统路径后，在仓库根目录运行 `python -m pip install -e .`。编译器和各平台的配置见[安装指南](docs/zh/installation.md)。当环境中有 `java` 和 `javac` 时，程序通过 Java 调用 TauP 计算走时，否则使用 ObsPy。
+在 **Linux 和 macOS** 上批量建库时，请采用可编辑安装，确保建库程序能找到求解器。将 `gfortran` 加入系统路径后，在仓库根目录运行 `python -m pip install -e .`。环境中同时有 `java` 和 `javac` 时，程序通过 Java 调用 TauP 计算走时，否则使用 ObsPy。详见[安装指南](docs/zh/installation.md)。
+
+### 建立和读取第一个格林函数库
+
+两个算例均采用 10 km 的震源深度，读取 3 km 深处的波形。可查看[分步教程](https://zhou-jiangcheng.github.io/pygrnwang/zh/first-library.html)，或展开下方脚本。
+
+<details>
+<summary><strong>运行 QSEIS2027 应力算例和 QSSP2027 位移算例</strong></summary>
 
 <!-- examples-start -->
 
 ## 准备共用模型
 
-在新的工作目录中运行以下代码一次。然后任选一个后端，将建库和读取代码分别保存为 Python 脚本，在同一目录中依次运行。模型文件或建库目录已存在时，相应的创建步骤会停止。如果已有参数相同的库，可以直接修改读取脚本中的 `root`，跳过模型准备和建库。
+在空目录中运行以下代码一次。任选一个后端，将建库和读取代码分别保存为同一目录中的两个 Python 脚本，先建库，再读取。若已有参数相同的库，直接修改读取脚本中的 `root` 即可跳过模型准备和建库。
 
-模型采用随包提供的 AK135-FC 波速和密度，衰减参数统一设为 **`Qp=600` 和 `Qs=300`**。算例使用短时间窗和较粗的网格。用于研究前，请根据目标频段检查模型和数值收敛性。
+算例采用 AK135-FC 的波速和密度，衰减参数统一设为 `Qp=600` 和 `Qs=300`。为缩短运行时间，算例使用较短的时间窗和较粗的网格。解读波形前，请在目标频段内检验数值收敛性。
 
 ```python
 from pathlib import Path
@@ -40,13 +73,13 @@ with Path("ak135-demo.nd").open("x", encoding="ascii") as model:
         model.write(line + q + "\n")
 ```
 
-两个算例都将震源深度设为 10 km，同时存储位移和应力。深度向下为正，距离和深度均以 km 为单位。`read_syn` 中的 `[1e15, 30, 45, 90]` 依次为标量地震矩（N·m）、走向、倾角和滑动角（度）。从震源指向接收点的方位角从正北顺时针量取，本例为 37°。也可以直接输入北、东、下坐标系的六分量矩张量，顺序为 `[Mnn, Mne, Mnd, Mee, Med, Mdd]`。
+两个算例均存储位移和应力。深度向下为正，深度和距离的单位均为 km。震源参数 `[1e15, 30, 45, 90]` 依次表示标量地震矩（N·m）、走向、倾角和滑动角（度）。从震源指向接收点的方位角从正北顺时针量取，本例为 37°。若输入矩张量，采用北、东、下坐标系，分量顺序为 `[Mnn, Mne, Mnd, Mee, Med, Mdd]`。
 
 ## QSEIS2027
 
 ### 建立分层半空间格林函数库
 
-保留模型的前 24 条数值记录，界面名称不计入行数。最后一条记录定义输入模型的下部半空间。接收深度为 0、3、7 km，震中距为 15、30、45 km。建库完成后检查文件及其数值。
+读取模型的前 24 条数值记录，最后一条定义下部半空间。一次计算 0、3、7 km 三个接收深度在 15、30、45 km 三个震中距处的格林函数，建库后检查文件中的数值。
 
 ```python
 from pathlib import Path
@@ -74,9 +107,9 @@ if __name__ == "__main__":
     assert not problems, problems
 ```
 
-### 读取应力基响应并合成六分量应力
+### 读取并合成应力
 
-目录 `10.00/3.00/0_0` 依次指定震源深度、接收深度和距离分组。组内索引从 0 开始，`start_count=1` 对应第二个距离，即 30 km。底层读取函数返回分量名和基响应，`read_syn` 根据震源机制合成应力并旋转坐标系。
+目录 `10.00/3.00/0_0` 的前两级表示震源深度和接收深度，最后一级表示距离分组。组内索引从 0 开始，`start_count=1` 选中第二个距离，即 30 km。先查看基响应，再用 `read_syn` 根据震源机制合成波形并旋转坐标系。
 
 ```python
 from pathlib import Path
@@ -102,13 +135,15 @@ assert stress.shape == (6, 64) and np.isfinite(stress).all()
 print(stress.shape, stress.dtype, time_s[[0, -1]])
 ```
 
-应力数组为 `(6, 64) float32`，单位为 Pa，行顺序为 `EE, EN, EU, NN, NU, UU`。采样率为 2 Hz，共 64 点，时间范围为 0 至 31.5 s。如需位移，将 `read_syn` 的参数改为 `output_type="disp"`，返回三行数据。
+应力数组为 `(6, 64) float32`，单位为 Pa，行顺序为 `EE, EN, EU, NN, NU, UU`。采样率为 2 Hz，时间范围为 0 至 31.5 s。如需三分量位移，将 `read_syn` 的参数改为 `output_type="disp"`。
 
 ## QSSP2027
 
 ### 建立球形地球格林函数库
 
-使用完整地球模型，接收深度为 0、3、10、15 km，震中距为 300、600、900 km。首次建库计算频谱并存入 `GreenSpec`，时域记录保存在 `GreenFunc`。只有频谱计算所需的输入一致时，才可用 `cal_spec=False` 复用已有频谱。
+使用完整地球模型，接收深度为 0、3、10、15 km，震中距为 300、600、900 km。QSSP2027 将频谱存入 `GreenSpec`，将时域记录存入 `GreenFunc`。仅当频谱计算所需的输入一致时，才可用 `cal_spec=False` 复用频谱。
+
+**本例的球谐阶数参数 60 和 800 仅用于测试接口。** 开展研究时，请从求解器默认设置出发，在目标震中距和频段内检查收敛性。
 
 ```python
 from pathlib import Path
@@ -140,9 +175,9 @@ if __name__ == "__main__":
     assert not problems, problems
 ```
 
-### 读取十条独立基响应并合成三分量位移
+### 读取并合成位移
 
-在接收深度 3 km、震中距 300 km 处，`seek_basis_qssp2027` 读取十条独立位移基响应。改变震源机制后，可直接从同一库合成新的位移波形。
+读取接收深度 3 km、震中距 300 km 处的十条独立位移基响应。保持震源深度不变，修改 `focal_mechanism` 并再次调用 `read_syn`，即可合成另一种震源机制的位移波形。
 
 ```python
 from pathlib import Path
@@ -167,22 +202,29 @@ assert disp.shape == (3, 32) and np.isfinite(disp).all()
 print(disp.shape, disp.dtype, time_s[[0, -1]])
 ```
 
-基响应数组的形状为 `(10, 32)`。合成位移为 `(3, 32) float32`，单位为 m，行顺序为东、北、上。采样率为 0.25 Hz，共 32 点，时间范围为 −8 至 116 s。如需应力，将 `read_syn` 的参数改为 `output_type="stress"`，返回六行数据。
+基响应数组的形状为 `(10, 32)`。合成位移为 `(3, 32) float32`，单位为 m，行顺序为东、北、上。采样率为 0.25 Hz，时间范围为 −8 至 116 s。如需六分量应力，将 `read_syn` 的参数改为 `output_type="stress"`。
 
 <!-- examples-end -->
 
-## 存储与复用
+</details>
 
-- 请将 `green_lib_info.json` 与各深度和距离目录一起保存。两个后端建库时均由 Fortran 直接写入 `float32` 二进制波形。读库和合成结果为 `float32`，内部传播和重力积分保留双精度。
-- 如需[文本输出](docs/zh/api.md)，设置 `convert_pd2bin=False`。如需同时保留文本和二进制，保持转换开启并设置 `remove_pd=False`。独立运行时默认输出文本，可加 `--binary` 写入二进制。
-- QSSP2027 支持全部 11 类物理量。默认 `basis_mode="spgrn"` 对每种平动量存储 10 条记录、对称张量 20 条、旋转量 8 条、重力仪响应 4 条。如需完整基响应，可设为 `basis_mode="full"`。
+<details>
+<summary><strong>存储、输出格式与旧库升级</strong></summary>
+
+- 请将 `green_lib_info.json` 与各深度和距离目录一起保存。对比波形前，核对[分量、单位和时间约定](docs/zh/conventions.md)。
+- 如需[文本输出](docs/zh/api.md)，设置 `convert_pd2bin=False`。如需同时保留两种格式，设置 `convert_pd2bin=True, remove_pd=False`。独立运行时默认输出文本，加 `--binary` 可输出二进制。
+- QSSP2027 默认使用 `basis_mode="spgrn"`，对每种平动量存储 10 条记录、对称张量 20 条、旋转量 8 条、重力仪响应 4 条。如需完整基响应，设置 `basis_mode="full"`。
 - QSEIS2027 旧版仅保留 4 位有效数字的波形需要重算才能提高精度。QSSP2027 在线性密度层重力积分修正前生成的频谱，请用 `cal_spec=True` 重算。
 
-更多内容见[分量与时间约定](docs/zh/conventions.md)、[并行建库](docs/zh/parallel.md)、[读库与合成](docs/zh/reading.md)和[算例验证](docs/zh/validation.md)。
+</details>
 
-## 参考文献
+## 联系与反馈
 
-请按实际使用的计算方法引用相应文献，并记录软件版本、地球模型和数值参数。走时计算等相关文献见[引用说明](docs/zh/references.md)。
+可通过 [GitHub Issues](https://github.com/Zhou-Jiangcheng/pygrnwang/issues) 报告问题或提出建议。若涉及数值结果，请附上软件版本、求解器、地球模型、输入参数和可复现问题的最小示例。
+
+## 引用
+
+请按实际使用的计算方法引用相应文献，并记录软件版本。走时计算等相关文献见[引用说明](docs/zh/references.md)。
 
 ### QSEIS2027
 
