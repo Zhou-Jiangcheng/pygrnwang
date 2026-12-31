@@ -79,10 +79,11 @@ the lightweight tutorial examples.
 For a publication, replace demonstration settings with a documented
 model and convergence study suited to the intended observations.
 
-## Source audit used for this documentation
+## Implementation references
 
-The scientific conventions were checked against the Python moment conversion,
-reader synthesis/rotation and material normalization, together with:
+The Python routines define moment conversion, waveform synthesis, rotation
+and material normalization. For solver-specific conventions, consult the
+following sources.
 
 - QSEIS2025 `qswvint.f` and `qsgetinp.f` for strain/stress kernels and file names.
 - QSEIS input templates for axes, reduction velocity and wavelet duration.
@@ -90,7 +91,5 @@ reader synthesis/rotation and material normalization, together with:
 - SPGRN2020 `qpdocu.f` for native arrival table units.
 - EDGRN/EDCMP input writers for distance conversion, basis source area/slip and output layout.
 
-The audit records existing inconsistencies in
-[known limitations](guides/troubleshooting.md#known-implementation-limitations).
-The documentation changes do not claim to replace numerical method
-validation or alter solver behavior.
+Review the [known limitations](guides/troubleshooting.md#known-implementation-limitations)
+before comparing results across solvers.

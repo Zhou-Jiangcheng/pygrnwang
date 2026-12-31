@@ -1,20 +1,23 @@
 # Executable tutorials
 
-**QSEIS06 and SPGRN2012 are deprecated in pygrnwang.** Their examples remain
-available for existing workflows. For new calculations use `qseis2025.py`
-and `spgrn2020.py`, respectively. Rebuild libraries and validate the new
-backend's settings and time origin when migrating.
+For new calculations, follow the [QSEIS2027 and QSSP2027 tutorial](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html)
+for layered half-space and spherical Earth models, respectively.
 
-The [fresh single-depth comparison dated 2026-09-15](../docs/guides/backend-comparison.md)
+The scripts in this directory reproduce earlier calculations. These older
+backends are **not recommended for new calculations**. QSEIS06 and SPGRN2012
+are deprecated. When migrating, rebuild the library and verify the solver
+settings and time origin.
+
+The [single-depth comparison dated 2026-09-15](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html)
 records a separate five-backend displacement calculation and a
 QSEIS2025/QSSP2020 stress comparison. It uses 0.25 s sampling, a 2 Hz
 Nyquist limit, a 1.25 s effective source pulse and receivers 1 km deep.
 The scripts below retain their existing short introductions and
 4 s/64 s regional tutorials with surface receivers; running them does
 not generate the new comparison results. Their measurements remain in
-the [64 s comparison archive](../docs/guides/backend-comparison-64s.md).
+the [64 s comparison archive](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison-64s.html).
 
-The fresh comparison also isolates the frequency-dependent wavenumber
+The single-depth comparison also isolates the frequency-dependent wavenumber
 Gaussian smoothing: stock QSEIS06 and ratio-0.05 QSEIS2025 have bit-identical
 native displacement arrays for that run, as do their point-source controls.
 The QSEIS06 point result requires an isolated native build with hard-coded
@@ -109,7 +112,7 @@ files, aligns source-origin time and plots 0–500 s in
 `examples/output/backend-comparison/`. It checks the paired QSEIS results and
 records cross-backend differences without fitting time shifts or amplitudes.
 Its path options accept independently calculated libraries. See the
-[64 s comparison archive](../docs/guides/backend-comparison-64s.md) for physical limits.
+[64 s comparison archive](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison-64s.html) for physical limits.
 
 Use `--reuse` only with the same script and observables as a successful earlier
 run. It reads and plots the existing library without rebuilding it and saves
@@ -151,7 +154,7 @@ their complete-wavefield branches. QSSP uses
 content and spatial summation and require renewed convergence checks for
 other source depths, distances or bands. SPGRN2020 plots the actual native
 origin-time starts, including their integer-second rounding. See the
-[64 s comparison archive](../docs/guides/backend-comparison-64s.md) for the tutorial
+[64 s comparison archive](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison-64s.html) for the tutorial
 cross-backend and harmonic-cutoff measurements.
 
 EDGRN requires at least two source depths, so the static library uses 10 and

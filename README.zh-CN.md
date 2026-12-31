@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="45%" /></a>
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="380" /></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang"><img alt="Code size" src="https://img.shields.io/github/languages/code-size/Zhou-Jiangcheng/pygrnwang" /></a>
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/actions/workflows/docs.yml"><img alt="Documentation" src="https://img.shields.io/github/actions/workflow/status/Zhou-Jiangcheng/pygrnwang/docs.yml?label=docs" /></a>
-  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/tags"><img alt="Latest tag" src="https://img.shields.io/github/v/tag/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/installation.html"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9%2B-3776AB" /></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Zhou-Jiangcheng/pygrnwang" /></a>
 </p>
 
@@ -13,40 +13,40 @@
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; 用 Python 建立地震格林函数库<br />合成地震记录和应力时程
 </h2>
 
-<h4 align="center">
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> &nbsp;|&nbsp;
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a>
-</h4>
-
 <p align="center">
-  <a href="./README.md">English</a> · <strong>简体中文</strong> · <a href="./docs/zh/changes.md">版本变化</a>
+  <a href="README.md">English</a> · <strong>简体中文</strong><br />
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a> ·
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> ·
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/changes.html">版本说明</a>
 </p>
 
 ## 主要功能
 
 给定地球模型、震源深度和接收网格，建立一次格林函数库。之后在 Python 中改变震源机制或方位角，即可复用同一套库合成新的波形。
 
-| 推荐后端 | 地球模型 | 本文算例 | 独立运行 Fortran 程序 |
+| 推荐后端 | 地球模型 | 本文算例 | 独立 Fortran 程序 |
 | --- | --- | --- | --- |
-| [QSEIS2027](docs/zh/qseis2027.md) | 分层半空间 | 30 km 处的六分量应力 | [源码](fortran_src_codes/qseis2027_src) · [中文手册（PDF）](docs/_static/manuals/QSEIS2027-zh.pdf) |
-| [QSSP2027](docs/zh/qssp2027.md) | 球形地球 | 300 km 处的三分量位移 | [源码](fortran_src_codes/qssp2027_src) · [中文手册（PDF）](docs/_static/manuals/QSSP2027-zh.pdf) |
+| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027.html) | 分层半空间 | 30 km 处的六分量应力 | [仓库](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-zh.pdf) |
+| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html) | 球形地球 | 300 km 处的三分量位移 | [仓库](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-zh.pdf) |
 
-- **多接收深度合算**。两个后端均可在多个接收深度间共用传播计算。可串行建库，也可用[多进程或 MPI 并行建库](docs/zh/parallel.md)。
-- **波形合成**。向 [`read_syn`](docs/zh/reading.md) 传入矩张量或双力偶震源参数。QSSP2027 支持 11 类物理量，采用精简基响应时，位移存储 10 条记录，应力存储 20 条。
+- **多接收深度计算**。两个后端均可在多个接收深度间共用传播计算。可串行建库，也可用[多进程或 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwang/zh/parallel.html)。
+- **波形合成**。向 [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/zh/reading.html) 传入矩张量或双力偶震源参数。QSSP2027 支持 11 类物理量，采用精简基响应时，位移存储 10 条记录，应力存储 20 条。
 - **二进制存储**。Fortran 直接写入 `float32` 波形，读库和合成结果均为 `float32` 数组。内部传播和重力积分保留双精度。
 
-两个求解器均基于汪荣江博士的 Fortran 程序开发。新计算**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 和 EDGRN/EDCMP。[历史算例](examples)中保留了这些后端的用法，其中 EDGRN/EDCMP 用于计算静态形变。
+两个求解器均基于汪荣江博士的 Fortran 程序开发。**不推荐**在新计算中使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 和 EDGRN/EDCMP。[历史算例](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples)中保留了这些后端的用法，其中 EDGRN/EDCMP 用于计算静态形变。
 
 ## 快速安装
 
-需要 Python 3.9 或更高版本。若软件源提供与当前平台匹配的 wheel，请在已激活的环境中运行以下命令。
+以下示例需要 pygrnwang 4.0.0 或更高版本。请激活 Python 3.9 或更高版本的环境，确认可调用 Git 和 `gfortran`，再从源码安装。
 
 ```bash
-python -m pip install "pygrnwang>=4.0.0"
+git clone https://github.com/Zhou-Jiangcheng/pygrnwang.git
+cd pygrnwang
+python -m pip install -e .
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-在 **Linux 和 macOS** 上批量建库时，请采用可编辑安装，确保建库程序能找到求解器。将 `gfortran` 加入系统路径后，在仓库根目录运行 `python -m pip install -e .`。环境中同时有 `java` 和 `javac` 时，程序通过 Java 调用 TauP 计算走时，否则使用 ObsPy。详见[安装指南](docs/zh/installation.md)。
+在 Linux 和 macOS 上，可编辑安装能让批量建库程序找到求解器。环境中同时有 `java` 和 `javac` 时，程序通过 Java 调用 TauP 计算走时，否则使用 ObsPy。详见[安装指南](https://zhou-jiangcheng.github.io/pygrnwang/zh/installation.html)。
 
 ### 建立和读取第一个格林函数库
 
@@ -211,8 +211,8 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 <details>
 <summary><strong>存储、输出格式与旧库升级</strong></summary>
 
-- 请将 `green_lib_info.json` 与各深度和距离目录一起保存。对比波形前，核对[分量、单位和时间约定](docs/zh/conventions.md)。
-- 如需[文本输出](docs/zh/api.md)，设置 `convert_pd2bin=False`。如需同时保留两种格式，设置 `convert_pd2bin=True, remove_pd=False`。独立运行时默认输出文本，加 `--binary` 可输出二进制。
+- 请将 `green_lib_info.json` 与各深度和距离目录一起保存。对比波形前，核对[分量、单位和时间约定](https://zhou-jiangcheng.github.io/pygrnwang/zh/conventions.html)。
+- 如需[文本输出](https://zhou-jiangcheng.github.io/pygrnwang/zh/api.html)，设置 `convert_pd2bin=False`。如需同时保留两种格式，设置 `convert_pd2bin=True, remove_pd=False`。独立运行时默认输出文本，加 `--binary` 可输出二进制。
 - QSSP2027 默认使用 `basis_mode="spgrn"`，对每种平动量存储 10 条记录、对称张量 20 条、旋转量 8 条、重力仪响应 4 条。如需完整基响应，设置 `basis_mode="full"`。
 - QSEIS2027 旧版仅保留 4 位有效数字的波形需要重算才能提高精度。QSSP2027 在线性密度层重力积分修正前生成的频谱，请用 `cal_spec=True` 重算。
 
@@ -224,14 +224,14 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 
 ## 引用
 
-请按实际使用的计算方法引用相应文献，并记录软件版本。走时计算等相关文献见[引用说明](docs/zh/references.md)。
+请按实际使用的计算方法引用相应文献，并记录软件版本。走时计算等相关文献见[引用说明](https://zhou-jiangcheng.github.io/pygrnwang/zh/references.html)。
 
-### QSEIS2027
+### QSEIS2027 参考文献
 
 - Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
 - Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modeling dynamic coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, ggaf534.
 
-### QSSP2027
+### QSSP2027 参考文献
 
 - Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
 

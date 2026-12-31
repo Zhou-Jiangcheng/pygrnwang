@@ -1,11 +1,11 @@
 <p align="center">
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="45%" /></a>
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="380" /></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang"><img alt="Code size" src="https://img.shields.io/github/languages/code-size/Zhou-Jiangcheng/pygrnwang" /></a>
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/actions/workflows/docs.yml"><img alt="Documentation" src="https://img.shields.io/github/actions/workflow/status/Zhou-Jiangcheng/pygrnwang/docs.yml?label=docs" /></a>
-  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/tags"><img alt="Latest tag" src="https://img.shields.io/github/v/tag/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/installation.html"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9%2B-3776AB" /></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Zhou-Jiangcheng/pygrnwang" /></a>
 </p>
 
@@ -13,13 +13,11 @@
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; Seismic Green’s functions in Python<br />for synthetic seismograms and stress histories
 </h2>
 
-<h4 align="center">
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> &nbsp;|&nbsp;
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a>
-</h4>
-
 <p align="center">
-  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="./docs/changelog.md">Release notes</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a><br />
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a> ·
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> ·
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/changelog.html">Changelog</a>
 </p>
 
 ## Features
@@ -28,25 +26,27 @@ Compute a library once for a given Earth model, source depth and receiver grid. 
 
 | Recommended solver | Earth model | Worked example | Standalone Fortran |
 | --- | --- | --- | --- |
-| [QSEIS2027](docs/backends/qseis2027.md) | Layered half-space | Stress at 30 km, six components | [Source](fortran_src_codes/qseis2027_src) · [Manual (PDF)](docs/_static/manuals/QSEIS2027-en.pdf) |
-| [QSSP2027](docs/backends/qssp2027.md) | Spherical Earth | Displacement at 300 km, three components | [Source](fortran_src_codes/qssp2027_src) · [Manual (PDF)](docs/_static/manuals/QSSP2027-en.pdf) |
+| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-en.pdf) |
+| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-en.pdf) |
 
-- **Multiple receiver depths.** Both solvers share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](docs/guides/parallel.md).
-- **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](docs/guides/reading.md). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.
+- **Multiple receiver depths.** Both solvers share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](https://zhou-jiangcheng.github.io/pygrnwang/guides/parallel.html).
+- **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/guides/reading.html). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.
 - **Binary libraries.** Fortran writes `float32` waveforms directly. Readers and synthesis return `float32` arrays. Propagation and gravity integration use double precision.
 
-Both solvers build on Rongjiang Wang’s Fortran programs. **Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. The [archived examples](examples) include EDGRN/EDCMP for static deformation.
+Both solvers build on Rongjiang Wang’s Fortran programs. **Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. The [archived examples](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples) include EDGRN/EDCMP for static deformation.
 
 ## Quick install
 
-Use Python 3.9 or later. If a matching wheel is available, run these commands in an activated environment.
+The examples require pygrnwang 4.0.0 or later. Activate a Python 3.9+ environment with Git and `gfortran` on your path, then install from source.
 
 ```bash
-python -m pip install "pygrnwang>=4.0.0"
+git clone https://github.com/Zhou-Jiangcheng/pygrnwang.git
+cd pygrnwang
+python -m pip install -e .
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
-For bulk builds on **Linux and macOS**, use an editable installation so the runners can locate the executables. With `gfortran` on your path, run `python -m pip install -e .` from the repository root. The builders compute travel times with Java TauP when both `java` and `javac` are available, otherwise with ObsPy. See the [installation guide](docs/installation.md).
+On Linux and macOS, an editable install lets bulk jobs find the solver executables. The builders compute travel times with Java TauP when both `java` and `javac` are available, otherwise with ObsPy. See the [installation guide](https://zhou-jiangcheng.github.io/pygrnwang/installation.html).
 
 ### Build and read your first library
 
@@ -211,8 +211,8 @@ Expect `basis.shape == (10, 32)`. Displacement is a `(3, 32) float32` array in m
 <details>
 <summary><strong>Storage, output formats and upgrading a library</strong></summary>
 
-- Keep `green_lib_info.json` with the depth and distance directories. Check [components, units and time](docs/conventions.md) before comparing traces.
-- For [text output](docs/api/builders.md), set `convert_pd2bin=False`. To keep both formats, use `convert_pd2bin=True, remove_pd=False`. Standalone runs default to text and accept `--binary`.
+- Keep `green_lib_info.json` with the depth and distance directories. Check [components, units and time](https://zhou-jiangcheng.github.io/pygrnwang/conventions.html) before comparing traces.
+- For [text output](https://zhou-jiangcheng.github.io/pygrnwang/api/builders.html), set `convert_pd2bin=False`. To keep both formats, use `convert_pd2bin=True, remove_pd=False`. Standalone runs default to text and accept `--binary`.
 - The default QSSP2027 `basis_mode="spgrn"` stores 10 traces per motion quantity, 20 per symmetric tensor, 8 per rotation quantity and 4 for the gravimeter response. Use `basis_mode="full"` for the full basis.
 - Rebuild older four-significant-digit QSEIS2027 waveforms to recover precision. For QSSP2027 spectra built before the linear-density gravity correction, recompute with `cal_spec=True`.
 
@@ -224,14 +224,14 @@ Report a problem or suggest a change through [GitHub Issues](https://github.com/
 
 ## Citation
 
-Cite the methods you used and record the software version. The [citation guide](docs/references.md) covers travel times and other dependencies.
+Cite the methods you used and record the software version. The [citation guide](https://zhou-jiangcheng.github.io/pygrnwang/references.html) covers travel times and other dependencies.
 
-### QSEIS2027
+### QSEIS2027 references
 
 - Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
 - Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modeling dynamic coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, ggaf534.
 
-### QSSP2027
+### QSSP2027 references
 
 - Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
 

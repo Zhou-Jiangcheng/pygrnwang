@@ -84,7 +84,7 @@ s = """# This is the input file of FORTRAN77 program "qssp2020" for calculating
 #    it exists already, 1 = calculate or update this Green's function).
 #    Note: Green's functions need to be recalculated if any of the above parameters is changed.
 #--------------------------------------------------------------------------------------------------------
-    1     0.0  '/home/zjc/Desktop/test_qssp_gf/'
+    1     0.0  './GreenSpec/'
     0.00   'Green_0km'    0
 #--------------------------------------------------------------------------------------------------------
 #
@@ -134,7 +134,7 @@ s = """# This is the input file of FORTRAN77 program "qssp2020" for calculating
 # disp | velo | acce | strain | strain_rate | stress | stress_rate | rotation | rotation_rate |gravitation |  gravity
 #--------------------------------------------------------------------------------------------------------------------
    1      1      1      1              1        1        1            0        0            0      0
-  '/home/zjc/Desktop/test_qssp_gf_output/test'
+  './GreenFunc/test'
   256.0
   0   0.05   0.25
   0.00   0.40

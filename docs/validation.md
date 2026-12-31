@@ -54,10 +54,11 @@ not recompute a native Green's library.
 
 ## Environment and results for the lightweight tutorials
 
-The local environment was Windows 11 build 26200, 64-bit CPython 3.12.13, NumPy
+The tutorials ran on Windows 11 build 26200 with 64-bit CPython 3.12.13, NumPy
 2.3.5, SciPy 1.18.0, pandas 3.0.0, Matplotlib 3.11.0 and ObsPy 1.5.0. Native
-executables were installed in the same Conda environment. Commands used
-`conda run -n ffipy python examples/<script>.py`.
+executables were installed in the same Conda environment. To reproduce a run,
+replace `YOUR_ENV` and `<script>` in `conda run -n YOUR_ENV python examples/<script>.py`.
+Paths in the example JSON records are relative to the repository root.
 
 Times below measure preparation, solver execution, output reading, checks and
 plotting after imports; they exclude interpreter startup and package installation.
@@ -144,22 +145,21 @@ short compatible rereads used to check the final scripts and metadata. Archived
 JSON records identify those post-run checks explicitly. Older frequency-cutoff,
 harmonic and STF comparisons remain in the
 [historical audit](guides/backend-comparison-history.md).
-The initial cross-platform archive below predates these updated settings.
+
 ## Initial cross-platform installation and execution
 
-[GitHub Actions run 34801126315](https://github.com/Zhou-Jiangcheng/pygrnwang/actions/runs/34801126315)
-built commit `0d38d44` before the QSEIS2025 100 s crop. These archived records
-therefore retain its original 256-sample exported waveforms; the current
-201-sample exports are verified by the refreshed local run above. The CI run
-installed source in fresh Conda environments, using Python
+The September 2026 GitHub Actions tests predate the QSEIS2025 100 s crop.
+The archived runs exported 256 samples per trace. The Windows tutorial above
+uses the updated 201-sample output. Each CI job installed the source in a
+fresh Conda environment using Python
 3.12.14 on Linux x86-64, Windows x86-64 and macOS arm64. All six workflows
 passed on every platform. The Windows job used
 `gfortran=15.2.0=hf1b5d6d_19`; the installation guide records why that exact
 compiler build is selected.
 
 Each cell below gives calculation time / retained output size. The timing
-boundary is the same as the local table; compiler installation and compilation
-are excluded. QSEIS2025 includes displacement, strain and stress.
+boundary matches the Windows tutorial table and excludes compiler installation
+and compilation. QSEIS2025 includes displacement, strain and stress.
 
 | Workflow | Linux | Windows | macOS |
 |---|---:|---:|---:|
@@ -183,19 +183,8 @@ standard-wheel validation, multi-node MPI validation or scientific convergence
 for arbitrary models. They also do not exercise every Python version in the
 package support range.
 
-## Documentation checks in September 2026
-
-The isolated Python 3.12 documentation environment uses the locked requirements
-in this repository. Sphinx's strict HTML build passed without warnings; the
-explicit API checker covered 92 functions, classes and methods. Internal files
-and anchors, MathJax formulas, figure loading, search, and desktop (1440 px)
-and mobile (390 px) layouts were checked. All 25 modified Python source files
-had identical ASTs after removing docstrings.
-
-The focused TauP suite passed 12 tests, with one installed-wheel-only test
-skipped in the source environment. A source-distribution archive was checked
-to include documentation, figures and executable tutorial sources, excluding
-generated HTML and calculation libraries.
+The September 2026 TauP tests passed 12 checks in the source environment.
+One test required an installed wheel and was skipped.
 
 ## What was checked
 
@@ -235,4 +224,4 @@ wavenumber settings and model resolution for the scientific problem of interest.
 
 EDGRN requires two source depths. Static queries are kept within the distance
 table because EDCMP finite source corners can cross a table edge. Multi-node MPI
-and large production calculations were not exercised by these local runs.
+and large production calculations were outside the scope of these tests.

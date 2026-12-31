@@ -574,7 +574,7 @@ Start in the standalone QSEIS2027 repository root. In a pygrnwang source distrib
 
 ### Build and launch
 
-On Linux use gfortran and GNU Make. On Windows use the prebuilt program or first run `make -C SourceCode` with gfortran and GNU Make available. The program reads the input path from standard input and writes into its working directory. Use a fresh empty directory and keep paths within 160 characters.
+On Linux and Windows, install GNU Fortran and GNU Make, then run `make -C SourceCode` from the repository root. The program reads the input path from standard input and writes into its working directory. Use a fresh empty directory and keep paths within 160 characters.
 
 ```bash
 make -C SourceCode
@@ -793,6 +793,6 @@ After synthesis, displacement, velocity and acceleration use m, m/s and m/s². V
 
 ### Method and version scope
 
-For the underlying stabilization see Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733. The reverse sweep, batching and file conventions here describe the synchronized QSEIS2027 implementation.
+For the underlying stabilization see Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733.
 
 For dynamic Coulomb failure stress in layered media, see [Zhou, Wang & Zhang (2026), DynCFS](https://doi.org/10.1093/gji/ggaf534). The [citation guide](../references.md) lists the full reference.

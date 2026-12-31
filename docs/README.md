@@ -1,7 +1,9 @@
 # Documentation development
 
+[English manual](https://zhou-jiangcheng.github.io/pygrnwang/) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/)
+
 Both manuals use Sphinx, MyST Markdown, the [Read the Docs theme](https://github.com/readthedocs/sphinx_rtd_theme),
-Sphinx Design and sphinx-copybutton. The layout follows the [PyGRT documentation](https://pygrt.readthedocs.io/latest/en/).
+Sphinx Design and sphinx-copybutton.
 The English root and Chinese `zh/` tree share styles and a breadcrumb language switch.
 Add paired pages to `PAGE_PAIRS` in `conf.py`. Build English first so the Chinese API links can use its local inventory.
 
@@ -17,7 +19,6 @@ Run these checks and builds from the repository root.
     python -m sphinx -b html -W --keep-going docs/zh docs/_build/html/zh
     python -m http.server 8000 --directory docs/_build/html
 
-Full maintenance instructions are in `development.md`. The package is imported
-from source: building these pages does not invoke setup.py, compile Fortran,
-start a JVM or run the examples. Tutorial figures are checked-in outputs from
-separately validated example scripts.
+See the [development guide](https://zhou-jiangcheng.github.io/pygrnwang/development.html) for dependency updates and API checks.
+Sphinx imports the package from source and uses the saved tutorial figures.
+Building the manuals does not invoke `setup.py`, compile Fortran, start a JVM or run the examples.

@@ -84,7 +84,7 @@
       "df": 0.000244140625,
       "ldegup": 2001
     },
-    "native_header_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qssp2020-matched-band\\library\\GreenSpec\\10.00\\0.00\\U_Green_10.00km",
+    "native_header_path": "examples/output/qssp2020-matched-band/library/GreenSpec/10.00/0.00/U_Green_10.00km",
     "validation_source": "Native Fortran spectrum header and library metadata"
   },
   "source_radius_km": 0.0,

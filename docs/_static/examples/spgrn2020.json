@@ -88,7 +88,7 @@
       "df": 0.000244140625,
       "ldegup": 4304
     },
-    "native_header_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-matched-band\\library\\GreenSpec\\10.00\\0.00\\T_grn_d10.00",
+    "native_header_path": "examples/output/spgrn2020-matched-band/library/GreenSpec/10.00/0.00/T_grn_d10.00",
     "validation_source": "Native Fortran spectrum header and library metadata"
   },
   "source_radius_km": 0.0,

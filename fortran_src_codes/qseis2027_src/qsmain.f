@@ -57,7 +57,7 @@ c
       print *,'#            zhou-jiangcheng@outlook.com             #'
       print *,'#             Peking University, Beijing             #'
       print *,'#                                                    #'
-      print *,'#                  GitHub (planned)                  #'
+      print *,'#                       GitHub                       #'
       print *,'#    https://github.com/Zhou-Jiangcheng/qseis2027    #'
       print *,'######################################################'
       print *,'                          '

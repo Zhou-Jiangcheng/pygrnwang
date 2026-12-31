@@ -2,6 +2,8 @@
 
 ## Choose an installation route
 
+The QSEIS2027 and QSSP2027 tutorials require pygrnwang 4.0.0 or later. To use the version documented here, [install from the repository](#run-the-examples-from-this-repository).
+
 | Route | Python | Fortran compiler | Java | MPI |
 |---|---|---|---|---|
 | Install a matching wheel | 3.9+ | Not needed for pygrnwang | Optional JDK for TauP | Optional, for multi-node workflows |
@@ -12,7 +14,7 @@ Check for a wheel matching your Python version and platform. The main platforms 
 
 ## Install from PyPI
 
-Create and activate an isolated environment, then install:
+Check that the published version supports the solver you need. In an activated environment, run the following commands to install the latest published release.
 
 ```bash
 python -m pip install --upgrade pip

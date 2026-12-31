@@ -166,9 +166,9 @@
       "df": 0.000244140625,
       "ldegup": null
     },
-    "native_header_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-seek-disp\\library\\10.00\\0.00\\0_0\\ss.tz",
+    "native_header_path": "examples/output/qseis2025-regional-seek-disp/library/10.00/0.00/0_0/ss.tz",
     "validation_source": "Native input, all native T_sec output rows, and library metadata; nf, nfcut and df derived from qsgetinp.f (not stored in the text header)",
-    "native_input_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-seek-disp\\library\\10.00\\0.00\\0_0\\grn.inp",
+    "native_input_path": "examples/output/qseis2025-regional-seek-disp/library/10.00/0.00/0_0/grn.inp",
     "native_output_columns": [
       "T_sec",
       "Uz0001",

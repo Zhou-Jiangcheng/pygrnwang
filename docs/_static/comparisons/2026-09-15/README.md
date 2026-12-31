@@ -1,6 +1,6 @@
 # Published comparison data: 2026-09-15
 
-These are measured outputs of the fresh single-depth AK135-FC comparison described in the backend comparison guide. The downloads allow redrawing the documented waveforms and independently recomputing the reported metrics without solving Green functions again. They do not include the multi-gigabyte Green-function libraries.
+These files contain results from the single-depth AK135-FC calculation in the [backend comparison guide](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html). The downloads allow redrawing the documented waveforms and independently recomputing the reported metrics without solving Green functions again. They do not include the multi-gigabyte Green-function libraries.
 
 ## Files
 
@@ -9,7 +9,7 @@ These are measured outputs of the fresh single-depth AK135-FC comparison describ
 - `source-radius-control.png`: default Gaussian smoothing versus point-source controls for both QSEIS versions.
 - `model-ak135fc.nd`: the exact six-column AK135-FC input, including Qp/Qs. The spherical solvers used 138 numeric rows; QSEIS used the first 40 rows through 1601.5 km before its Earth-flattening transform.
 - `result-summary.json`: settings, source/model/executable checksums, full-window combined metrics, controls, environment, computational cost, and limitations.
-- `baseline-metrics.csv/.json`, `point-source-metrics.csv/.json`, `source-radius-metrics.csv/.json`: every component and combined metric. JSON files omit local paths and large private provenance; numerical rows match their original source files.
+- `baseline-metrics.csv/.json`, `point-source-metrics.csv/.json`, `source-radius-metrics.csv/.json`: component and combined metrics in CSV and JSON formats.
 - `SHA256SUMS.txt`: SHA-256 for every other published file in this directory.
 
 ## Array names, shapes, and units
@@ -38,7 +38,7 @@ Relative L2 (%) = 100 * sqrt(sum((u-ref)^2) / sum(ref^2)). This combines timing,
 
 ## Isolated native controls
 
-`qseis2025-sharded-source.diff` and `qseis06-point-sharded-source.diff` show the exact reviewed source changes with repository-relative paths. Both raise the sublayer capacity to 2048, partition the frequency loop without changing the common FFT grid, and preserve more output digits for summing partitions. The QSEIS06 control additionally changes its hard-coded Gaussian radius ratio from 0.05 to 0. These diffs were used in isolated executables only; they were not applied to installed/released solvers or repository Fortran sources. They are provenance for this calculation, not instructions to change the package's default behavior. They require prepared native inputs and explicit frequency-shard settings; they are not a standalone rebuild recipe.
+`qseis2025-sharded-source.diff` and `qseis06-point-sharded-source.diff` show the source changes with repository-relative paths. Both raise the sublayer capacity to 2048, partition the frequency loop without changing the common FFT grid, and preserve more output digits for summing partitions. The QSEIS06 control additionally changes its hard-coded Gaussian radius ratio from 0.05 to 0. Only the control executables used these changes. The distributed solvers retain their original behavior. Reproducing the controls also requires prepared native inputs and explicit frequency-shard settings.
 
 The full 3×3×2048 displacement arrays are bit-identical between QSEIS06 and QSEIS2025 with the same Gaussian setting, and also between their point-source controls. These checks apply to this particular experiment. Residual QSEIS/spherical differences remain, and geometry, deep truncation, discretization, and integration convergence have not been isolated as individual causes.
 

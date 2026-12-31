@@ -111,7 +111,7 @@
       "df": 0.000244140625,
       "ldegup": 5293
     },
-    "native_header_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012-seek-disp\\library\\GreenSpec\\10.00\\0.00\\T_grn_d10.00",
+    "native_header_path": "examples/output/spgrn2012-seek-disp/library/GreenSpec/10.00/0.00/T_grn_d10.00",
     "validation_source": "Native Fortran spectrum header and library metadata"
   },
   "source_time_function": {

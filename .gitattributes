@@ -1,3 +1,10 @@
 *.f linguist-vendored
 *.f90 linguist-vendored
 *.h linguist-vendored
+
+# Keep the published comparison checksums valid on Windows and Unix.
+docs/_static/comparisons/2026-09-15/*.csv text eol=lf
+docs/_static/comparisons/2026-09-15/*.json text eol=lf
+docs/_static/comparisons/2026-09-15/*.md text eol=lf
+docs/_static/comparisons/2026-09-15/*.nd text eol=lf
+docs/_static/comparisons/2026-09-15/*.diff text eol=lf

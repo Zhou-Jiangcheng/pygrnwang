@@ -28,9 +28,9 @@
   ],
   "provenance": {
     "qseis06": {
-      "npz_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis06-regional-validated\\disp.npz",
+      "npz_path": "examples/output/qseis06-regional-validated/disp.npz",
       "npz_sha256": "a49ffc18d233736a5e14c545391b63ce2da12ee2da110a3451f8321b38583b94",
-      "summary_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis06-regional-validated\\summary.json",
+      "summary_path": "examples/output/qseis06-regional-validated/summary.json",
       "summary": {
         "backend": "QSEIS06",
         "started_utc": "2026-09-14T08:20:34Z",
@@ -107,7 +107,7 @@
           1020.0
         ]
       ],
-      "library_metadata_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis06-regional-validated\\library\\green_lib_info.json",
+      "library_metadata_path": "examples/output/qseis06-regional-validated/library/green_lib_info.json",
       "library_metadata": {
         "processes_num": 1,
         "event_depth_list": [
@@ -136,15 +136,15 @@
         "wavelet_duration": 16,
         "wavelet_type": 2,
         "flat_earth_transform": true,
-        "path_nd": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis06-regional-validated\\ak135_tutorial.nd",
-        "path_nd_without_Q": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis06-regional-validated\\library\\noQ.nd",
+        "path_nd": "examples/output/qseis06-regional-validated/ak135_tutorial.nd",
+        "path_nd_without_Q": "examples/output/qseis06-regional-validated/library/noQ.nd",
         "earth_model_layer_num": 24
       }
     },
     "qseis2025": {
-      "npz_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-validated\\disp.npz",
+      "npz_path": "examples/output/qseis2025-regional-validated/disp.npz",
       "npz_sha256": "a49ffc18d233736a5e14c545391b63ce2da12ee2da110a3451f8321b38583b94",
-      "summary_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-validated\\summary.json",
+      "summary_path": "examples/output/qseis2025-regional-validated/summary.json",
       "summary": {
         "backend": "QSEIS2025",
         "started_utc": "2026-09-14T08:20:45Z",
@@ -257,7 +257,7 @@
           1020.0
         ]
       ],
-      "library_metadata_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-validated\\library\\green_lib_info.json",
+      "library_metadata_path": "examples/output/qseis2025-regional-validated/library/green_lib_info.json",
       "library_metadata": {
         "processes_num": 1,
         "event_depth_list": [
@@ -286,15 +286,15 @@
         "wavelet_duration": 16,
         "wavelet_type": 2,
         "flat_earth_transform": true,
-        "path_nd": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-validated\\ak135_tutorial.nd",
-        "path_nd_without_Q": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qseis2025-regional-validated\\library\\noQ.nd",
+        "path_nd": "examples/output/qseis2025-regional-validated/ak135_tutorial.nd",
+        "path_nd_without_Q": "examples/output/qseis2025-regional-validated/library/noQ.nd",
         "earth_model_layer_num": 24
       }
     },
     "spgrn2012": {
-      "npz_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012\\disp.npz",
+      "npz_path": "examples/output/spgrn2012/disp.npz",
       "npz_sha256": "a8f8cfe6c893a3dfa66bf3a98fb19ff9286eff799a529096e55b469d37ba4fc7",
-      "summary_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012\\summary-reuse.json",
+      "summary_path": "examples/output/spgrn2012/summary-reuse.json",
       "summary": {
         "backend": "SPGRN2012",
         "started_utc": "2026-09-14T02:37:36Z",
@@ -365,10 +365,10 @@
           1070.0
         ]
       ],
-      "library_metadata_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012\\library\\green_lib_info.json",
+      "library_metadata_path": "examples/output/spgrn2012/library/green_lib_info.json",
       "library_metadata": {
         "processes_num": 1,
-        "path_green": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012\\library",
+        "path_green": "examples/output/spgrn2012/library",
         "event_depth_list": [
           10.0
         ],
@@ -398,10 +398,10 @@
           300.0,
           300.0
         ],
-        "path_nd": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012\\ak135_tutorial.nd",
+        "path_nd": "examples/output/spgrn2012/ak135_tutorial.nd",
         "earth_model_layer_num": null,
         "physical_dispersion": 0,
-        "path_nd_without_Q": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2012\\library\\noQ.nd",
+        "path_nd_without_Q": "examples/output/spgrn2012/library/noQ.nd",
         "dist_list": [
           300.0,
           600.0,
@@ -411,9 +411,9 @@
       }
     },
     "spgrn2020": {
-      "npz_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-converged\\disp.npz",
+      "npz_path": "examples/output/spgrn2020-converged/disp.npz",
       "npz_sha256": "a47b399ab45892abdcba5ec0237c0ba3a6bea035a8eb5c3f7c21884ac8a77401",
-      "summary_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-converged\\summary.json",
+      "summary_path": "examples/output/spgrn2020-converged/summary.json",
       "summary": {
         "backend": "SPGRN2020",
         "started_utc": "2026-09-14T08:17:58Z",
@@ -490,10 +490,10 @@
           1098.0
         ]
       ],
-      "library_metadata_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-converged\\library\\green_lib_info.json",
+      "library_metadata_path": "examples/output/spgrn2020-converged/library/green_lib_info.json",
       "library_metadata": {
         "processes_num": 1,
-        "path_green": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-converged\\library",
+        "path_green": "examples/output/spgrn2020-converged/library",
         "event_depth_list": [
           10.0
         ],
@@ -522,10 +522,10 @@
           300.0,
           300.0
         ],
-        "path_nd": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-converged\\ak135_tutorial.nd",
+        "path_nd": "examples/output/spgrn2020-converged/ak135_tutorial.nd",
         "earth_model_layer_num": null,
         "physical_dispersion": 0,
-        "path_nd_without_Q": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\spgrn2020-converged\\library\\noQ.nd",
+        "path_nd_without_Q": "examples/output/spgrn2020-converged/library/noQ.nd",
         "dist_list": [
           300.0,
           600.0,
@@ -535,9 +535,9 @@
       }
     },
     "qssp2020": {
-      "npz_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qssp2020-converged\\disp.npz",
+      "npz_path": "examples/output/qssp2020-converged/disp.npz",
       "npz_sha256": "13d692c5c1d8b4026b5532e134b07c3fa390699e7c65974e0c97f74a08301640",
-      "summary_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qssp2020-converged\\summary.json",
+      "summary_path": "examples/output/qssp2020-converged/summary.json",
       "summary": {
         "backend": "QSSP2020",
         "started_utc": "2026-09-14T08:18:19Z",
@@ -610,7 +610,7 @@
           1020.0
         ]
       ],
-      "library_metadata_path": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qssp2020-converged\\library\\green_lib_info.json",
+      "library_metadata_path": "examples/output/qssp2020-converged/library/green_lib_info.json",
       "library_metadata": {
         "processes_num": 1,
         "event_depth_list": [
@@ -657,8 +657,8 @@
           900.0
         ],
         "grn_delta_dist": 300.0,
-        "path_nd": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qssp2020-converged\\ak135_tutorial.nd",
-        "path_nd_without_Q": "C:\\Users\\zjc\\python_works\\pygrnwang\\examples\\output\\qssp2020-converged\\library\\noQ.nd",
+        "path_nd": "examples/output/qssp2020-converged/ak135_tutorial.nd",
+        "path_nd_without_Q": "examples/output/qssp2020-converged/library/noQ.nd",
         "earth_model_layer_num": null,
         "physical_dispersion": 0
       }

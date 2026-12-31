@@ -603,4 +603,4 @@ $m=0$ 时横向输出被屏蔽。上述轴上分支没有另乘 $d^{-2p_d}$。�
 
 ### 方法出处与版本范围
 
-稳定传播方法背景见 Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733。多深度反向恢复、批量调度与文件约定以本次同步的 QSEIS2025 源码为准。
+稳定传播方法背景见 Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733。本手册介绍的多深度反向恢复、批量调度与文件约定适用于 pygrnwang 随附的 QSEIS2025 源码。

@@ -55,7 +55,7 @@ c
       print *,'#           2027 contact: Zhou Jiangcheng            #'
       print *,'#            zhou-jiangcheng@outlook.com             #'
       print *,'#                                                    #'
-      print *,'#                  GitHub (planned)                  #'
+      print *,'#                       GitHub                       #'
       print *,'#    https://github.com/Zhou-Jiangcheng/qssp2027     #'
       print *,'######################################################'
       print *,'                                                      '

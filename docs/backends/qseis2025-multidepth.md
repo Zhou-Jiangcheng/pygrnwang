@@ -603,4 +603,4 @@ After synthesis, displacement, velocity and acceleration use m, m/s and m/s². V
 
 ### Method and version scope
 
-For the underlying stabilization see Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733. The reverse sweep, batching and file conventions here describe the synchronized QSEIS2025 implementation.
+For the underlying stabilization see Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733. The reverse sweep, batching and file conventions described here apply to the QSEIS2025 sources distributed with pygrnwang.

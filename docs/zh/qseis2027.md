@@ -574,7 +574,7 @@ $$
 
 ### 编译与启动
 
-Linux 使用 gfortran 和 GNU Make。Windows 可直接运行已编译的程序，或先在带有 gfortran 和 GNU Make 的环境执行 `make -C SourceCode`。程序从标准输入读取输入文件路径，结果写入当前工作目录。请使用新的空目录，路径不要超过 160 个字符。
+在 Linux 或 Windows 上安装 GNU Fortran 和 GNU Make，然后在仓库根目录执行 `make -C SourceCode`。程序从标准输入读取输入文件路径，结果写入当前工作目录。请使用新的空目录，路径不要超过 160 个字符。
 
 ```bash
 make -C SourceCode
@@ -793,6 +793,6 @@ $m=0$ 时横向输出被屏蔽。上述轴上分支没有另乘 $d^{-2p_d}$。�
 
 ### 方法出处与版本范围
 
-稳定传播方法背景见 Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733。多深度反向恢复、批量调度与文件约定以本次同步的 QSEIS2027 源码为准。
+稳定传播方法背景见 Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s functions. Bulletin of the Seismological Society of America, 89(3), 733–741. DOI 10.1785/BSSA0890030733。
 
 分层介质中的动态库仑破裂应力计算见 [Zhou、Wang 和 Zhang（2026）的 DynCFS 论文](https://doi.org/10.1093/gji/ggaf534)。完整著录信息见[参考文献](references.md)。

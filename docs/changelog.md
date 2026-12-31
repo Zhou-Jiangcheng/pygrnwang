@@ -109,6 +109,13 @@
 
 ## 3.0.1
 
+### Installation and travel times
+
+Version 3.0.1 supports Python 3.9+ and requires setuptools 77+ for source builds.
+The TauP bridge uses a Java subprocess and compiles on demand. When a JDK is
+unavailable, travel times use ObsPy. JPype is no longer a dependency. Wheels
+include `TauP.jar` in the package and in the environment scripts directory.
+
 ### Memory checks, retries and library checks for every backend, 25 September 2026
 
 - Every backend run writes `.finished` only when the executable exits with
@@ -156,9 +163,7 @@
   arrays to roundoff; SPGRN2012 differed by relative L2 `2.3e-7`, changing its
   900 km comparison value from 0.0534% to 0.0535%.
 - The Quickstart now presents the 300/600/900 km QSEIS2025 calculation.
-  QSEIS06 and SPGRN2012 are labeled deprecated in every figure legend or
-  title. The English and Chinese comparison reports no longer contain their
-  sections on remaining timing/spatial differences and confirmed causes.
+  Figure legends and titles identify QSEIS06 and SPGRN2012 as deprecated.
 
 ### Fresh displacement and stress comparison, 15 September 2026
 
@@ -210,10 +215,9 @@
 - Documented coordinate/component order, source normalization, time reduction, waveform units and solver-specific limitations.
 - Added strict documentation checks and example validation.
 
-This documentation change preserves calculation signatures, return types and numerical code. It records existing behavior and known limitations.
-
 ## 3.0.0
 
-The baseline used for this documentation declares Python 3.9+ and setuptools 77+. Travel-time calculations use a lazily compiled Java subprocess bridge, with ObsPy as the automatic alternative when a JDK is unavailable. JPype is no longer a dependency. Wheels contain a package-local TauP.jar and install a copy into the environment's scripts directory.
+Version 3.0.0 required Python 3.11+ and setuptools 68+ for source builds.
+The Java TauP interface used JPype.
 
 For earlier versions, see the [repository history](https://github.com/Zhou-Jiangcheng/pygrnwang/commits/main/).
