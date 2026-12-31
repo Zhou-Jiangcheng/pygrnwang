@@ -71,3 +71,46 @@ c
 c
 	return
 	end
+
+      subroutine disazi_near(rearth,lateq,loneq,latst,lonst,xnorth,yeast)
+      implicit none
+      real*8 rearth,lateq,loneq,latst,lonst,xnorth,yeast
+      real*8 dlat,dlon,phi1,phi2,cp2,half,north,east,dot,snorm,scale
+      real*8,parameter :: rad=atan(1.d0)/45.d0
+c
+c     Reduce differences in degrees before conversion, retaining
+c     short baselines and coincident longitudes across the date line.
+      dlat=dmod(latst-lateq,360.d0)
+      dlon=dmod(lonst-loneq,360.d0)
+      if(dlat.gt.180.d0)dlat=dlat-360.d0
+      if(dlat.lt.-180.d0)dlat=dlat+360.d0
+      if(dlon.gt.180.d0)dlon=dlon-360.d0
+      if(dlon.lt.-180.d0)dlon=dlon+360.d0
+      if(dlon.eq.0.d0.or.(dabs(lateq).eq.90.d0.and.
+     &                    latst.eq.lateq))then
+        xnorth=rearth*(dlat*rad)
+        yeast=0.d0
+        return
+      endif
+c
+c     Resolve the great-circle tangent in the source frame. The
+c     half-angle form avoids subtracting almost equal north terms.
+      phi1=lateq*rad
+      phi2=latst*rad
+      cp2=dcos(phi2)
+      if(dabs(latst).eq.90.d0)cp2=0.d0
+      half=2.d0*dsin(0.5d0*dlon*rad)**2
+      north=dsin(dlat*rad)+dsin(phi1)*cp2*half
+      east=cp2*dsin(dlon*rad)
+      if(dabs(dlon).eq.180.d0)east=0.d0
+      dot=dcos(dlat*rad)-dcos(phi1)*cp2*half
+      snorm=hypot(north,east)
+      if(snorm.eq.0.d0)then
+        xnorth=rearth*datan2(0.d0,dot)
+        yeast=0.d0
+      else
+        scale=rearth*datan2(snorm,dot)/snorm
+        xnorth=scale*north
+        yeast=scale*east
+      endif
+      end

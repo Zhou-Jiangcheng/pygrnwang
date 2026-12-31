@@ -229,6 +229,12 @@ Expect `basis.shape == (10, 32)`. Displacement is a `(3, 32) float32` array in m
 
 </details>
 
+### QSSP2027 at zero epicentral distance
+
+When the source and receiver differ in depth, both `spgrn` and `full` support `dist_km=0`. In a fixed east–north–up frame, changing the azimuth at zero distance should leave the synthesized waveforms unchanged to rounding precision. A point source and a receiver at the same physical location are singular.
+
+Rebuild older zero-distance and near-source waveforms with the corrected solver. If the radial spectra match the original model and depth batch, use `cal_spec=False, check_finished=False` to repeat only the waveform synthesis. See [the axial limits in Sections 9–10](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html).
+
 ## Contact
 
 Report a problem or suggest a change through [GitHub Issues](https://github.com/Zhou-Jiangcheng/pygrnwang/issues). For numerical questions, include the package version, solver, model, input settings and a minimal example.

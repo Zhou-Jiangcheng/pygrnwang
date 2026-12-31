@@ -229,6 +229,12 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 
 </details>
 
+### QSSP2027 的零震中距计算
+
+震源与接收点深度不同时，`spgrn` 和 `full` 两种模式均支持 `dist_km=0`。在固定的东、北、上坐标系中，改变零距的方位角，合成波形应在舍入精度内保持一致。理想点源和接收点完全重合时存在物理奇异性。
+
+请用修正后的求解器重新合成旧库中的零距和近距波形。若径向频谱与原模型和深度批次匹配，可设置 `cal_spec=False, check_finished=False`，只重算波形。轴上极限见[数学推导第 9–10 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)。
+
 ## 联系与反馈
 
 可通过 [GitHub Issues](https://github.com/Zhou-Jiangcheng/pygrnwang/issues) 报告问题或提出建议。若涉及数值结果，请附上软件版本、求解器、地球模型、输入参数和可复现问题的最小示例。

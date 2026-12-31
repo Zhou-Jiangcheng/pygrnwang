@@ -10,6 +10,17 @@ c
       integer*4 l,m
       real*8 x
 c
+c     Exact pole values of P_l and its first two derivatives.
+c     Factor in real arithmetic before forming the fourth-degree term.
+      if(raddis.eq.0.d0)then
+        do l=0,ldeg
+          x=dble(l)*dble(l+1)
+          plm(l,0)=1.d0
+          plm(l,1)=x/2.d0
+          plm(l,2)=x*(x-2.d0)/8.d0
+        enddo
+        return
+      endif
       x=dcos(raddis)
       plm(0,0)=1.d0
       plm(0,1)=0.d0

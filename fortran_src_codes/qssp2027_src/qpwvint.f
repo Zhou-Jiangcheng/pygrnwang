@@ -18,6 +18,9 @@ c
       logical needu,needg,needuv,grad,spin,tensor
       logical needstrain,needstress
       complex*16 w(9,6)
+c     Direct angular kernels at one degree, shared by all bases.
+      complex*16 ut(6),up(6),gt(6),gp(6),drt(6),drp(6),dtr(6),dphi_r(6)
+      complex*16 dtt(6),dpp(6),dtp(6),dpt(6)
       real*8,allocatable :: pcache(:,:,:)
 c
       complex*16 c1,c2,c3
@@ -150,10 +153,17 @@ c
         sarc=(rr0+sigma)/rrr
 c
         do ir=1,nr
-          call disazi(1.d0,lats(is),lons(is),
-     &                     latr(ir),lonr(ir),rn,re)
-c
-          dis(is,ir)=dsqrt(rn**2+re**2)
+c         Use a stable tangent for the direct sum. Retain the
+c         original geometry and azimuth convention for far-field
+c         differencing, including extended meridional profiles.
+          call disazi_near(1.d0,lats(is),lons(is),
+     &                          latr(ir),lonr(ir),rn,re)
+          dis(is,ir)=hypot(rn,re)
+          if(dis(is,ir).gt.sarc)then
+            call disazi(1.d0,lats(is),lons(is),
+     &                       latr(ir),lonr(ir),rn,re)
+            dis(is,ir)=dsqrt(rn**2+re**2)
+          endif
 c
 c         determine order of differential transform
 c
@@ -172,47 +182,49 @@ c
 c
 c         azi = receiver azimuth (from south to east)
 c
-          if(dsqrt(re*re+rn*rn).gt.0.d0)then
-            azi=datan2(re,-rn)
-          else
-c
-c           assume southern receiver in case of 0 distance
-c
-            azi=datan2(0.d0,1.d0)
-          endif
-          ssa(is,ir)=dcmplx(dsin(azi),0.d0)
-          csa(is,ir)=dcmplx(dcos(azi),0.d0)
-          ss2a(is,ir)=dcmplx(dsin(2.d0*azi),0.d0)
-          cs2a(is,ir)=dcmplx(dcos(2.d0*azi),0.d0)
-          if(compact_basis)then
-c           Input geometry is on the reference meridian. Remove
-c           roundoff in disazi but keep its zero-distance convention.
+c         At zero distance take the northward limit at both ends.
+c         Keep exact meridional parity, including compact libraries.
+          if(compact_basis.or.
+     &       (idr(is,ir).eq.0.and.re.eq.0.d0))then
             ssa(is,ir)=0.d0
+            csa(is,ir)=merge(-1.d0,1.d0,rn.ge.0.d0)
             ss2a(is,ir)=0.d0
-            csa(is,ir)=dsign(1.d0,dcos(azi))
             cs2a(is,ir)=1.d0
+          else
+            azi=datan2(re,-rn)
+            ssa(is,ir)=dcmplx(dsin(azi),0.d0)
+            csa(is,ir)=dcmplx(dcos(azi),0.d0)
+            ss2a(is,ir)=dcmplx(dsin(2.d0*azi),0.d0)
+            cs2a(is,ir)=dcmplx(dcos(2.d0*azi),0.d0)
           endif
         enddo
       enddo
 c
       do ir=1,nr
         do is=1,ns
-          call disazi(1.d0,latr(ir),lonr(ir),
-     &                     lats(is),lons(is),rn,re)
-c
-c         opposite vector receiver-source
-c         azmuth from south to east
-c
-          if(dsqrt(re*re+rn*rn).gt.0.d0)then
-            bazi=datan2(-re,rn)
+          if(idr(is,ir).eq.0)then
+            call disazi_near(1.d0,latr(ir),lonr(ir),
+     &                            lats(is),lons(is),rn,re)
           else
-            bazi=datan2(0.d0,-1.d0)
+            call disazi(1.d0,latr(ir),lonr(ir),
+     &                       lats(is),lons(is),rn,re)
           endif
-          ssb(is,ir)=dcmplx(dsin(bazi),0.d0)
-          csb(is,ir)=dcmplx(dcos(bazi),0.d0)
-          if(compact_basis)then
+c
+c         Forward tangent at the receiver. At a geographic pole
+c         different longitudes label rotated local ENU frames.
+          if(dis(is,ir).eq.0.d0.and.dabs(lats(is)).eq.90.d0)then
+            bazi=dsign(1.d0,lats(is))*DEG2RAD
+     &                  *dmod(lonr(ir)-lons(is),360.d0)
+            ssb(is,ir)=dcmplx(dsin(bazi),0.d0)
+            csb(is,ir)=dcmplx(-dcos(bazi),0.d0)
+          else if(compact_basis.or.
+     &            (idr(is,ir).eq.0.and.re.eq.0.d0))then
             ssb(is,ir)=0.d0
-            csb(is,ir)=dsign(1.d0,dcos(bazi))
+            csb(is,ir)=merge(-1.d0,1.d0,rn.le.0.d0)
+          else
+            bazi=datan2(-re,rn)
+            ssb(is,ir)=dcmplx(dsin(bazi),0.d0)
+            csb(is,ir)=dcmplx(dcos(bazi),0.d0)
           endif
         enddo
       enddo
@@ -1075,6 +1087,7 @@ c
                 cp0=dcmplx(pcache(ldeg,0,slot),0.d0)*cfac
                 cp1=dcmplx(pcache(ldeg,1,slot),0.d0)*cfac
                 cp2=dcmplx(pcache(ldeg,2,slot),0.d0)*cfac
+                if(id.eq.0)call direct_angular(ldeg,csd(is,ir),ssd(is,ir))
 c
                 do ib=1,nb
                   if(needu)then
@@ -1085,16 +1098,21 @@ c
      &             +w(5,ib)*urlm(ldeg,5,id)*cp1*ssd(is,ir)
      &             +w(6,ib)*urlm(ldeg,6,id)*cp2*ssd(is,ir)**2
 c
-                    dut=w(1,ib)*utlm(ldeg,1,id)*cp1*ssd(is,ir)
+                    if(id.eq.0)then
+                      dut=sum(w(1:6,ib)*ut)
+                      dup=sum(w(7:9,ib)*up(4:6))
+                    else
+                      dut=w(1,ib)*utlm(ldeg,1,id)*cp1*ssd(is,ir)
      &             +w(2,ib)*utlm(ldeg,2,id)*cp1*ssd(is,ir)
      &             +w(3,ib)*utlm(ldeg,3,id)*cp1*ssd(is,ir)
      &             +w(4,ib)*utlm(ldeg,4,id)*cp1
      &             +w(5,ib)*utlm(ldeg,5,id)*cp1
      &             +w(6,ib)*utlm(ldeg,6,id)*cp2*ssd(is,ir)
 c
-                    dup=w(7,ib)*uplm(ldeg,4,id)*cp1
+                      dup=w(7,ib)*uplm(ldeg,4,id)*cp1
      &             +w(8,ib)*uplm(ldeg,5,id)*cp1
      &             +w(9,ib)*uplm(ldeg,6,id)*cp2*ssd(is,ir)
+                    endif
                     ue(lf,ir,ib)=ue(lf,ir,ib)
      &                    +dut*ssb(is,ir)+dup*csb(is,ir)
                     un(lf,ir,ib)=un(lf,ir,ib)
@@ -1109,16 +1127,21 @@ c
      &             +w(5,ib)*grlm(ldeg,5,id)*cp1*ssd(is,ir)
      &             +w(6,ib)*grlm(ldeg,6,id)*cp2*ssd(is,ir)**2
 c
-                    dgt=w(1,ib)*gtlm(ldeg,1,id)*cp1*ssd(is,ir)
+                    if(id.eq.0)then
+                      dgt=sum(w(1:6,ib)*gt)
+                      dgp=sum(w(7:9,ib)*gp(4:6))
+                    else
+                      dgt=w(1,ib)*gtlm(ldeg,1,id)*cp1*ssd(is,ir)
      &             +w(2,ib)*gtlm(ldeg,2,id)*cp1*ssd(is,ir)
      &             +w(3,ib)*gtlm(ldeg,3,id)*cp1*ssd(is,ir)
      &             +w(4,ib)*gtlm(ldeg,4,id)*cp1
      &             +w(5,ib)*gtlm(ldeg,5,id)*cp1
      &             +w(6,ib)*gtlm(ldeg,6,id)*cp2*ssd(is,ir)
 c
-                    dgp=w(7,ib)*gplm(ldeg,4,id)*cp1
+                      dgp=w(7,ib)*gplm(ldeg,4,id)*cp1
      &             +w(8,ib)*gplm(ldeg,5,id)*cp1
      &             +w(9,ib)*gplm(ldeg,6,id)*cp2*ssd(is,ir)
+                    endif
                     ge(lf,ir,ib)=ge(lf,ir,ib)
      &                    +dgt*ssb(is,ir)+dgp*csb(is,ir)
                     gn(lf,ir,ib)=gn(lf,ir,ib)
@@ -1126,25 +1149,33 @@ c
                     gz(lf,ir,ib)=gz(lf,ir,ib)+dgr
                   endif
                   if(.not.grad)cycle
-                    urdt=w(1,ib)*ertlm(ldeg,1,id)*cp1*ssd(is,ir)
+                    if(id.eq.0)then
+                      urdt=sum(w(1:6,ib)*drt)
+                      urdp=sum(w(7:9,ib)*drp(4:6))
+                      utdr=sum(w(1:6,ib)*dtr)
+                      updr=sum(w(7:9,ib)*dphi_r(4:6))
+                      utdp=sum(w(7:9,ib)*dtp(4:6))
+                      updt=sum(w(7:9,ib)*dpt(4:6))
+                    else
+                      urdt=w(1,ib)*ertlm(ldeg,1,id)*cp1*ssd(is,ir)
      &              +w(2,ib)*ertlm(ldeg,2,id)*cp1*ssd(is,ir)
      &              +w(3,ib)*ertlm(ldeg,3,id)*cp1*ssd(is,ir)
      &              +w(4,ib)*ertlm(ldeg,4,id)*cp1
      &              +w(5,ib)*ertlm(ldeg,5,id)*cp1
      &              +w(6,ib)*ertlm(ldeg,6,id)*cp2*ssd(is,ir)
 c
-                    urdp=w(7,ib)*erplm(ldeg,4,id)*cp1
+                      urdp=w(7,ib)*erplm(ldeg,4,id)*cp1
      &              +w(8,ib)*erplm(ldeg,5,id)*cp1
      &              +w(9,ib)*erplm(ldeg,6,id)*cp2*ssd(is,ir)
 c
-                    utdr=w(1,ib)*etrlm(ldeg,1,id)*cp1*ssd(is,ir)
+                      utdr=w(1,ib)*etrlm(ldeg,1,id)*cp1*ssd(is,ir)
      &              +w(2,ib)*etrlm(ldeg,2,id)*cp1*ssd(is,ir)
      &              +w(3,ib)*etrlm(ldeg,3,id)*cp1*ssd(is,ir)
      &              +w(4,ib)*etrlm(ldeg,4,id)*cp1
      &              +w(5,ib)*etrlm(ldeg,5,id)*cp1
      &              +w(6,ib)*etrlm(ldeg,6,id)*cp2*ssd(is,ir)
 c
-                    utdp=w(7,ib)*(etp0lm(ldeg,4,id)*cp1*ssd(is,ir)
+                      utdp=w(7,ib)*(etp0lm(ldeg,4,id)*cp1*ssd(is,ir)
      &                +etpalm(ldeg,4,id)*cp2*ssd(is,ir)
      &                +etpblm(ldeg,4,id)*cp2*ssd(is,ir)*csd(is,ir))
      &              +w(8,ib)*(etp0lm(ldeg,5,id)*cp1*ssd(is,ir)
@@ -1153,11 +1184,11 @@ c
      &              +w(9,ib)*(etp0lm(ldeg,6,id)*cp2
      &                +etpalm(ldeg,6,id)*cp2*csd(is,ir))
 c
-                    updr=w(7,ib)*eprlm(ldeg,4,id)*cp1
+                      updr=w(7,ib)*eprlm(ldeg,4,id)*cp1
      &              +w(8,ib)*eprlm(ldeg,5,id)*cp1
      &              +w(9,ib)*eprlm(ldeg,6,id)*cp2*ssd(is,ir)
 c
-                    updt=w(7,ib)*(ept0lm(ldeg,4,id)*cp1*ssd(is,ir)
+                      updt=w(7,ib)*(ept0lm(ldeg,4,id)*cp1*ssd(is,ir)
      &                +eptalm(ldeg,4,id)*cp2*ssd(is,ir)*csd(is,ir)
      &                +eptblm(ldeg,4,id)*cp2*ssd(is,ir))
      &              +w(8,ib)*(ept0lm(ldeg,5,id)*cp1*ssd(is,ir)
@@ -1166,6 +1197,7 @@ c
      &              +w(9,ib)*(ept0lm(ldeg,6,id)*cp2*csd(is,ir)
      &                +eptalm(ldeg,6,id)*cp2)
 c
+                    endif
                   if(spin)then
                     roe(lf,ir,ib)=roe(lf,ir,ib)+(0.5d0,0.d0)
      &              *( (urdp-updr)*ssb(is,ir)+(utdr-urdt)*csb(is,ir))
@@ -1181,7 +1213,11 @@ c
      &              +w(5,ib)*errlm(ldeg,5,id)*cp1*ssd(is,ir)
      &              +w(6,ib)*errlm(ldeg,6,id)*cp2*ssd(is,ir)**2
 c
-                    utdt=w(1,ib)*(ett0lm(ldeg,1,id)*cp0
+                    if(id.eq.0)then
+                      utdt=sum(w(1:6,ib)*dtt)
+                      updp=sum(w(1:6,ib)*dpp)
+                    else
+                      utdt=w(1,ib)*(ett0lm(ldeg,1,id)*cp0
      &                       +ettalm(ldeg,1,id)*cp1*csd(is,ir))
      &              +w(2,ib)*(ett0lm(ldeg,2,id)*cp0
      &                        +ettalm(ldeg,2,id)*cp1*csd(is,ir))
@@ -1197,7 +1233,7 @@ c
      &                +ettalm(ldeg,6,id)*cp2*csd(is,ir)
      &                +ettblm(ldeg,6,id)*cp2)
 c
-                    updp=w(1,ib)*(epp0lm(ldeg,1,id)*cp0
+                      updp=w(1,ib)*(epp0lm(ldeg,1,id)*cp0
      &                       +eppalm(ldeg,1,id)*cp1*csd(is,ir))
      &              +w(2,ib)*(epp0lm(ldeg,2,id)*cp0
      &                        +eppalm(ldeg,2,id)*cp1*csd(is,ir))
@@ -1213,6 +1249,7 @@ c
      &                +eppalm(ldeg,6,id)*cp2*csd(is,ir)
      &                +eppblm(ldeg,6,id)*cp2)
 c
+                    endif
 c                 Rotate the horizontal block and the two shears.
                   rtz(1,1)=utdt
                   rtz(1,2)=(0.5d0,0.d0)*(utdp+updt)
@@ -1301,4 +1338,72 @@ c     selected output arrays remain live through qpfftinv.
      &           ss2a,cs2a)
 c
       return
+c
+      contains
+c
+      subroutine direct_angular(l,cx,sx)
+c     For id=0 differentiate each harmonic before summation. Shifting
+c     degree and then tapering would give the two horizontal directions
+c     different weights, even at the same physical point.
+      integer*4,intent(in) :: l
+      complex*16,intent(in) :: cx,sx
+      integer*4 j
+      real*8 ll
+      complex*16 y,dy,qy,htt,hpp,htp,dk2
+c
+c     y is the angular harmonic, (dy,qy) its surface gradient and
+c     (htt,hpp,htp) its covariant Hessian, with the source's angular
+c     weights factored out. cp0,cp1,cp2 carry the same degree taper.
+      ll=dble(l)*dble(l+1)
+      do j=1,6
+        select case(j)
+        case(1:3)
+          y=cp0
+          dy=-sx*cp1
+          qy=0.d0
+          hpp=-cx*cp1
+          htt=-ll*y-hpp
+          htp=0.d0
+        case(4:5)
+          y=sx*cp1
+          dy=cx*cp1-sx**2*cp2
+          qy=-cp1
+          htp=sx*cp2
+          hpp=-y-cx*htp
+          htt=-ll*y-hpp
+        case(6)
+c         d(sin^2(Delta)*P'')/dDelta divided by sin(Delta).
+          dk2=(ll-2.d0)*cp1-2.d0*cx*cp2
+          if(sx.eq.0.d0)dk2=2.d0*cp2
+          y=sx**2*cp2
+          dy=sx*dk2
+          qy=2.d0*sx*cp2
+          htp=2.d0*(dk2-cx*cp2)
+          hpp=cx*dk2-4.d0*cp2
+          htt=-ll*y-hpp
+        end select
+        if(needg)then
+          gt(j)=pl0(l,j)*dy/rrr
+          gp(j)=pl0(l,j)*qy/rrr
+        endif
+        if(.not.needuv)cycle
+        ut(j)=vl0(l,j)*dy-wl0(l,j)*qy
+        up(j)=vl0(l,j)*qy-wl0(l,j)*dy
+        if(.not.grad)cycle
+        drt(j)=(ul0(l,j)*dy-ut(j))/rrr
+        drp(j)=(ul0(l,j)*qy-up(j))/rrr
+        if(cdabs(muer).gt.0.d0)then
+          dtr(j)=(fl0(l,j)*dy-gl0(l,j)*qy)/muer-drt(j)
+          dphi_r(j)=(fl0(l,j)*qy-gl0(l,j)*dy)/muer-drp(j)
+        else
+          dtr(j)=drt(j)
+          dphi_r(j)=drp(j)
+        endif
+        dtp(j)=(vl0(l,j)*htp+wl0(l,j)*hpp)/rrr
+        dpt(j)=(vl0(l,j)*htp-wl0(l,j)*htt)/rrr
+        if(.not.tensor)cycle
+        dtt(j)=(ul0(l,j)*y+vl0(l,j)*htt-wl0(l,j)*htp)/rrr
+        dpp(j)=(ul0(l,j)*y+vl0(l,j)*hpp+wl0(l,j)*htp)/rrr
+      enddo
+      end subroutine direct_angular
       end

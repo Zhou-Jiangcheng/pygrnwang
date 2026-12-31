@@ -10,7 +10,6 @@ from ._qssp2027 import basis_mode, trace_names
 from .create_qssp2020 import (
     check_spec_qssp2020 as check_spec_qssp2027,
     create_dir_qssp2020 as create_dir_qssp2027,
-    create_locs,
     create_points,
     mt_com_list,
     output_names_qssp2020 as output_names_qssp2027,
@@ -25,6 +24,17 @@ from .utils import call_exe, check_ascii_table, check_file_size, read_failure_lo
 # This identifier belongs to the radial solver, not the waveform basis.
 # Include it even when reopening metadata written by an earlier release.
 GRAVITY_INTEGRAL = "linear-density-shell-v2"
+
+# Updating the angular synthesis invalidates traces but leaves radial spectra usable.
+ANGULAR_SYNTHESIS = "axis-v2"
+
+
+def create_locs(points, time_reduction):
+    """Preserve double-precision station coordinates, including sub-metre offsets."""
+    return [
+        f"{lat:.17g} {lon:.17g} 'Loc{i}' {time_reduction:.17g}\n"
+        for i, (lat, lon) in enumerate(points)
+    ]
 
 
 def _folders(root, source, depths):
@@ -69,10 +79,9 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
         f"0 {info['max_slowness']:.17g}\n{len(stations)}\n" + "".join(stations)
     )
     tag = "spgrn:" if basis_mode(info) == "spgrn" else ""
-    # Text and native binary represent the same float32 traces. Preserve the
-    # earlier signature so existing converted libraries remain reusable.
+    # Text and native binary represent the same float32 traces.
     trace_key = hashlib.sha256(
-        (spectral_key + ":float32-9:" + tag + body).encode("ascii")
+        (spectral_key + ":float32-9:" + ANGULAR_SYNTHESIS + ":" + tag + body).encode("ascii")
     ).hexdigest()
     return f"{header} {int(cal_spec)}\n{body}{model}", spectral_key, trace_key
 

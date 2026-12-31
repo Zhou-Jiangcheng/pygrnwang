@@ -186,6 +186,20 @@ class Qssp2027Tests(unittest.TestCase):
         self.assertEqual(len(self.inputs), 2)
         self.assertEqual(bulk.check_grnlib_qssp2027(self.root), [])
 
+    def test_axial_station_precision_and_waveform_restart(self):
+        offset = 1e-5  # 1 cm in km
+        self.prepare(dist_range=[0, offset], delta_dist=offset)
+        with patch.object(backend, "ANGULAR_SYNTHESIS", "previous"):
+            self.run_library()
+        rows = [row.split() for row in self.inputs[0] if "'Loc" in row]
+        self.assertEqual(float(rows[0][0]), 0)
+        self.assertAlmostEqual(float(rows[1][0]), np.rad2deg(offset / 6371), delta=1e-21)
+        self.assertTrue(bulk.check_grnlib_qssp2027(self.root))
+        self.run_library(cal_spec=False, check_finished=True)
+        self.assertEqual(len(self.inputs), 2)
+        self.assertIn("10.00 0 'Green_10.00km' 0", self.inputs[-1])
+        self.assertEqual(bulk.check_grnlib_qssp2027(self.root), [])
+
     def test_spectra_can_be_reused_for_new_time_reduction(self):
         self.prepare()
         self.run_library()
@@ -256,6 +270,41 @@ class Qssp2027Tests(unittest.TestCase):
         run(self.root, cal_spec=False, check_finished=True, max_retries=0)
         self.assertEqual(count_files(), 258)
         np.testing.assert_array_equal(wave("disp"), reference["disp"])
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_axial_symmetry_and_continuity(self):
+        offset = 1e-5  # 1 cm in km
+        for mode in ("full", "spgrn"):
+            self.prepare(basis_mode=mode, dist_range=[0, offset], delta_dist=offset,
+                         output_observables=[1] * 11, gravity_fc=0.012, gravity_harmonic=8)
+            bulk.create_grnlib_qssp2027_sequential(
+                self.root, cal_spec=(mode == "full"), max_retries=0
+            )
+            for depth in (0, 3):
+                for kind in backend.output_type_list:
+                    with self.subTest(mode=mode, depth=depth, kind=kind):
+                        # The geographic ENU frame cannot depend on the arbitrary axial azimuth.
+                        axis, rotated, near = [
+                            read_syn("qssp2027", self.root, 10, depth, az, r,
+                                     [1, 2, 3, 4, 5, 6], 0.25, output_type=kind).astype(np.float64)
+                            for az, r in ((0, 0), (37, 0), (0, offset))
+                        ]
+                        scale = np.linalg.norm(axis)
+                        self.assertGreater(scale, 0)
+                        self.assertLess(np.linalg.norm(axis - rotated) / scale, 1e-5)
+                        self.assertLess(np.linalg.norm(axis - near) / scale, 1e-4)
+
+                with self.subTest(mode=mode, depth=depth, kind="Mrt vertical displacement"):
+                    # Detect a tiny positive offset accidentally rounded to zero.
+                    disp = seek_raw_qssp2027(self.root, 10, depth, offset, "disp")
+                    self.assertTrue(np.any(disp.reshape(-1, 6, 3)[:, 3, 2]))
+                with self.subTest(mode=mode, depth=depth, kind="Mtp horizontal shear"):
+                    # Mtp corresponds to negative EN shear in the RTP convention.
+                    raw = seek_raw_qssp2027(self.root, 10, depth, 0, "stress")
+                    _, tt, pp, _, _, tp = raw.astype(np.float64).T.reshape(6, 6, -1)
+                    scale = np.linalg.norm(tt[0] - pp[0])
+                    self.assertGreater(scale, 0)
+                    self.assertLess(np.linalg.norm(tp[1] - (tt[0] - pp[0])) / scale, 1e-5)
 
     def test_invalid_decks(self):
         for bad in (dict(time_window=260), dict(max_frequency=1e-6), dict(max_frequency=0.2),
