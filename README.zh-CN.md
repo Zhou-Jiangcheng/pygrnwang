@@ -154,7 +154,9 @@ $$
 
 使用完整地球模型，接收深度为 0、3、10、15 km，震中距为 300、600、900 km。QSSP2027 将频谱存入 `GreenSpec`，将时域记录存入 `GreenFunc`。仅当频谱计算所需的输入一致时，才可用 `cal_spec=False` 复用频谱。
 
-**本例将球谐度下限和上限设为 60 和 800，以缩短运行时间。** 用于研究时，请逐步提高上下限，确认日志中的实际计算阶数随之增加，并在目标震中距和频段内比较波形，直至结果收敛。
+**本例固定使用 60 和 800 两个球谐度参数，以缩短运行时间。** 如需自动估算慢度和球谐度，请将下方调用中的参数改为 `max_slowness=0`、`min_harmonic=0` 和 `max_harmonic=0`。此时默认以 `harmonic_tolerance=1e-4` 启用自适应截断。更改这些设置后需重算频谱。请在目标震中距和频段内分别检查位移和应力的收敛性。
+
+接收点与点源同深度时，建议选取大于零的震中距。若震中距为零，接收点恰好落在点源奇点上，[建库和读库程序](https://zhou-jiangcheng.github.io/pygrnwang/zh/api.html)会保留该节点的截断值并发出警告。
 
 ```python
 from pathlib import Path
@@ -235,7 +237,9 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 
 计算全波场时，QSSP2027 逐频率比较两个截断阶数下的谱，根据估计的截断误差选择差分阶数（0、1 或 2）。若点源的 Kummer 参考谱通过高阶留出检验，程序将解析求和参考项，并对残差做差分求和。两种存储模式采用同一算法，参考子午线剖面跨过 90° 时沿线方向保持连续。请查看日志中的 `Kummer fits` 和实际计算的球谐阶数。
 
-若已有的 QSSP2027 波形生成于零震中距修正或自适应求和更新之前，请重新合成。若径向谱与当前模型、网格及求解参数匹配，可设置 `cal_spec=False, check_finished=False` 复用径向谱。否则请设置 `cal_spec=True` 重算频谱。详见[数学推导第 9–10 节及第 16 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)。
+同深度、非零震中距时，求解器通过 Abel 极限计算拟合的参考项。若网格还包含与点源重合的节点，程序会单独处理该节点。
+
+升级至 `spectral_revision=3` 后，请重新预处理。自动估算或自适应截断时，设置 `cal_spec=True` 重算频谱。固定截断且容差为零时，请重新合成与点源同深度的波形，以及零震中距修正和自适应求和更新前的波形。仅当径向谱兼容时，才可设置 `cal_spec=False, check_finished=False` 复用频谱。详见[数学推导第 7、9–10 和 16 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)。
 
 ## 联系与反馈
 

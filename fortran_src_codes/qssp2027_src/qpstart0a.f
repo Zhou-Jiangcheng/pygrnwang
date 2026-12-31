@@ -17,6 +17,7 @@ c
       data eps/1.0d-08/
       data c2/(2.d0,0.d0)/
 c
+      call qp_hankel_psv(ly,0,.false.)
       c2mu=c2*cmu(ly)
       cxi=cla(ly)+c2mu
       cxp2=(kp(ly)*crrup(ly))**2

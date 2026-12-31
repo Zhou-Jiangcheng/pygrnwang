@@ -50,8 +50,9 @@
 | `time_reduction`、`time_reduction_velo` | QSSP 记录起时（s）和 QSEIS 折合速度（km/s），量纲不同 |
 | `green_before_p`、`t0`、`v0` | SPGRN2020 在 P 前预留的秒数。SPGRN2012 用 t0（s）和 v0（km/s）确定距离折合时间 |
 | `max_frequency`、`anti_alias` | 最高请求频率（Hz）和无量纲混叠抑制因子。后者通常取 0 与 1 之间的小正数 |
-| `max_slowness` | 慢度上限，s/km。SPGRN2020 的 0 选择全波场，QSSP 要求正值 |
-| `min_harmonic`、`max_harmonic` | QSSP 低频截断基数和球谐阶数上限。求和仍从零阶开始 |
+| `max_slowness` | 慢度上限，s/km。QSSP2027 的 0 表示根据速度模型和源、接收深度自动估算。SPGRN2020 的 0 选择全波场，QSSP2020 要求正值 |
+| `min_harmonic`、`max_harmonic` | QSSP 低频截断基数和球谐度上限，求和仍从零阶开始。QSSP2027 可分别设为 0 自动估算。上限为正值时须至少为 12 且不小于基数 |
+| `harmonic_tolerance` | QSSP2027 径向谱自适应截断的相对容差。0 关闭，取值范围为 `[0, 1)`。默认 `None` 在任一界限自动估算时取 `1e-4`，否则取 0 |
 | `gravity_fc`、`gravity_harmonic` | 自引力计算的频率与球谐阶数上限，同时为 0 时关闭 |
 | `cal_sph`、`cal_tor` | 分别控制球型与环型振动。需要完整三分量时通常都开启 |
 | `cal_gf`、`cal_spec` | SPGRN 用 1、QSSP 用 True 计算新频谱。复用前核对模型和频率网格 |

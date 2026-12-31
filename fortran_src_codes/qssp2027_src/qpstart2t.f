@@ -7,11 +7,25 @@ c
       integer*4 ldeg,ly,jh
       complex*16 cy(2)
 c
+      integer,allocatable,save :: last(:)
       real*8 teps
       complex*16 clm1,ca,cb
 c
       real*8 eps
       data eps/1.0d-08/
+c
+c     A new trial invalidates the per-layer SH cache. The SH degree
+c     limit can differ from the P-SV limit in the same layer.
+      if(.not.setzh12t)then
+        if(.not.allocated(last))allocate(last(lymax))
+        last=-1
+        setzh12t=.true.
+      endif
+      if(last(ly).lt.ldeg)then
+        last(ly)=max(ldeg,ldegsh(ly))
+        call spbh12(last(ly),radial_max,kt(ly)*crrup(ly),
+     &              zh12sh(0,1,ly))
+      endif
 c
       clm1=dcmplx(dble(ldeg-1),0.d0)
 c

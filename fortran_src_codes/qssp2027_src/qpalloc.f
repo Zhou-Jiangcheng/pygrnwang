@@ -29,6 +29,12 @@ c     work slots, four in compact mode on the reference meridian.
       logical :: compact_basis=.false.
       integer :: nbasis=1
       real*8 :: decay_limit=24.d0
+      logical :: harmonic_mode=.false.
+      real*8 :: harmonic_tol=0.d0
+      real*8,allocatable :: source_slow(:)
+      integer,allocatable :: source_base(:),source_cap(:)
+      integer :: radial_max=-1
+      integer,parameter :: nquad=200
       character*512 :: outprefix
 c     Receiver grid in input order. rec_depth is measured from the
 c     atmospheric top after reading the Earth model (metres).
@@ -156,4 +162,150 @@ c     weights avoid a density slope and a thin-shell subtraction.
      &                          +rho *(cross+2.d0*r**2))
       end function qplinmass
 c
+c     A finite exponential representation of the inverse powers keeps
+c     the add-back well conditioned at low degree. Use identical nodes
+c     for the finite subtraction and for the analytic infinite sum.
+      subroutine qp_plane_basis(n,basis,z,wt)
+      implicit none
+      integer,intent(in) :: n
+      real*8,intent(out) :: basis(0:n,-3:2),z(nquad),wt(3,nquad)
+      real*8,parameter :: x(4)=(/0.183434642495649805d0,
+     &  0.525532409916328986d0,0.796666477413626740d0,
+     &  0.960289856497536232d0/)
+      real*8,parameter :: w(4)=(/0.362683783378361983d0,
+     &  0.313706645877887287d0,0.222381034453374471d0,
+     &  0.101228536290376259d0/)
+      integer i,k,l,s,block
+      real*8 left,right,h,t,g
+      do l=0,n
+        basis(l,0)=1.d0
+        basis(l,1)=(l+0.5d0)/n
+        basis(l,2)=basis(l,1)**2
+      enddo
+      basis(:,-3:-1)=0.d0
+      left=0.d0
+      i=0
+      do block=1,nquad/8
+        right=64.d0*2.d0**(block-nquad/8)
+        h=0.5d0*(right-left)
+        do s=-1,1,2
+          do k=1,4
+            i=i+1
+            t=left+h*(1.d0+s*x(k))
+            z(i)=exp(-t/n)
+            wt(:,i)=h*w(k)*exp(-0.5d0*t/n)*(/1.d0,t,0.5d0*t*t/)
+            g=1.d0
+            do l=0,n
+              basis(l,-1)=basis(l,-1)+wt(1,i)*g
+              basis(l,-2)=basis(l,-2)+wt(2,i)*g
+              basis(l,-3)=basis(l,-3)+wt(3,i)*g
+              g=g*z(i)
+            enddo
+          enddo
+        enddo
+        left=right
+      enddo
+      end subroutine qp_plane_basis
+c
+      subroutine qp_plane_fit(n,a,j,ch,basis,c,ok)
+c     Fit the smooth high-degree symbol after removing the angular
+c     normalization. Reserve the top 15 percent for extrapolation tests.
+      implicit none
+      integer,intent(in) :: n,j,ch
+      complex*16,intent(in) :: a(0:n)
+      real*8,intent(in) :: basis(0:n,-3:2)
+      complex*16,intent(out) :: c(-3:2)
+      logical,intent(out) :: ok
+      integer,parameter :: power(8)=(/1,0,0,2,1,1,0,1/)
+      integer,parameter :: mlist(6)=(/0,0,0,1,1,2/)
+      integer m,l,k,h,p,hi,it,lo,mid,stride,ntst,nfit
+      real*8 r(-3:2,-3:2),qr(160,-3:2),b(160,-3:2)
+      real*8 norm,err,best,scale,v,projection,row(-3:2)
+      complex*16 data(160),hold(160),d(-3:2),resid(160)
+      ok=.false.
+      c=0.d0
+      if(n.lt.48)return
+      hi=power(ch)
+      if(j.eq.1.or.j.eq.4)hi=hi-1
+      m=mlist(j)
+      lo=3*n/5
+      mid=17*n/20
+      stride=1+n/512
+      nfit=0
+      ntst=0
+      do l=lo,n,stride
+        v=1.d0
+        if(m.ge.1)v=dble(l+1)
+        if(m.ge.2)v=v*dble(l+2)
+c       Fit exact powers, so quadrature roundoff cannot leak into
+c       the leading terms, which are singular close to the axis.
+        row(0:2)=basis(l,0:2)
+        row(-1)=1.d0/row(1)
+        row(-2)=row(-1)**2
+        row(-3)=row(-1)**3
+        if(l.le.mid)then
+          nfit=nfit+1
+          qr(nfit,:)=row
+          data(nfit)=a(l)*v
+        else
+          ntst=ntst+1
+          b(ntst,:)=row
+          hold(ntst)=a(l)*v
+        endif
+      enddo
+      scale=sum(abs(hold(:ntst))**2)
+      if(scale.le.tiny(1.d0))return
+      best=huge(1.d0)
+      do p=hi,-3,-1
+        r(:,p)=0.d0
+        do it=1,2
+          do k=hi,p+1,-1
+            projection=dot_product(qr(:nfit,k),qr(:nfit,p))
+            r(k,p)=r(k,p)+projection
+            qr(:nfit,p)=qr(:nfit,p)-projection*qr(:nfit,k)
+          enddo
+        enddo
+        norm=sqrt(sum(qr(:nfit,p)**2))
+        if(norm.le.1.d-12)exit
+        qr(:nfit,p)=qr(:nfit,p)/norm
+        r(p,p)=norm
+        resid(:ntst)=hold(:ntst)
+        do k=p,hi
+          d(k)=sum(qr(:nfit,k)*data(:nfit))
+          do h=p,k-1
+            d(k)=d(k)-r(k,h)*d(h)
+          enddo
+          d(k)=d(k)/r(k,k)
+          resid(:ntst)=resid(:ntst)-b(:ntst,k)*d(k)
+        enddo
+        err=sum(abs(resid(:ntst))**2)/scale
+        if(err.lt.0.25d0*best.and.err.le.1.d-5)then
+          ok=.true.
+          best=err
+          c(p:hi)=d(p:hi)
+          if(err.lt.1.d-20)exit
+        endif
+      enddo
+      end subroutine qp_plane_fit
+c
+      subroutine qp_plane_subtract(n,a,m,basis,c)
+      implicit none
+      integer,intent(in) :: n,m
+      complex*16,intent(inout) :: a(0:n)
+      real*8,intent(in) :: basis(0:n,-3:2)
+      complex*16,intent(in) :: c(-3:2)
+      integer l,k
+      real*8 beta
+      complex*16 ref
+      do l=m,n
+        beta=1.d0
+        if(m.ge.1)beta=beta/dble(l+1)
+        if(m.ge.2)beta=beta/dble(l+2)
+        ref=0.d0
+        do k=-3,2
+          ref=ref+basis(l,k)*c(k)
+        enddo
+        a(l)=a(l)-beta*ref
+      enddo
+      end subroutine qp_plane_subtract
       end module

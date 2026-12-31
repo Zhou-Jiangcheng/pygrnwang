@@ -13,7 +13,7 @@ c
       integer*4 i,ia,na,ly,istp,lyup,lylw,lwup
       integer*4 lya(4)
       real*8 xmin
-      complex*16 cldeg,cruplw,cxp,cxs
+      complex*16 cldeg,cruplw
 c
       complex*16 c1,c2
       data c1,c2/(1.d0,0.d0),(2.d0,0.d0)/
@@ -40,18 +40,6 @@ c
       cldeg=dcmplx(dble(ldeg),0.d0)
 c
       xmin=dsqrt(2.d0*dble(2*ldeg+1))
-c
-      if(.not.setzh12a)then
-        do ly=1,ly0
-          cxp=kp(ly)*crrup(ly)
-          call spbh12(ldegpsv(ly),ldegmax,cxp,zh12p(0,1,ly))
-          if(vsup(ly).gt.0.d0)then
-            cxs=ks(ly)*crrup(ly)
-            call spbh12(ldegpsv(ly),ldegmax,cxs,zh12sv(0,1,ly))
-          endif
-        enddo
-        setzh12a=.true.
-      endif
 c
       na=0
       if(.not.freesurf.or.lyup.gt.1)then

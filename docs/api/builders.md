@@ -24,6 +24,27 @@ Use `pygrnwang.create_qseis2027_bulk` or `pygrnwang.create_qssp2027_bulk`. Repla
 
 These options apply to the sequential, multiprocessing and MPI builders, including the QSSP waveform stage. Standalone programs default to `--text`. Use `--binary` at the command line or `binary=True` with `call_qseis2027` and `call_qssp2027`. Rebuild older executables before using the direct path. Use `check_finished=True` only with unchanged inputs and receiver batches. See [storage layouts](../guides/storage.md).
 
+### QSSP2027 harmonic truncation
+
+In `pre_process_qssp2027`, zero selects automatic estimation for each of the first three parameters independently.
+
+| Parameter | Zero | Positive value |
+| --- | --- | --- |
+| `max_slowness` | Estimate from the velocity model and depth geometry | Specify slowness in s/km |
+| `min_harmonic` | Estimate the low-frequency degree | Set the low-frequency baseline parameter. The sum still starts at degree zero. |
+| `max_harmonic` | Let the solver choose the upper degree | Enforce a hard ceiling of at least 12 and at least `min_harmonic` |
+| `harmonic_tolerance` | Disable adaptive refinement | Refine using a relative spectral tolerance below one |
+
+Omitting `harmonic_tolerance` or passing `None` selects `1e-4` when any of the first three settings is zero. Three positive settings retain the original fixed schedule. The tolerance controls the radial spectrum. Verify waveform accuracy separately, especially for near-source stress.
+
+Recompile QSSP2027 before building a library. The builder records the resolved tolerance and `spectral_revision=3` in `green_lib_info.json`. Automatic bounds, adaptive truncation and point sources with a receiver at the source depth require `QSSP2027 spectral revision 3` in the solver log. The builder rejects an older executable for these jobs.
+
+- For automatic or adaptive jobs, rerun preprocessing and use `cal_spec=True` after upgrading or changing the bounds or tolerance.
+- With fixed bounds and zero tolerance, resynthesize same-depth point-source traces. Use `cal_spec=False, check_finished=False` if the radial spectra are compatible.
+- For a point source at the receiver depth, the full-wave solver can sum the fitted high-degree reference at positive epicentral distances using its Abel limit. At **zero distance and equal depth** the point-source response is singular. The builder and reader issue a `RuntimeWarning` and retain the truncated value. Check which nodes enter interpolation, even for a request at positive distance. See the [QSSP2027 tutorial](../backends/qssp2027.md).
+
+If any frequency bins reach the degree ceiling or the path filter before meeting the tolerance, Python emits one `RuntimeWarning` per affected batch and retains the results. Inspect the individual bins in `GreenSpec/<source>/<first receiver>/qssp2027.log`. A separate `qssp2027-reuse.log` records synthesis from automatic or adaptive spectra so that the original convergence report remains available. A completed batch may still require a finer calculation.
+
 ### Rebuilding a library after the precision update
 
 In text mode both 2027 backends write nine significant digits for time and waveform columns. Binary waveforms use four bytes per sample. New metadata records `waveform_dtype="float32"` and `waveform_digits=9`. The solver uses double precision for propagation and gravity. QSSP intermediate spectra retain their native complex double format.

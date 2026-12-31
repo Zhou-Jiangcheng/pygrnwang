@@ -7,12 +7,14 @@ c     work space
 c
       integer*4 i,j,l,ir,ig,isg,is,is1,flen,iswap,nhypo,sdfsel,ierr
       integer*4 ipath,isurf
-      real*8 twindow,twinout,suppress,munit,sfe,sfn,sfz,omi
+      real*8 twindow,twinout,suppress,munit,sfe,sfn,sfz
       real*8 strike,dip,rake,depdif,dswap(14)
       character*512 grndir,outfile,fswap,record
       character*16 tag
       integer*4 ibasis,integrator
       logical*2 lswap
+      logical tolerance_set
+      tolerance_set=.false.
 c
 c     uniform receiver depth
 c     ======================
@@ -23,6 +25,11 @@ c
       read(unit,'(a)')record
       if(index(adjustl(record),'QSSP2027 ').eq.1)then
         read(record,*)tag,ibasis,decay_limit,integrator
+        read(record,*,iostat=ierr)tag,ibasis,decay_limit,integrator,
+     &                           harmonic_tol
+        if(ierr.gt.0.or..not.(harmonic_tol.ge.0.d0.and.
+     &      harmonic_tol.lt.1.d0))error stop 'Expected 0 <= tolerance < 1'
+        tolerance_set=ierr.eq.0
         if(ibasis.lt.0.or.ibasis.gt.2.or.integrator.lt.0.or.
      &     integrator.gt.1.or..not.(decay_limit.gt.0.d0.and.
      &     decay_limit.lt.huge(decay_limit)))error stop
@@ -90,11 +97,9 @@ c
       fcut=dble(nfcut-1)*df
       call skipdoc(unit)
       read(unit,*)slwmax
-      if(slwmax.le.0.d0)then
-        stop ' Error in qpgetinp: bad selection of max. slowness!'
-      else
-        slwmax=slwmax/KM2M
-      endif
+      if(.not.(slwmax.ge.0.d0.and.slwmax.lt.huge(slwmax)))
+     &  error stop 'Expected nonnegative finite maximum slowness'
+      slwmax=slwmax/KM2M
 c
       call skipdoc(unit)
       read(unit,*)suppress
@@ -155,105 +160,13 @@ c
       if(.not.(selpsv.or.selsh))then
         stop ' Error in qpgetinp: none of PSV and SH is selected!'
       endif
-      if(ldegcut.lt.ldegmin)ldegcut=ldegmin
-      ldegmin=min0(max0(1+ndmax,ldegmin),ldegcut)
-      ldegmax=ldegcut+1+ndmax
-c
-      omi=PI*fcut
-      if(idint(rearth*omi*slwmax).gt.ldegmax)then
-        write(*,'(a)')' Warning from qpgrnspec:'
-        write(*,'(a)')' Maximum harmonic degree not large enough!'
-        write(*,'(a,i6)')' Suggestion: increase the max. degree to >= ',
-     &                   1+idint(rearth*omi*slwmax)
-        write(*,'(a,f10.5,a)')' ... or decrease frequency cutoff to <=',
-     &                   dble(ldegcut)/(rearth*PI2*slwmax),' Hz'
-        write(*,'(a,f10.5,a)')' ... or decrease slowness cutoff to <=',
-     &                   dble(ldegcut)*KM2M/(rearth*omi),' s/km'
-        stop
-      endif
-c
-c
-      allocate(plm(0:ldegmax,0:2),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: plm not allocated!'
-      allocate(ul0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ul0 not allocated!'
-      allocate(vl0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: vl0 not allocated!'
-      allocate(wl0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: wl0 not allocated!'
-      allocate(el0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: el0 not allocated!'
-      allocate(fl0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: fl0 not allocated!'
-      allocate(gl0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: gl0 not allocated!'
-c
-      allocate(pl0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: pl0 not allocated!'
-      allocate(ql0(0:ldegmax,6),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ql0 not allocated!'
-c
-      allocate(urlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: urlm not allocated!'
-      allocate(utlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: utlm not allocated!'
-      allocate(uplm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: uplm not allocated!'
-c
-      allocate(grlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: grlm not allocated!'
-      allocate(gtlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: gtlm not allocated!'
-      allocate(gplm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: gplm not allocated!'
-c
-      allocate(errlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: errlm not allocated!'
-      allocate(ertlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ertlm not allocated!'
-      allocate(erplm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: erplm not allocated!'
-      allocate(etrlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: etrlm not allocated!'
-      allocate(ett0lm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ett0lm not allocated!'
-      allocate(ettalm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ettalm not allocated!'
-      allocate(ettblm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ettblm not allocated!'
-      allocate(etp0lm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: etp0lm not allocated!'
-      allocate(etpalm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: etpalm not allocated!'
-      allocate(etpblm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: etpblm not allocated!'
-      allocate(eprlm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: eprlm not allocated!'
-      allocate(ept0lm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: ept0lm not allocated!'
-      allocate(eptalm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: eptalm not allocated!'
-      allocate(eptblm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: eptblm not allocated!'
-      allocate(epp0lm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: epp0lm not allocated!'
-      allocate(eppalm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: eppalm not allocated!'
-      allocate(eppblm(0:ldegmax,6,0:ndmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgetinp: eppblm not allocated!'
-c
-      allocate(lyupp(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: lyupp not allocated!'
-      allocate(lyups(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: lyups not allocated!'
-      allocate(lyupt(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: lyupt not allocated!'
-      allocate(lylwp(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: lylwp not allocated!'
-      allocate(lylws(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: lylws not allocated!'
-      allocate(lylwt(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpgettinp: lylwt not allocated!'
+      if(ldegmin.lt.0.or.ldegcut.lt.0.or.
+     &   max(ldegmin,ldegcut).gt.huge(1)/32.or.
+     &   (ldegcut.gt.0.and.ldegcut.lt.max(12,ldegmin)))
+     &    error stop 'Invalid degree limits (0=auto, positive max >=12)'
+      harmonic_mode=ldegmin.eq.0.or.ldegcut.eq.0.or.slwmax.eq.0.d0
+      if(.not.tolerance_set.and.harmonic_mode)harmonic_tol=1.d-4
+      harmonic_mode=harmonic_mode.or.harmonic_tol.gt.0.d0
 c
 c     Green's function files
 c     ======================
@@ -299,9 +212,6 @@ c
       if(ierr.ne.0)stop ' Error in qpgettinp: nsg not allocated!'
       allocate(grnrr0(ngrn),stat=ierr)
       if(ierr.ne.0)stop 'Error in qpgetinp: grnrr0 not allocated!'
-      allocate(disk(0:ldegmax),stat=ierr)
-      if(ierr.ne.0)stop 'Error in qpgetinp: disk not allocated!'
-c
       do ig=1,ngrn
         call skipdoc(unit)
         read(unit,*)grndep(ig),grnrr0(ig),specfile(ig),grnsel(ig)
@@ -642,10 +552,6 @@ c
       read(unit,*)slwlwcut,slwupcut
       slwlwcut=slwlwcut/KM2M
       slwupcut=slwupcut/KM2M
-      if(slwupcut.gt.slwmax.or.slwlwcut.ge.slwupcut)then
-        slwlwcut=0.d0
-        slwupcut=slwmax
-      endif
       call skipdoc(unit)
       read(unit,*)nr
       if(nr.lt.0)error stop 'Negative station count'
@@ -881,3 +787,173 @@ c
       grmout=outfile(1:flen)//'_gravimeter.dat'
 c
       end
+c
+      subroutine qpharmonics
+c     Resolve the controls after source and receiver interfaces exist.
+c     The same pass runs on synthesis-only jobs, without reading stations.
+      use qpalloc
+      implicit none
+      integer ig,iz,ly,is,ir,limit,ierr,k
+      real*8 slow,ray,rs,b,guard,dynamic
+      write(*,'(a)')'QSSP2027 spectral revision 3'
+      allocate(source_slow(ngrn),source_base(ngrn),source_cap(ngrn))
+      source_slow=slwmax
+      source_base=0
+      source_cap=ldegcut
+      do ig=1,ngrn
+        is=lygrn(ig)
+        rs=rrup(is)
+        if(rs.le.0.d0)error stop 'Invalid source radius'
+        limit=0
+        do iz=1,ndepth
+          ir=rec_layer(iz)
+          if(rrup(ir).le.0.d0)error stop 'Invalid receiver radius'
+          if(slwmax.eq.0.d0)then
+c           Sample both sides of each discontinuity. Use S in solids
+c           and P in fluids; the limiting ray parameter is min(r/v).
+            ray=huge(1.d0)
+            do ly=min(is,ir),max(is,ir)
+              slow=merge(vsup(ly),vpup(ly),vsup(ly).gt.0.d0)
+              ray=min(ray,rrup(ly)/slow)
+              if(ly.gt.1)then
+                slow=merge(vslw(ly-1),vplw(ly-1),vslw(ly-1).gt.0.d0)
+                ray=min(ray,rrup(ly)/slow)
+              endif
+            enddo
+            source_slow(ig)=max(source_slow(ig),1.25d0*ray/rs)
+          endif
+          if(.not.harmonic_mode)cycle
+          b=max(abs(log(rs/rrup(ir))),grnrr0(ig)/rs)
+          if(ldegmin.eq.0)then
+            k=max(48,ceiling(6.d0/max(b,6.d0/2500.d0)))
+          else
+c           Preserve the legacy search (including exhausted-loop +1).
+            do k=10+ndmax,ldegmin
+              if(sqrt(dble(k)*dble(k-1))*abs(log(rs/rrup(ir)))
+     &            .gt.decay_limit)exit
+            enddo
+          endif
+          source_base(ig)=max(source_base(ig),k)
+          if(harmonic_tol.gt.0.d0)then
+c           A finite search budget is essential for nearly coincident
+c           depths. It is never interpreted as proof of convergence.
+            guard=(12.d0-2.d0*log(harmonic_tol))/max(b,1.d-3)
+            limit=max(limit,ceiling(guard))
+          endif
+        enddo
+        dynamic=PI2*rearth*fcut*source_slow(ig)
+        if(.not.(dynamic.ge.0.d0.and.dynamic.lt.huge(1)/32))
+     &    error stop 'Frequency/slowness exceeds degree index range'
+        if(ldegcut.gt.0.and.harmonic_mode.and.ldegcut.lt.ceiling(dynamic))
+     &    write(*,'(a,i0,a,i0)')'WARNING: degree limit below estimated band for source ',
+     &      ig,', suggested minimum=',ceiling(dynamic)
+        if(harmonic_mode.and.ldegcut.eq.0)
+     &    source_cap(ig)=max(source_base(ig),limit)+ceiling(dynamic)
+      enddo
+      slwmax=maxval(source_slow)
+      if(slwupcut.gt.slwmax.or.slwlwcut.ge.slwupcut)then
+        slwlwcut=0.d0
+        slwupcut=slwmax
+      endif
+      ldegcut=maxval(source_cap)
+      ldegmax=ldegcut+1+ndmax
+      if(harmonic_mode)then
+        write(*,'(a,es12.4,a,f12.6,a,i0)')
+     &   'QSSP2027 harmonic controls: tolerance=',harmonic_tol,
+     &   ' slowness (s/km)=',slwmax*KM2M,' limit=',ldegcut
+      else
+        ldegmin=min(max(1+ndmax,ldegmin),ldegcut)
+        if(int(rearth*PI*fcut*slwmax).gt.ldegmax)
+     &    error stop 'Increase maximum degree or reduce frequency/slowness'
+      endif
+c     Reserve the one-dimensional work arrays for the spectral header.
+c     The much larger radial tables grow only when a trial needs them.
+      allocate(nruku(0:ldegmax,lymax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: nruku not allocated!'
+c
+      allocate(disk(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpharmonics: disk not allocated!'
+c
+      allocate(plm(0:ldegmax,0:2),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: plm not allocated!'
+      allocate(ul0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ul0 not allocated!'
+      allocate(vl0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: vl0 not allocated!'
+      allocate(wl0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: wl0 not allocated!'
+      allocate(el0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: el0 not allocated!'
+      allocate(fl0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: fl0 not allocated!'
+      allocate(gl0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: gl0 not allocated!'
+c
+      allocate(pl0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: pl0 not allocated!'
+      allocate(ql0(0:ldegmax,6),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ql0 not allocated!'
+c
+      allocate(urlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: urlm not allocated!'
+      allocate(utlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: utlm not allocated!'
+      allocate(uplm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: uplm not allocated!'
+c
+      allocate(grlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: grlm not allocated!'
+      allocate(gtlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: gtlm not allocated!'
+      allocate(gplm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: gplm not allocated!'
+c
+      allocate(errlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: errlm not allocated!'
+      allocate(ertlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ertlm not allocated!'
+      allocate(erplm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: erplm not allocated!'
+      allocate(etrlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: etrlm not allocated!'
+      allocate(ett0lm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ett0lm not allocated!'
+      allocate(ettalm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ettalm not allocated!'
+      allocate(ettblm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ettblm not allocated!'
+      allocate(etp0lm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: etp0lm not allocated!'
+      allocate(etpalm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: etpalm not allocated!'
+      allocate(etpblm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: etpblm not allocated!'
+      allocate(eprlm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: eprlm not allocated!'
+      allocate(ept0lm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: ept0lm not allocated!'
+      allocate(eptalm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: eptalm not allocated!'
+      allocate(eptblm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: eptblm not allocated!'
+      allocate(epp0lm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: epp0lm not allocated!'
+      allocate(eppalm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: eppalm not allocated!'
+      allocate(eppblm(0:ldegmax,6,0:ndmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: eppblm not allocated!'
+c
+      allocate(lyupp(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: lyupp not allocated!'
+      allocate(lyups(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: lyups not allocated!'
+      allocate(lyupt(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: lyupt not allocated!'
+      allocate(lylwp(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: lylwp not allocated!'
+      allocate(lylws(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: lylws not allocated!'
+      allocate(lylwt(0:ldegmax),stat=ierr)
+      if(ierr.ne.0)stop ' Error in qpharmonics: lylwt not allocated!'
+c
+      end subroutine qpharmonics

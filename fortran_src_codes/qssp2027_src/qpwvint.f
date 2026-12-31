@@ -14,7 +14,11 @@ c
       real*8,allocatable :: delta_w(:,:),measure(:,:)
       complex*16,allocatable :: probe(:,:)
       complex*16 coeff(0:3,8,6)
-      logical hasref
+      logical hasref,plane,axis_only
+      integer pass,npass
+      real*8,allocatable :: basis(:,:)
+      real*8 nodes(nquad),weights(3,nquad)
+      complex*16 extra(0:3,8,6)
       real*8 f,x,dt0,df0,rn,re,azi,bazi,rrs
       complex*16 cll1,cp0,cp1,cp2,wavelet,muer,lamr,ksir,rrr,srt,srp
       complex*16 cfac,ca,cb,dur,dut,dup,eii,dgr,dgt,dgp
@@ -343,6 +347,15 @@ c
           slwcut=1.d0/vpup(lys)
         endif
         fullwave=slwlwcut.le.0.d0.and.slwupcut.ge.dmin1(slwmax,slwcut)
+        plane=fullwave.and.lys.eq.lyr.and.grnrr0(ig).le.0.d0
+        npass=1
+        if(plane)then
+          if(any(dis(isg1(ig):isg2(ig),:).eq.0.d0))then
+            npass=2
+            write(*,'(a)')'WARNING: coincident point source and receiver; '
+     &           //'finite-band value only, physically singular'
+          endif
+        endif
 c
         lfused=0
         do lf=1,nfcut
@@ -410,8 +423,12 @@ c
 c
 c         The taper belongs to a particular difference order. Build
 c         it once per frequency and share it across receiver pairs.
+c         Process exact coincidence on the original finite spectrum.
+c         The off-axis Abel limit is undefined at the point source.
+          do pass=1,npass
+          axis_only=pass.lt.npass
           call prepare_reference
-          nd=merge(ndmax,0,fullwave.and.ldegf.ge.12)
+          nd=merge(ndmax,0,fullwave.and.ldegf.ge.12.and..not.axis_only)
           ldegneed=0
           ldeglw=ldegmax
           do id=0,nd
@@ -982,6 +999,7 @@ c
             wavelet=wvf(lf,is)
      &             *cdexp(-dcmplx(-fi,f)*dcmplx(PI2*togs(is),0.d0))
             do ir=1,nr
+              if(npass.eq.2.and.(axis_only.neqv.(dis(is,ir).eq.0.d0)))cycle
 c             All active orders share the Legendre table.
               pair=int(is-isg1(ig),8)*nr+ir
               if(pair.le.ncache)then
@@ -1063,8 +1081,14 @@ c
               endif
 c
               call choose_orders(dble(ssf(is,ir)))
-              if(hasref)call restore_reference(dble(csd(is,ir)),
-     &             dble(ssd(is,ir)),dble(ssf(is,ir)))
+              if(hasref)then
+                call restore_reference(dble(csd(is,ir)),dble(ssd(is,ir)),
+     &               dble(ssf(is,ir)),zref,coeff)
+                if(plane)then
+                  call restore_inverse(dble(csd(is,ir)),dble(ssd(is,ir)),
+     &                                 dble(ssf(is,ir)))
+                endif
+              endif
               do id=0,nd
                 if(all(gain(id,:).eq.0.d0))cycle
                 do ldeg=bounds(1,id),bounds(4,id)
@@ -1187,7 +1211,8 @@ c
               enddo
             enddo
           enddo
-          write(*,'(i6,a,f10.4,3(a,i5))')lf,'.',1.0d+03*f,
+          enddo
+          write(*,'(i6,a,f10.4,3(a,i0))')lf,'.',1.0d+03*f,
      &                        ' mHz: spectra read: ',ldegf,
      &                        ', used: ',ldeglw,' - ',ldegneed
           lfused=lf
@@ -1238,13 +1263,20 @@ c     derivative terms. Never extend an intentional slowness or disk cut.
       real*8 rho
       coeff=0.d0
       hasref=.false.
-      if(.not.fullwave.or.grnrr0(ig).gt.0.d0.or.ldegf.lt.48)return
+      if(axis_only.or..not.fullwave.or.grnrr0(ig).gt.0.d0.or.ldegf.lt.48)return
       if(min(rrs,dble(rrr)).le.0.d0)return
       zref=min(rrs,dble(rrr))/max(rrs,dble(rrr))
       rho=-dble(ldegf)*log(zref)
 c     A short tail cannot constrain extrapolation over many e-folds.
 c     A very long tail needs no analytic continuation.
-      if(rho.lt.3.d0.or.rho.gt.24.d0)return
+      if(plane)then
+        zref=1.d0
+        extra=0.d0
+        allocate(basis(0:ldegf,-3:2))
+        call qp_plane_basis(ldegf,basis,nodes,weights)
+      else if(rho.lt.3.d0.or.rho.gt.24.d0)then
+        return
+      endif
       do m=0,2
         do l=m,ldegf
           refbase(l)=zref**l
@@ -1269,6 +1301,7 @@ c     A very long tail needs no analytic continuation.
           endif
         enddo
       enddo
+      if(allocated(basis))deallocate(basis)
       end subroutine prepare_reference
 c
       subroutine fit_reference(a,j,channel)
@@ -1280,6 +1313,28 @@ c     Predict the withheld top 15% before allowing an infinite add-back.
       real*8 r(0:3,0:3),norm,err,power,delta,scale
       complex*16 c(0:3),v
       real*8 best
+      complex*16 cp(-3:2)
+      real*8 offset
+      logical valid
+      if(plane)then
+        call qp_plane_fit(ldegf,a,j,channel,basis,cp,valid)
+        if(.not.valid)return
+        call qp_plane_subtract(ldegf,a,orders(j),basis,cp)
+c       restore_reference differentiates exp(t*(l/n-1)); translate
+c       y=(l+1/2)/n to that coordinate before taking the Abel limit.
+c       For m=0, (z*d/dz + 1/2)G vanishes identically at z=1
+c       off the axis. Drop this contact term after subtraction,
+c       before combining nearly cancelling Taylor coefficients.
+        if(orders(j).eq.0)cp(1)=0.d0
+        offset=1.d0+0.5d0/ldegf
+        coeff(0,channel,j)=cp(0)+offset*(cp(1)+offset*cp(2))
+        coeff(1,channel,j)=cp(1)+2.d0*offset*cp(2)
+        coeff(2,channel,j)=cp(2)
+        extra(1:3,channel,j)=cp(-1:-3:-1)
+        nfit=nfit+1
+        hasref=.true.
+        return
+      endif
       degree=-1
       best=huge(1.d0)
       n=ldegf
@@ -1363,19 +1418,18 @@ c
       enddo
       end function inverse
 c
-      subroutine restore_reference(cx,sx,q)
+      subroutine restore_reference(cx,sx,q,radius,amplitude)
 c     Evaluate the generating function and its x derivatives at
 c     z exp(t/L). Multiplication by exp(-t) centers the powers at L.
-      real*8,intent(in) :: cx,sx,q
+      real*8,intent(in) :: cx,sx,q,radius
+      complex*16,intent(in) :: amplitude(0:3,8,6)
       real*8,parameter :: one(0:3)=(/1.d0,0.d0,0.d0,0.d0/)
       real*8,parameter :: fact(0:3)=(/1.d0,1.d0,2.d0,6.d0/)
       real*8 z(0:3),h(0:3),root(0:3),t(0:3),b(0:3),u(0:3)
       real*8 g(0:3),gx(0:3),gxx(0:3),a(0:3),v(0:3),ax(0:3)
-      real*8 y(0:3),dy(0:3),qy(0:3),htt(0:3),hpp(0:3),htp(0:3)
-      complex*16 c(0:3,8),tv,pv,vr,vp
-      integer k,j,m
+      integer k,m
       do k=0,3
-        z(k)=zref/dble(ldegf)**k/fact(k)
+        z(k)=radius/dble(ldegf)**k/fact(k)
       enddo
       h=mul(one-z,one-z)+2.d0*q*z
       root(0)=sqrt(h(0))
@@ -1394,72 +1448,117 @@ c     z exp(t/L). Multiplication by exp(-t) centers the powers at L.
         ax=2.d0*mul(v,v)+m*(mul(u,u)+mul(mul(b,v),t))
         gx=mul(g,a)
         gxx=mul(g,mul(a,a)+ax)
-        select case(m)
-        case(0)
-          y=g
-          dy=-sx*gx
-          qy=0.d0
-          hpp=-cx*gx
-          htt=hpp+sx*sx*gxx
-          htp=0.d0
-        case(1)
-          y=sx*g
-          dy=cx*g-sx*sx*gx
-          qy=-g
-          htp=sx*gx
-          hpp=-y-cx*htp
-          htt=-y-3.d0*cx*htp+sx**3*gxx
-        case(2)
-          y=sx*sx*g
-          dy=sx*(2.d0*cx*g-sx*sx*gx)
-          qy=2.d0*sx*g
-          htp=2.d0*(cx*g-sx*sx*gx)
-          hpp=(2.d0*cx*cx-4.d0)*g-cx*sx*sx*gx
-          htt=2.d0*(cx*cx-sx*sx)*g-5.d0*cx*sx*sx*gx+sx**4*gxx
-        end select
-        do j=1,6
-          if(orders(j).ne.m)cycle
-          do k=0,3
-            c(k,:)=coeff(k,:,j)*wavelet*fact(k)
-          enddo
-          if(needg)then
-            gr_sum(j)=gr_sum(j)+sum(c(:,8)*y)
-            gt_sum(j)=gt_sum(j)+sum(c(:,7)*dy)/rrr
-            if(j.ge.4)gp_sum(j)=gp_sum(j)+sum(c(:,7)*qy)/rrr
-          endif
-          if(.not.needuv)cycle
-          tv=sum(c(:,2)*dy-c(:,3)*qy)
-          pv=sum(c(:,2)*qy-c(:,3)*dy)
-          if(needu)then
-            ur_sum(j)=ur_sum(j)+sum(c(:,1)*y)
-            ut_sum(j)=ut_sum(j)+tv
-            if(j.ge.4)up_sum(j)=up_sum(j)+pv
-          endif
-          if(.not.grad)cycle
-          vr=(sum(c(:,1)*dy)-tv)/rrr
-          vp=(sum(c(:,1)*qy)-pv)/rrr
-          rt_sum(j)=rt_sum(j)+vr
-          if(j.ge.4)rp_sum(j)=rp_sum(j)+vp
-          if(abs(muer).gt.0.d0)then
-            tr_sum(j)=tr_sum(j)+sum(c(:,5)*dy-c(:,6)*qy)/muer-vr
-            if(j.ge.4)pr_sum(j)=pr_sum(j)
-     &                         +sum(c(:,5)*qy-c(:,6)*dy)/muer-vp
-          else
-            tr_sum(j)=tr_sum(j)+vr
-            if(j.ge.4)pr_sum(j)=pr_sum(j)+vp
-          endif
-          if(j.ge.4)then
-            tp_sum(j)=tp_sum(j)+sum(c(:,2)*htp+c(:,3)*hpp)/rrr
-            pt_sum(j)=pt_sum(j)+sum(c(:,2)*htp-c(:,3)*htt)/rrr
-          endif
-          if(.not.tensor)cycle
-          rr_sum(j)=rr_sum(j)+sum(c(:,4)*y-lamr/rrr
-     &                 *(2.d0*c(:,1)*y+c(:,2)*(htt+hpp)))/ksir
-          tt_sum(j)=tt_sum(j)+sum(c(:,1)*y+c(:,2)*htt-c(:,3)*htp)/rrr
-          pp_sum(j)=pp_sum(j)+sum(c(:,1)*y+c(:,2)*hpp+c(:,3)*htp)/rrr
-        enddo
+        call project_reference(cx,sx,m,g,gx,gxx,amplitude,fact)
       enddo
       end subroutine restore_reference
+c
+      subroutine restore_inverse(cx,sx,q)
+c     Sum the three real kernels before projecting the six moments.
+c     The Laplace nodes need no Taylor derivatives in degree.
+      real*8,intent(in) :: cx,sx,q
+      real*8,parameter :: unity(0:3)=1.d0
+      real*8 z,h,root,t,b,u,v,w,a,ax
+      real*8 g(0:3,0:2),gx(0:3,0:2),gxx(0:3,0:2),wg(3)
+      integer i,m
+      g=0.d0
+      gx=0.d0
+      gxx=0.d0
+      do i=1,nquad
+        z=nodes(i)
+        h=(1.d0-z)**2+2.d0*q*z
+        root=sqrt(h)
+        t=1.d0/root
+        b=z/(1.d0-z+q*z+root)
+        u=b*(1.d0+t)
+        v=z/h
+        w=t
+        do m=0,2
+          a=v+m*u
+          ax=2.d0*v*v+m*(u*u+b*v*t)
+          wg=weights(:,i)*w
+          g(1:3,m)=g(1:3,m)+wg
+          gx(1:3,m)=gx(1:3,m)+wg*a
+          gxx(1:3,m)=gxx(1:3,m)+wg*(a*a+ax)
+          w=w*b
+        enddo
+      enddo
+      do m=0,2
+        call project_reference(cx,sx,m,g(:,m),gx(:,m),gxx(:,m),extra,unity)
+      enddo
+      end subroutine restore_inverse
+c
+      subroutine project_reference(cx,sx,m,g,gx,gxx,amplitude,fact)
+      real*8,intent(in) :: cx,sx,g(0:3),gx(0:3),gxx(0:3),fact(0:3)
+      integer,intent(in) :: m
+      complex*16,intent(in) :: amplitude(0:3,8,6)
+      real*8 y(0:3),dy(0:3),qy(0:3),htt(0:3),hpp(0:3),htp(0:3)
+      complex*16 c(0:3,8),tv,pv,vr,vp
+      integer k,j
+      select case(m)
+      case(0)
+        y=g
+        dy=-sx*gx
+        qy=0.d0
+        hpp=-cx*gx
+        htt=hpp+sx*sx*gxx
+        htp=0.d0
+      case(1)
+        y=sx*g
+        dy=cx*g-sx*sx*gx
+        qy=-g
+        htp=sx*gx
+        hpp=-y-cx*htp
+        htt=-y-3.d0*cx*htp+sx**3*gxx
+      case(2)
+        y=sx*sx*g
+        dy=sx*(2.d0*cx*g-sx*sx*gx)
+        qy=2.d0*sx*g
+        htp=2.d0*(cx*g-sx*sx*gx)
+        hpp=(2.d0*cx*cx-4.d0)*g-cx*sx*sx*gx
+        htt=2.d0*(cx*cx-sx*sx)*g-5.d0*cx*sx*sx*gx+sx**4*gxx
+      end select
+      do j=1,6
+        if(orders(j).ne.m)cycle
+        do k=0,3
+          c(k,:)=amplitude(k,:,j)*wavelet*fact(k)
+        enddo
+        if(needg)then
+          gr_sum(j)=gr_sum(j)+sum(c(:,8)*y)
+          gt_sum(j)=gt_sum(j)+sum(c(:,7)*dy)/rrr
+          if(j.ge.4)gp_sum(j)=gp_sum(j)+sum(c(:,7)*qy)/rrr
+        endif
+        if(.not.needuv)cycle
+        tv=sum(c(:,2)*dy-c(:,3)*qy)
+        pv=sum(c(:,2)*qy-c(:,3)*dy)
+        if(needu)then
+          ur_sum(j)=ur_sum(j)+sum(c(:,1)*y)
+          ut_sum(j)=ut_sum(j)+tv
+          if(j.ge.4)up_sum(j)=up_sum(j)+pv
+        endif
+        if(.not.grad)cycle
+        vr=(sum(c(:,1)*dy)-tv)/rrr
+        vp=(sum(c(:,1)*qy)-pv)/rrr
+        rt_sum(j)=rt_sum(j)+vr
+        if(j.ge.4)rp_sum(j)=rp_sum(j)+vp
+        if(abs(muer).gt.0.d0)then
+          tr_sum(j)=tr_sum(j)+sum(c(:,5)*dy-c(:,6)*qy)/muer-vr
+          if(j.ge.4)pr_sum(j)=pr_sum(j)
+     &                         +sum(c(:,5)*qy-c(:,6)*dy)/muer-vp
+        else
+          tr_sum(j)=tr_sum(j)+vr
+          if(j.ge.4)pr_sum(j)=pr_sum(j)+vp
+        endif
+        if(j.ge.4)then
+          tp_sum(j)=tp_sum(j)+sum(c(:,2)*htp+c(:,3)*hpp)/rrr
+          pt_sum(j)=pt_sum(j)+sum(c(:,2)*htp-c(:,3)*htt)/rrr
+        endif
+        if(.not.tensor)cycle
+        rr_sum(j)=rr_sum(j)+sum(c(:,4)*y-lamr/rrr
+     &                 *(2.d0*c(:,1)*y+c(:,2)*(htt+hpp)))/ksir
+        tt_sum(j)=tt_sum(j)+sum(c(:,1)*y+c(:,2)*htt-c(:,3)*htp)/rrr
+        pp_sum(j)=pp_sum(j)+sum(c(:,1)*y+c(:,2)*hpp+c(:,3)*htp)/rrr
+      enddo
+      end subroutine project_reference
 c
       subroutine assess_tail
 c     Compare two actual cutoffs before undoing the difference. The

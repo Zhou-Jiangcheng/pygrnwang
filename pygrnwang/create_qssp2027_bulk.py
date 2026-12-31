@@ -8,6 +8,7 @@ from ._qssp2027 import basis_mode as _basis_mode, trace_names
 from .create_qssp2020_bulk import _get_mpi, _load_green_info
 from .create_qssp2027 import (
     GRAVITY_INTEGRAL,
+    SPECTRAL_REVISION,
     _folders,
     _input_text,
     _matching_traces,
@@ -18,6 +19,7 @@ from .create_qssp2027 import (
     create_inp_qssp2027,
     mt_com_list,
     qssp_sampling_num,
+    resolve_harmonic_tolerance,
 )
 from .pytaup import create_tpts_table, taup_create_npz_file
 from .utils import (
@@ -43,6 +45,7 @@ def pre_process_qssp2027(
     dist_range, delta_dist, path_nd=None, earth_model_layer_num=None,
     physical_dispersion=0, check_finished_tpts_table=False,
     receiver_depth_batch_size=None, expos=24.0, analytic_decay=True, basis_mode="spgrn",
+    harmonic_tolerance=None,
 ):
     """Prepare the same distance grid and eleven output flags as QSSP2020.
 
@@ -50,6 +53,14 @@ def pre_process_qssp2027(
     stations (10 per polar vector, 20 per symmetric tensor, 8 per axial
     vector and 4 per scalar). "full" writes all six RTP responses per
     component. The time grid and physical output definitions are identical.
+
+    Set max_slowness, min_harmonic or max_harmonic to zero for automatic
+    selection of that bound. A positive max_harmonic is a hard ceiling.
+    With any automatic bound, harmonic_tolerance defaults to 1e-4. With
+    three positive bounds it defaults to zero (the fixed schedule).
+    A positive tolerance below one requests adaptive truncation. The
+    spectral error estimate does not bound time-domain waveform errors.
+    Recompute spectra after changing any of these four controls.
 
     receiver_depth_batch_size limits receivers per solver invocation. None
     groups all receivers at each source depth. The prepared batch order stays
@@ -70,8 +81,11 @@ def pre_process_qssp2027(
     df = (fft_size - 1) / (fft_size * spec_time_window)
     if not df / 2 <= max_frequency <= 0.5 / sampling_interval:
         raise ValueError("max_frequency must include a positive frequency bin and not exceed Nyquist")
-    if not (max_slowness > 0 and math.isfinite(expos) and expos > 0 and analytic_decay in (0, 1)):
-        raise ValueError("Require positive max_slowness and expos, and analytic_decay in (0, 1)")
+    harmonic_tolerance = resolve_harmonic_tolerance(
+        max_slowness, min_harmonic, max_harmonic, harmonic_tolerance
+    )
+    if not (math.isfinite(expos) and expos > 0 and analytic_decay in (0, 1)):
+        raise ValueError("Require positive expos and analytic_decay in (0, 1)")
     if len(output_observables) != 11 or not any(output_observables) or any(
         x not in (0, 1) for x in output_observables
     ):
@@ -102,16 +116,17 @@ def pre_process_qssp2027(
     info = dict(
         backend="qssp2027", basis_mode=basis_mode, processes_num=processes_num,
         gravity_integral=GRAVITY_INTEGRAL, waveform_dtype="float32", waveform_digits=9,
-        event_depth_list=sources,
+        spectral_revision=SPECTRAL_REVISION, event_depth_list=sources,
         receiver_depth_list=receivers, receiver_depth_batch_size=receiver_depth_batch_size,
         receiver_depth_batches=batches, spec_time_window=spec_time_window,
         sampling_interval=sampling_interval, max_frequency=max_frequency,
-        max_slowness=max_slowness, anti_alias=anti_alias,
+        max_slowness=float(max_slowness), anti_alias=anti_alias,
         turning_point_filter=turning_point_filter, turning_point_d1=turning_point_d1,
         turning_point_d2=turning_point_d2, free_surface_filter=free_surface_filter,
         gravity_fc=gravity_fc, gravity_harmonic=gravity_harmonic,
-        cal_sph=cal_sph, cal_tor=cal_tor, min_harmonic=min_harmonic,
-        max_harmonic=max_harmonic, source_radius=source_radius,
+        cal_sph=cal_sph, cal_tor=cal_tor, min_harmonic=int(min_harmonic),
+        max_harmonic=int(max_harmonic), harmonic_tolerance=harmonic_tolerance,
+        source_radius=source_radius,
         source_duration=source_duration, output_observables=list(map(int, output_observables)),
         time_window=time_window, sampling_num=qssp_sampling_num(time_window, sampling_interval),
         time_reduction=time_reduction, grn_dist_range=list(dist_range), grn_delta_dist=delta_dist,

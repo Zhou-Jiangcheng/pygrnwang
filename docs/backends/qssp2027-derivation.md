@@ -1,6 +1,6 @@
 # QSSP2027 mathematical derivation
 
-Start from momentum and mass balance in a self-gravitating Earth and derive the radial equations for each spherical harmonic. Sections 5–6 recover receivers across fluid–solid interfaces and on either side of the source. Sections 17–19 derive the independent Green functions and the gravity integral for shells with a linear density profile.
+Start from momentum and mass balance in a self-gravitating Earth and derive the radial equations for each spherical harmonic. Sections 5–6 recover receivers across fluid–solid interfaces and on either side of the source. Section 7 derives the automatic degree estimate and the frequency-dependent stopping test. Section 10 derives the Abel limit at the source depth and the choice of difference order during synthesis. Sections 17–19 derive the independent Green functions and the gravity integral for shells with a linear density profile.
 
 Equation and section numbers follow the [full manual](qssp2027.md). See Sections 12–13 there for standalone runs and Python library construction. [Fortran source](https://github.com/Zhou-Jiangcheng/qssp2027)
 

@@ -1,8 +1,26 @@
 """Reflection symmetry of a QSSP meridional reference station."""
 
+import warnings
+
 import numpy as np
 
 from .create_qssp2020 import _component_suffixes, output_type_list
+
+
+def same_depth_point(info, source, receiver):
+    """Use the depth precision of the actual Fortran input and directory names."""
+    return (info.get("source_radius", 0) <= 0
+            and round(float(source), 2) == round(float(receiver), 2))
+
+
+def warn_coincident_point():
+    """Keep the raw zero-distance node while making its interpretation explicit."""
+    warnings.warn(
+        "Coincident QSSP2027 point source and receiver. The zero-distance node "
+        "holds a truncated series at a physical singularity. Interpolation "
+        "using this node can depend on the degree cutoff.",
+        RuntimeWarning, stacklevel=3,
+    )
 
 
 def basis_mode(info):

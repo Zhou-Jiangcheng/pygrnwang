@@ -19,6 +19,7 @@ c
       data c0,c1,c2,c3/(0.d0,0.d0),(1.d0,0.d0),
      &                 (2.d0,0.d0),(3.d0,0.d0)/
 c
+      call qp_hankel_psv(ly,ldeg,.true.)
       cldeg=dcmplx(dble(ldeg),0.d0)
       c2mu=c2*cmu(ly)
       cxi=cla(ly)+c2mu
@@ -101,3 +102,28 @@ c
 c
       return
       end
+c
+      subroutine qp_hankel_psv(ly,ldeg,need_sv)
+c     Only radiation boundaries need Hankel ratios. qpgrnspec clears
+c     setzh12a for each trial, including after a radial-table resize.
+      use qpalloc
+      implicit none
+      integer,intent(in) :: ly,ldeg
+      logical,intent(in) :: need_sv
+      integer,allocatable,save :: last(:,:)
+      integer n
+      if(.not.setzh12a)then
+        if(.not.allocated(last))allocate(last(lymax,2))
+        last=-1
+        setzh12a=.true.
+      endif
+      n=max(ldeg,ldegpsv(ly))
+      if(last(ly,1).lt.ldeg)then
+        call spbh12(n,radial_max,kp(ly)*crrup(ly),zh12p(0,1,ly))
+        last(ly,1)=n
+      endif
+      if(need_sv.and.last(ly,2).lt.ldeg)then
+        call spbh12(n,radial_max,ks(ly)*crrup(ly),zh12sv(0,1,ly))
+        last(ly,2)=n
+      endif
+      end subroutine qp_hankel_psv

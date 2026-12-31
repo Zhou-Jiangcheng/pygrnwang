@@ -5,6 +5,16 @@
 - [QSEIS2027](backends/qseis2027.md) and [QSSP2027](backends/qssp2027.md)
   correct the zero-distance limits for sources and receivers at different
   depths. Rebuild affected QSEIS2027 libraries.
+- QSSP2027 can estimate slowness and spherical harmonic degrees and refine
+  the cutoff at each frequency. Set `max_slowness=0`, `min_harmonic=0`
+  and `max_harmonic=0` for automatic bounds. The default relative tolerance
+  is then `1e-4`. Recompile QSSP2027 and recompute spectra when switching
+  to these [new settings](api/builders.md).
+- QSSP2027 updates the adaptive cutoff and the synthesis of point-source
+  traces at equal depth and nonzero distance. Recompute automatic or adaptive
+  spectra and resynthesize affected fixed-degree traces. See the
+  [revision 3 migration instructions](api/builders.md). The reader warns
+  when a sample at the source itself enters the result.
 - QSSP2027 now estimates truncation error to select the difference order
   and uses a Kummer reference when the high-degree spectrum passes a
   validation check. Resynthesize older waveforms. Compatible radial spectra

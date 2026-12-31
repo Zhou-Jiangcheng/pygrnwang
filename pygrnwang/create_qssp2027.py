@@ -2,11 +2,14 @@
 
 import hashlib
 import json
+import math
+import warnings
+from numbers import Integral, Real
 from pathlib import Path
 
 import numpy as np
 
-from ._qssp2027 import basis_mode, trace_names
+from ._qssp2027 import basis_mode, same_depth_point, trace_names, warn_coincident_point
 from .create_qssp2020 import (
     check_spec_qssp2020 as check_spec_qssp2027,
     create_dir_qssp2020 as create_dir_qssp2027,
@@ -28,6 +31,42 @@ GRAVITY_INTEGRAL = "linear-density-shell-v2"
 # Updating the angular synthesis invalidates traces but leaves radial spectra usable.
 ANGULAR_SYNTHESIS = "kummer-v4"
 
+# Only the adaptive schedule changes radial spectra. The same-depth point
+# correction is a synthesis change even on fixed-degree runs.
+SPECTRAL_REVISION = 3
+
+
+def resolve_harmonic_tolerance(max_slowness, min_harmonic, max_harmonic, harmonic_tolerance=None):
+    """Validate the spectral controls and resolve the optional relative tolerance.
+
+    Zero selects an automatic bound for each control independently. Omitting
+    the tolerance selects 1e-4 for automatic inputs or the original fixed
+    schedule for three positive controls. Explicit zero disables refinement.
+    """
+    if (isinstance(max_slowness, bool) or not isinstance(max_slowness, Real)
+            or not math.isfinite(max_slowness) or max_slowness < 0):
+        raise ValueError("max_slowness must be finite and nonnegative (0 for automatic)")
+    for name, degree in (("min_harmonic", min_harmonic), ("max_harmonic", max_harmonic)):
+        # Match the Fortran index guard for intermediate degree arithmetic.
+        if (isinstance(degree, bool) or not isinstance(degree, Integral)
+                or not 0 <= degree <= (2**31 - 1) // 32):
+            raise ValueError(f"{name} must be an integer in [0, 67108863] (0 for automatic)")
+    if max_harmonic and max_harmonic < max(12, min_harmonic):
+        raise ValueError("A positive max_harmonic must be at least 12 and >= min_harmonic")
+    if harmonic_tolerance is None:
+        return 0.0 if max_slowness and min_harmonic and max_harmonic else 1e-4
+    if (isinstance(harmonic_tolerance, bool) or not isinstance(harmonic_tolerance, Real)
+            or not 0 <= harmonic_tolerance < 1):
+        raise ValueError("harmonic_tolerance must be in [0, 1) or None")
+    return float(harmonic_tolerance)
+
+
+def _harmonic_field(info):
+    """Keep the original header and cache key for fixed, positive inputs."""
+    controls = info["max_slowness"], info["min_harmonic"], info["max_harmonic"]
+    tolerance = resolve_harmonic_tolerance(*controls, info.get("harmonic_tolerance"))
+    return f" {tolerance:.17g}" if tolerance or not all(controls) else ""
+
 
 def create_locs(points, time_reduction):
     """Preserve double-precision station coordinates, including sub-metre offsets."""
@@ -46,8 +85,9 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
     """Render a complete independent input. Paths are relative to the library root."""
     model = (root / "qssp2027_model.dat").read_text(encoding="ascii")
     src = f"{source:.2f}"
+    controls = _harmonic_field(info)
     rows = [
-        f"QSSP2027 1 {info['expos']:.17g} {int(info['analytic_decay'])}",
+        f"QSSP2027 1 {info['expos']:.17g} {int(info['analytic_decay'])}{controls}",
         f"MULTI {len(depths)}",
     ]
     for z in depths:
@@ -66,6 +106,8 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
     # The spectrum depends on the ordered receiver set. Wavelet, stations
     # and requested output components enter only during synthesis.
     signature = "\n".join((GRAVITY_INTEGRAL, header, model))
+    if controls:
+        signature += f"\nautomatic-v{SPECTRAL_REVISION}"
     spectral_key = hashlib.sha256(signature.encode("ascii")).hexdigest()
     # Compact and full waveforms share exactly the same radial spectra.
     if basis_mode(info) == "spgrn":
@@ -79,6 +121,8 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
         f"0 {info['max_slowness']:.17g}\n{len(stations)}\n" + "".join(stations)
     )
     tag = "spgrn:" if basis_mode(info) == "spgrn" else ""
+    if any(same_depth_point(info, source, z) for z in depths):
+        tag += f"same-depth-v{SPECTRAL_REVISION}:"
     # Text and native binary represent the same float32 traces.
     trace_key = hashlib.sha256(
         (spectral_key + ":float32-9:" + ANGULAR_SYNTHESIS + ":" + tag + body).encode("ascii")
@@ -227,6 +271,9 @@ def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
     flags = info["output_observables"]
     nt = qssp_sampling_num(info["time_window"], info["sampling_interval"])
     nr = len(create_points(info["grn_dist_range"], info["grn_delta_dist"]))
+    same_depth = any(same_depth_point(info, event_depth, z) for z in depths)
+    if same_depth and not spec_only and info["grn_dist_range"][0] == 0:
+        warn_coincident_point()
     if not cal_spec or check_finished:
         valid = all(_valid_spectrum(spec, event_depth, spec_key) for spec, _ in folders)
         if not cal_spec and not valid:
@@ -252,11 +299,26 @@ def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
                 (folder / mt / ".finished").unlink(missing_ok=True)
                 for name in names[mt]:
                     (folder / f"{mt}{name}{suffix}").unlink(missing_ok=True)
+    controls = _harmonic_field(info)
+    # Reusing spectra must not overwrite the per-frequency refinement log.
+    log = job / ("qssp2027-reuse.log" if controls and not cal_spec else "qssp2027.log")
+    unmet = 0
     try:
         if not call_exe(path_inp=inp.relative_to(root).as_posix(),
-                        path_finished=str(job / "qssp2027.log"), name="qssp2027", cwd=str(root),
+                        path_finished=str(log), name="qssp2027", cwd=str(root),
                         binary=binary and not spec_only):
             raise RuntimeError(read_failure_log(job) or "QSSP2027 failed")
+        # A previous executable may parse the same input while using a
+        # different stopping rule or an uncorrected equal-radius kernel.
+        if controls or same_depth:
+            revision = f"QSSP2027 spectral revision {SPECTRAL_REVISION}"
+            supported = False
+            with log.open(encoding="utf-8") as stream:
+                for line in stream:
+                    supported |= line.strip() == revision
+                    unmet += "WARNING: harmonic tolerance unmet" in line
+            if not supported:
+                raise RuntimeError(f"Rebuild QSSP2027 with {revision} support")
         if cal_spec:
             for spec, _ in folders:
                 record = _spectrum_record(spec, event_depth, spec_key)
@@ -268,4 +330,10 @@ def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
         if not failed.exists():
             failed.write_text(str(exc), encoding="utf-8")
         raise
+    if unmet:
+        warnings.warn(
+            f"QSSP2027 harmonic tolerance unmet in {unmet} frequency bin(s). "
+            f"Results retained. Check the degree limit and path filter in {log}.",
+            RuntimeWarning, stacklevel=2,
+        )
     return True

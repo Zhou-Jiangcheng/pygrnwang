@@ -43,9 +43,6 @@ c
       if(ierr.ne.0)stop ' Error in qpsublayer: ldegpsv not allocated!'
       allocate(ldegsh(lymax),stat=ierr)
       if(ierr.ne.0)stop ' Error in qpsublayer: ldegsh not allocated!'
-      allocate(nruku(0:ldegmax,lymax),stat=ierr)
-      if(ierr.ne.0)stop ' Error in qpsublayer: ldegsh not allocated!'
-c
       allocate(rrup(lymax),stat=ierr)
       if(ierr.ne.0)stop ' Error in qpsublayer: rrup not allocated!'
       allocate(rrlw(lymax),stat=ierr)

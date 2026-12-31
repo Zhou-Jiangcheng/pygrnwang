@@ -14,6 +14,9 @@ c
       complex*16,allocatable :: pgrid(:,:,:,:),tgrid(:,:,:,:)
       integer iz,toprec,botrec,shmin,shmax,ld0,iu,units(8,ndepth)
       logical keep_open
+      integer done,trial,attempt,band,previous,step,warm
+      real*8 previous_error,error,forecast
+      real*8 emax(3),errdepth(3)
       character*512 paths(8,ndepth)
       logical*2 forruku
 c
@@ -76,37 +79,6 @@ c
         allocate(mas6x6inv(6,6,lymax),stat=ierr)
         if(ierr.ne.0)stop 'Error in qpgrnspec: mas6x6inv not allocated!'
 c
-        allocate(zjup(0:ldegmax,lymax,3),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zjup not allocated!'
-        allocate(zjlw(0:ldegmax,lymax,3),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zjlw not allocated!'
-        allocate(zhup(0:ldegmax,lymax,3),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zhup not allocated!'
-        allocate(zhlw(0:ldegmax,lymax,3),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zhlw not allocated!'
-        allocate(wj(0:ldegmax,lymax,3),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: wj not allocated!'
-        allocate(wh(0:ldegmax,lymax,3),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: wh not allocated!'
-        allocate(zh12p(0:ldegmax,2,lymax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zh12p not allocated!'
-        allocate(zh12sv(0:ldegmax,2,lymax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zh12sv not allocated!'
-        allocate(zh12sh(0:ldegmax,2,lymax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zh12sh not allocated!'
-c
-        allocate(zjupg(0:ldegmax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zjupg not allocated!'
-        allocate(zjlwg(0:ldegmax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zjlwg not allocated!'
-        allocate(zhupg(0:ldegmax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zhupg not allocated!'
-        allocate(zhlwg(0:ldegmax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: zhlwg not allocated!'
-        allocate(wjg(0:ldegmax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: wjg not allocated!'
-        allocate(whg(0:ldegmax),stat=ierr)
-        if(ierr.ne.0)stop 'Error in qpgrnspec: whg not allocated!'
       endif
 c
 c     Initiation
@@ -127,19 +99,23 @@ c     Conservative envelope of receiver-dependent propagation starts.
         shmin=max(lyob,toprec)
         shmax=min(lycm-1,botrec)
       endif
-      ldeg0=10+ndmax
-      do iz=1,ndepth
-        lyr=rec_layer(iz)
-        do ld0=10+ndmax,ldegmin
-          dll=dsqrt(dble(ld0)*dabs(dble(ld0-1)))
-          expo=0.d0
-          do ly=min0(lys,lyr),max0(lys,lyr)-1
-            expo=expo+dll*dlog(rrup(ly)/rrlw(ly))
+      if(harmonic_mode)then
+        ldeg0=source_base(ig)
+      else
+        ldeg0=10+ndmax
+        do iz=1,ndepth
+          lyr=rec_layer(iz)
+          do ld0=10+ndmax,ldegmin
+            dll=dsqrt(dble(ld0)*dabs(dble(ld0-1)))
+            expo=0.d0
+            do ly=min0(lys,lyr),max0(lys,lyr)-1
+              expo=expo+dll*dlog(rrup(ly)/rrlw(ly))
+            enddo
+            if(expo.gt.expos)exit
           enddo
-          if(expo.gt.expos)exit
+          ldeg0=max(ldeg0,ld0)
         enddo
-        ldeg0=max(ldeg0,ld0)
-      enddo
+      endif
       lyr=botrec
 c
       lylwa=0
@@ -167,7 +143,7 @@ c
       endif
 c
       omi=PI2*dble(nfcut-1)*df
-      slwcut=slwmax
+      slwcut=source_slow(ig)
 c
       if(lylwa.gt.lys+1)then
         fac=(1.d0+0.5d0*(rrup(lylwa)/rearth)**2)*rrup(lylwa)/rearth
@@ -178,7 +154,16 @@ c
         endif
       endif
 c
-      ldegup=min0(ldegcut,max0(ldeg0,idint(rearth*omi*slwcut)))
+      if(harmonic_mode)then
+        ldegup=source_cap(ig)
+        write(*,'(a,i0,a,f12.6,a,i0,a,i0)')'Harmonic source: ',ig,
+     &    ' p_cut (s/km)=',slwcut*KM2M,' L0=',ldeg0,' limit=',ldegup
+        if(any(rec_layer.eq.lys).and.grnrr0(ig).le.0.d0)
+     &    write(*,'(a)')'WARNING: same-depth point source; '
+     &       //'no convergence guarantee on or near the axis'
+      else
+        ldegup=min0(ldegcut,max0(ldeg0,idint(rearth*omi*slwcut)))
+      endif
 c
       if(fgr.gt.0.d0.or.ldeggr.gt.0)then
         do ly=1,ly0
@@ -191,15 +176,13 @@ c
       write(*,*)' '
       write(*,'(a,i3,a,f9.3,a)')' ... calculate Green functions for ',
      &        ig,'. source at depth ',(grndep(ig)-depatmos)/KM2M,' km'
-	write(*,'(a,i5)')'   max. harmonic degree: L_max = ',ldegup
+	write(*,'(a,i0)')'   max. harmonic degree: L_max = ',ldegup
 c
 c     Keep the 2024 sequential unformatted record layout at each
 c     depth. Bound the number of open files for large depth batches.
 c     pgrid and tgrid hold just one frequency. The 32-depth
 c     threshold controls only how long files stay open.
       keep_open=ndepth.le.32
-      allocate(pgrid(6,4,ndepth,0:ldegup),
-     &         tgrid(2,2,ndepth,0:ldegup))
       do iz=1,ndepth
         call qpselectdepth(iz)
         paths(:,iz)=[uspecfile(ig),vspecfile(ig),wspecfile(ig),
@@ -235,6 +218,7 @@ c
         enddo
       enddo
 c
+      previous=0
       do lf=1,nfcut
         f=dble(lf-1)*df
         omi=PI2*f
@@ -260,16 +244,38 @@ c
             xs(ly)=cdabs(ks(ly))*rrup(ly)
             xt(ly)=cdabs(kt(ly))*rrup(ly)
           endif
-          ksmallp(ly)=.true.
-          ksmalls(ly)=.true.
-          ksmallt(ly)=.true.
         enddo
 c
-        ldegf=min0(ldegup,ldeg0+idint(dble(ldegup-ldeg0)*f/fcut))
+        band=0
+        if(harmonic_mode)then
+          band=ceiling(rearth*omi*slwcut)
+          trial=ldeg0+band
+c         A converged adjacent frequency supplies a starting guess only.
+c         Always test this frequency, including every depth and family.
+          if(harmonic_tol.gt.0.d0)trial=max(trial,48,int(0.98d0*previous))
+          trial=min(ldegup,trial)
+        else
+          trial=min0(ldegup,ldeg0+idint(dble(ldegup-ldeg0)*f/fcut))
+        endif
+        warm=previous
+        previous=0
+        previous_error=0.d0
+        done=-1
+        ldegsh(1:ly0)=0
+        attempt=0
+c       On extension, refresh the Bessel tables for the larger range.
+c       The matched solutions through degree done remain in pgrid/tgrid.
+  400   continue
+        attempt=attempt+1
+        ldegf=trial
+        call reserve_radial
+        ksmallp(1:ly0)=.true.
+        ksmalls(1:ly0)=.true.
+        ksmallt(1:ly0)=.true.
         setzh12a=.false.
         setzh12t=.false.
 c
-        do ldeg=0,ldegf
+        do ldeg=done+1,ldegf
           if(nogravity.or.lylwa.gt.0.or.lylwb.le.ly0.or.
      &      .not.freesurf)then
             forruku=.false.
@@ -493,8 +499,8 @@ c       of sh solution
 c
         if(lys.ge.lyob.and.lys.le.min0(lycm-1,ly0))then
           do ly=lyob,min0(lycm-1,ly0)
-            ldegsh(ly)=1
-            do ldeg=1,ldegf
+            if(done.lt.0)ldegsh(ly)=1
+            do ldeg=max(1,done+1),ldegf
               if(ly.ge.lyupt(ldeg).and.ly.le.lylwt(ldeg))then
                 ldegsh(ly)=ldeg
               endif
@@ -502,8 +508,8 @@ c
           enddo
         else if(lys.ge.lycc)then
           do ly=lycc,ly0
-            ldegsh(ly)=1
-            do ldeg=1,ldegf
+            if(done.lt.0)ldegsh(ly)=1
+            do ldeg=max(1,done+1),ldegf
               if(ly.ge.lyupt(ldeg).and.ly.le.lylwt(ldeg))then
                 ldegsh(ly)=ldeg
               endif
@@ -515,8 +521,8 @@ c       determine layer dependent max. harmonic degree
 c       of psv solution
 c
         do ly=1,ly0
-          ldegpsv(ly)=0
-          do ldeg=0,ldegf
+          if(done.lt.0)ldegpsv(ly)=0
+          do ldeg=done+1,ldegf
             if(ly.ge.min0(lyupp(ldeg),lyups(ldeg)).and.
      &         ly.le.max0(lylwp(ldeg),lylws(ldeg)))then
               ldegpsv(ly)=ldeg
@@ -529,7 +535,7 @@ c
         endif
 c
 c       All depths share the layer matrices and source system.
-        do ldeg=0,ldegf
+        do ldeg=done+1,ldegf
           associate(yp=>pgrid(:,:,:,ldeg),yt=>tgrid(:,:,:,ldeg))
           if(.not.selpsv.or.ldeg.gt.ldegcut.or.
      &       max0(lylwp(ldeg),lylws(ldeg)).lt.max0(lylwa,botrec,lys).or.
@@ -564,8 +570,156 @@ c           elliptic transition band to avoid an abrupt cutoff.
           endif
           end associate
         enddo
+        if(harmonic_tol.gt.0.d0)then
+          emax=0.d0
+          do iz=1,ndepth
+            call convert_spectra
+            call qp_trial_error(ig,ldegf,errdepth)
+            emax=max(emax,errdepth)
+          enddo
+          write(*,'(a,i0,a,i0,a,i0,a,3es12.4)')'Harmonic trial: bin=',lf,
+     &      ' pass=',attempt,' L=',ldegf,' U/grad/G=',emax
+c         Two small partial sums cannot certify a band that the hard
+c         limit excluded. A turning-depth cut is intentionally narrower.
+          error=maxval(emax)
+          if(error.gt.harmonic_tol.or.
+     &       (ldegup.lt.band.and.lylwa.eq.0))then
+            if(ldegf.eq.trial.and.trial.lt.ldegup)then
+              step=max(32,(trial+1)/2)
+c             Predict the crossing in log error only on a falling tail.
+c             Restrict the prediction to prevent stalls and large jumps.
+              if(previous_error.gt.error.and.error.gt.harmonic_tol)then
+                forecast=1.05d0*(trial-done)*(log(error)-log(harmonic_tol))
+     &            /max(epsilon(1.d0),log(previous_error)-log(error))
+                step=max(32,(trial+24)/25,ceiling(min(dble(step),forecast)))
+              else if(attempt.eq.1.and.warm.gt.0.and.error.gt.harmonic_tol)then
+c               Near a converged adjacent bin, a 50 percent increase for
+c               a marginal miss would waste most of the extra solves.
+                forecast=0.08d0*trial*(log(error)-log(harmonic_tol))
+                step=max(32,(trial+24)/25,ceiling(min(dble(step),forecast)))
+              endif
+              previous_error=error
+              done=ldegf
+              trial=min(ldegup,trial+step)
+              goto 400
+            endif
+c           A turning-depth filter can exhaust the path before the cap.
+            write(*,'(a,i0,a,i0)')'WARNING: harmonic tolerance unmet, bin=',
+     &        lf,' at degree ',ldegf
+          else
+            previous=ldegf
+          endif
+        endif
 c       Convert unit jumps using the radius of each receiver.
         do iz=1,ndepth
+          if(ndepth.ne.1.or.harmonic_tol.eq.0.d0)call convert_spectra
+          do i=1,8
+            if(keep_open)then
+              iu=units(i,iz)
+            else
+              open(newunit=iu,file=paths(i,iz),form='unformatted',
+     &          status='old',position='append',action='write')
+            endif
+            write(iu)ldegf
+            select case(i)
+            case(1)
+              write(iu)ul0(0:ldegf,1:6)
+            case(2)
+              write(iu)vl0(0:ldegf,1:6)
+            case(3)
+              write(iu)wl0(0:ldegf,4:6)
+            case(4)
+              write(iu)el0(0:ldegf,1:6)
+            case(5)
+              write(iu)fl0(0:ldegf,1:6)
+            case(6)
+              write(iu)gl0(0:ldegf,4:6)
+            case(7)
+              write(iu)pl0(0:ldegf,1:6)
+            case(8)
+              write(iu)ql0(0:ldegf,1:6)
+            end select
+            if(.not.keep_open.or.lf.eq.nfcut)close(iu)
+          enddo
+        enddo
+        write(*,'(i6,a,f12.4,a,i0,a,2(f7.2,a))')lf,'.',1.0d+03*f,
+     &       ' mHz: cut-off degree = ',ldegf,
+     &       ', start depth = ',depst1,' - ',depst2,' km'
+      enddo
+      deallocate(pgrid,tgrid)
+c
+      if(ig.eq.iglast)then
+        deallocate(xp,xs,xt,kp,ks,kt,cps,cpt)
+        deallocate(mat2x2up,mat2x2lw,mat2x2inv,
+     &             mas3x3up,mas3x3lw,mas3x3inv,
+     &             mas4x4up,mas4x4lw,mas4x4inv,
+     &             mas6x6up,mas6x6lw,mas6x6inv)
+        deallocate(zjup,zjlw,zhup,zhlw,wj,wh,
+     &             zh12p,zh12sv,zh12sh,
+     &             zjupg,zjlwg,zhupg,zhlwg,wjg,whg)
+      endif
+      return
+      contains
+      subroutine reserve_radial
+      implicit none
+      integer capacity
+      complex*16,allocatable :: pp(:,:,:,:),tt(:,:,:,:)
+c     Increase the response grid without recomputing accepted degrees.
+      capacity=-1
+      if(allocated(pgrid))capacity=ubound(pgrid,4)
+      if(ldegf.gt.capacity)then
+        capacity=min(ldegup,max(ldegf,capacity+capacity/2))
+        allocate(pp(6,4,ndepth,0:capacity),
+     &           tt(2,2,ndepth,0:capacity))
+        if(done.ge.0)then
+          pp(:,:,:,0:done)=pgrid(:,:,:,0:done)
+          tt(:,:,:,0:done)=tgrid(:,:,:,0:done)
+        endif
+        call move_alloc(pp,pgrid)
+        call move_alloc(tt,tgrid)
+      endif
+      if(ldegf+1+ndmax.le.radial_max)return
+      if(radial_max.ge.0)then
+        deallocate(zjup,zjlw,zhup,zhlw,wj,wh,
+     &             zh12p,zh12sv,zh12sh,
+     &             zjupg,zjlwg,zhupg,zhlwg,wjg,whg)
+      endif
+      radial_max=min(ldegmax,max(ldegf+1+ndmax,radial_max+radial_max/2))
+      allocate(zjup(0:radial_max,lymax,3),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zjup not allocated!'
+      allocate(zjlw(0:radial_max,lymax,3),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zjlw not allocated!'
+      allocate(zhup(0:radial_max,lymax,3),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zhup not allocated!'
+      allocate(zhlw(0:radial_max,lymax,3),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zhlw not allocated!'
+      allocate(wj(0:radial_max,lymax,3),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: wj not allocated!'
+      allocate(wh(0:radial_max,lymax,3),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: wh not allocated!'
+      allocate(zh12p(0:radial_max,2,lymax),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zh12p not allocated!'
+      allocate(zh12sv(0:radial_max,2,lymax),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zh12sv not allocated!'
+      allocate(zh12sh(0:radial_max,2,lymax),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zh12sh not allocated!'
+c
+      allocate(zjupg(0:radial_max),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zjupg not allocated!'
+      allocate(zjlwg(0:radial_max),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zjlwg not allocated!'
+      allocate(zhupg(0:radial_max),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zhupg not allocated!'
+      allocate(zhlwg(0:radial_max),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: zhlwg not allocated!'
+      allocate(wjg(0:radial_max),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: wjg not allocated!'
+      allocate(whg(0:radial_max),stat=ierr)
+      if(ierr.ne.0)stop 'Error in qpgrnspec: whg not allocated!'
+      end subroutine reserve_radial
+c
+      subroutine convert_spectra
+      implicit none
           lyr=rec_layer(iz)
           do ldeg=0,ldegf
           ypsv=pgrid(:,:,iz,ldeg)
@@ -698,50 +852,147 @@ c
             ql0(ldeg,6)=cs4*(cg1*ypsv(1,4)-cg5*ypsv(5,4)+ypsv(6,4))
           endif
           enddo
-          do i=1,8
-            if(keep_open)then
-              iu=units(i,iz)
-            else
-              open(newunit=iu,file=paths(i,iz),form='unformatted',
-     &          status='old',position='append',action='write')
-            endif
-            write(iu)ldegf
-            select case(i)
-            case(1)
-              write(iu)ul0(0:ldegf,1:6)
-            case(2)
-              write(iu)vl0(0:ldegf,1:6)
-            case(3)
-              write(iu)wl0(0:ldegf,4:6)
-            case(4)
-              write(iu)el0(0:ldegf,1:6)
-            case(5)
-              write(iu)fl0(0:ldegf,1:6)
-            case(6)
-              write(iu)gl0(0:ldegf,4:6)
-            case(7)
-              write(iu)pl0(0:ldegf,1:6)
-            case(8)
-              write(iu)ql0(0:ldegf,1:6)
-            end select
-            if(.not.keep_open.or.lf.eq.nfcut)close(iu)
-          enddo
-        enddo
-        write(*,'(i6,a,f12.4,a,i5,a,2(f7.2,a))')lf,'.',1.0d+03*f,
-     &       ' mHz: cut-off degree = ',ldegf,
-     &       ', start depth = ',depst1,' - ',depst2,' km'
-      enddo
-      deallocate(pgrid,tgrid)
+      end subroutine convert_spectra
+      end subroutine qpgrnspec
 c
-      if(ig.eq.iglast)then
-        deallocate(xp,xs,xt,kp,ks,kt,cps,cpt)
-        deallocate(mat2x2up,mat2x2lw,mat2x2inv,
-     &             mas3x3up,mas3x3lw,mas3x3inv,
-     &             mas4x4up,mas4x4lw,mas4x4inv,
-     &             mas6x6up,mas6x6lw,mas6x6inv)
-        deallocate(zjup,zjlw,zhup,zhlw,wj,wh,
-     &             zh12p,zh12sv,zh12sh,
-     &             zjupg,zjlwg,zhupg,zhlwg,wjg,whg)
+      subroutine qp_trial_error(ig,n,errors)
+c     Compare two tapered partial sums in the Legendre norm. Work on
+c     copies: the spectra on disk must remain independent of stations,
+c     requested components and the subsequent Kummer subtraction.
+      use qpalloc
+      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+      implicit none
+      integer,intent(in) :: ig,n
+      real*8,intent(out) :: errors(3)
+      integer,parameter :: orders(6)=(/0,0,0,1,1,2/)
+      integer j,m,l,top,low,bounds(4)
+      real*8 ll,x,v,gpower,gchange,gheld
+      real*8,allocatable :: weight(:,:),w(:),dw(:),shape(:)
+      complex*16,allocatable :: seq(:)
+      real*8,allocatable :: basis(:,:)
+      logical plane
+      plane=lys.eq.lyr.and.grnrr0(ig).le.0.d0
+      errors=0.d0
+      top=n-1
+      if(top.lt.8)then
+        errors=1.d0
+        return
       endif
-      return
-      end
+      low=9*top/10
+      allocate(weight(0:top,0:2),w(0:top),dw(0:top),
+     &         seq(0:n),shape(0:n))
+      if(plane)then
+        if(n.lt.48)then
+          errors=1.d0
+          return
+        endif
+        allocate(basis(0:n,-3:2))
+c       Only the high-degree tail enters the error numerator. Here
+c       the inverse powers need no low-degree regularization.
+        do l=0,n
+          x=(l+0.5d0)/n
+          basis(l,0)=1.d0
+          basis(l,1)=x
+          basis(l,2)=x*x
+          basis(l,-1)=1.d0/x
+          basis(l,-2)=basis(l,-1)**2
+          basis(l,-3)=basis(l,-1)**3
+        enddo
+      endif
+      bounds=(/0,0,4*top/5,top/)
+      call taper(bounds,top,w)
+      bounds=(/0,0,4*low/5,low/)
+      call taper(bounds,top,dw)
+      dw=(w-dw)**2
+      w=w**2
+      shape=1.d0
+      if(grnrr0(ig).gt.0.d0)then
+c       Same disk window as the synthesis, applied exactly once there.
+        x=cos(grnrr0(ig)/rrup(lys))
+        shape(1)=(3.d0+x)/4.d0
+        do l=2,n
+          shape(l)=(dble(2*l-1)*x*shape(l-1)
+     &             +dble(4-l)*shape(l-2))/dble(l+3)
+        enddo
+      endif
+      do m=0,2
+        do l=m,top
+          ll=dble(l)*dble(l+1)
+          v=1.d0/dble(2*l+1)
+          if(m.ge.1)v=v*ll
+          if(m.ge.2)v=v*(ll-2.d0)
+          weight(l,0)=v
+          weight(l,1)=v*ll
+          weight(l,2)=v*ll*ll
+        enddo
+        do j=1,6
+          if(orders(j).ne.m)cycle
+          call check_column(ul0(0,j),1,0,1)
+          call check_column(vl0(0,j),2,1,1)
+          if(j.ge.4)call check_column(wl0(0,j),3,1,1)
+          call check_column(el0(0,j),4,0,2)
+          call check_column(fl0(0,j),5,1,2)
+          if(j.ge.4)call check_column(gl0(0,j),6,1,2)
+          gpower=0.d0
+          gchange=0.d0
+          gheld=0.d0
+          call check_column(pl0(0,j),7,1,3)
+          call check_column(ql0(0,j),8,0,3)
+        enddo
+      enddo
+      errors=sqrt(errors)
+      contains
+      subroutine check_column(a,ch,h,g)
+      implicit none
+      integer,intent(in) :: ch,h,g
+      complex*16,intent(in) :: a(0:n)
+      integer i,b,deriv
+      real*8 power,change,p,held
+      logical valid
+      complex*16 cp(-3:2)
+      seq(m:n)=shape(m:n)*a(m:n)
+c     At equal radii use the Abel residual rather than fourth differences
+c     of a noisy sequence. Measure it against the original band power.
+      if(plane)then
+        call qp_plane_fit(n,a,j,ch,basis,cp,valid)
+        if(valid)call qp_plane_subtract(n,seq,m,basis,cp)
+      endif
+      do b=g,merge(2,g,g.eq.1)
+        deriv=h+b-g
+        power=0.d0
+        change=0.d0
+        held=0.d0
+        if(plane)then
+          do i=m,top
+            p=weight(i,deriv)*(dble(a(i))**2+dimag(a(i))**2)
+            power=power+w(i)*p
+            p=weight(i,deriv)*(dble(seq(i))**2+dimag(seq(i))**2)
+            change=change+dw(i)*p
+            if(i.gt.17*n/20)held=held+p
+          enddo
+          if(g.ne.3)change=max(change,held)
+        else
+          do i=m,top
+            p=weight(i,deriv)*(dble(seq(i))**2+dimag(seq(i))**2)
+            power=power+w(i)*p
+            change=change+dw(i)*p
+          enddo
+        endif
+        if(.not.ieee_is_finite(power).or..not.ieee_is_finite(change))
+     &    error stop 'Non-finite harmonic trial spectrum'
+        if(plane.and.g.eq.3)then
+c         Test one acceleration vector per source. Q is radial, while
+c         sqrt(l(l+1))*P/r is tangential. Normalize in the same units.
+          if(ch.eq.7)then
+            gpower=power/rrup(lyr)**2
+            gchange=change/rrup(lyr)**2
+            gheld=held/rrup(lyr)**2
+            cycle
+          endif
+          power=power+gpower
+          change=max(change+gchange,held+gheld)
+        endif
+        if(power.gt.tiny(1.d0))errors(b)=max(errors(b),change/power)
+      enddo
+      end subroutine check_column
+      end subroutine qp_trial_error

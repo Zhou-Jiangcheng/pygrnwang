@@ -73,6 +73,7 @@ c
       close(10)
 c
       call qpsublayer(ierr)
+      call qpharmonics
 c
       igfirst=0
       do ig=ngrn,1,-1

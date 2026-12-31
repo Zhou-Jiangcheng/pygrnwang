@@ -3,6 +3,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+import warnings
 from unittest.mock import patch
 
 import numpy as np
@@ -10,7 +11,7 @@ import numpy as np
 from pygrnwang import create_qssp2027 as backend
 from pygrnwang import create_qssp2027_bulk as bulk
 from pygrnwang.ak135fc import s as AK135
-from pygrnwang.read_qssp2027 import seek_raw_qssp2027
+from pygrnwang.read_qssp2027 import GridGFCache, seek_raw_qssp2027
 from pygrnwang.read_syn import read_syn
 from pygrnwang.wrappers import _get_binary_path
 
@@ -71,12 +72,151 @@ class Qssp2027Tests(unittest.TestCase):
                         else:
                             data = "time a b\n" + "".join(f"{t} {z} 1\n" for t in range(32))
                             stem.with_suffix(".dat").write_text(data)
-        Path(path_finished).write_text("success\n")
+        marker = "QSSP2027 harmonic controls\n" if len(lines[0].split()) == 5 else ""
+        Path(path_finished).write_text("QSSP2027 spectral revision 3\n" + marker + "success\n")
         return True
 
     def run_library(self, **options):
         with patch.object(backend, "call_exe", side_effect=self.fake_solver):
             bulk.create_grnlib_qssp2027_sequential(self.root, max_retries=0, **options)
+
+    def test_harmonic_controls_and_legacy_header(self):
+        # The three bounds can be estimated independently. Explicit zero
+        # tolerance still needs a fifth field to override the automatic default.
+        for changes, expected in (
+            ({}, 0.0), (dict(max_slowness=0), 1e-4), (dict(min_harmonic=0), 1e-4),
+            (dict(max_harmonic=0), 1e-4), (dict(harmonic_tolerance=1e-6), 1e-6),
+            (dict(max_harmonic=0, harmonic_tolerance=0), 0.0),
+            (dict(max_slowness=0, min_harmonic=0, max_harmonic=0), 1e-4),
+        ):
+            with self.subTest(**changes):
+                self.prepare(**changes)
+                info = bulk._load_green_info(self.root)
+                self.assertEqual(info["harmonic_tolerance"], expected)
+                deck, key, trace_key = backend._input_text(self.root, 10, [0, 3], info)
+                rows = deck.splitlines()
+                self.assertEqual(float(rows[6]), info["max_slowness"])
+                self.assertEqual(rows[11], f"1 1 {info['min_harmonic']} {info['max_harmonic']}")
+                if info["max_slowness"] == 0:
+                    self.assertIn("0 0\n2\n", deck)
+                if changes:
+                    self.assertEqual(float(rows[0].split()[4]), expected)
+                else:
+                    self.assertEqual(rows[0], "QSSP2027 1 24 1")
+                    del info["harmonic_tolerance"]
+                    self.assertEqual(backend._input_text(self.root, 10, [0, 3], info),
+                                     (deck, key, trace_key))
+
+    def test_adaptive_spectrum_keys_and_resume(self):
+        auto = dict(max_slowness=0, min_harmonic=0, max_harmonic=0)
+        self.prepare(**auto)
+        self.run_library()
+        self.prepare(**auto, harmonic_tolerance=1e-4)
+        self.run_library(check_finished=True)
+        self.assertEqual(len(self.inputs), 1)
+        info = bulk._load_green_info(self.root)
+        key = backend._input_text(self.root, 10, [0, 3], info)[1]
+        changed = dict(info, basis_mode="spgrn", output_observables=[1] * 11)
+        deck, spec_key, _ = backend._input_text(self.root, 10, [0, 3], changed, spec_only=True)
+        self.assertEqual(spec_key, key)
+        self.assertEqual(deck.splitlines()[0], "QSSP2027 2 24 1 0.0001")
+        for tolerance in (1e-5, 0):
+            self.prepare(**auto, harmonic_tolerance=tolerance)
+            self.assertTrue(bulk.check_grnlib_qssp2027(self.root))
+            with self.assertRaisesRegex(RuntimeError, "cal_spec=True"):
+                self.run_library(cal_spec=False)
+            self.run_library(check_finished=True)
+            self.assertEqual(bulk.check_grnlib_qssp2027(self.root), [])
+        self.assertEqual(len(self.inputs), 3)
+
+    def test_unmet_tolerance_warns_once_and_retains_spectra(self):
+        self.prepare(harmonic_tolerance=1e-5)
+
+        def capped(**kwargs):
+            self.fake_solver(**kwargs)
+            with Path(kwargs["path_finished"]).open("a") as log:
+                for i in (1, 2, 3):
+                    log.write(f"WARNING: harmonic tolerance unmet, bin={i} at degree 800\n")
+            return True
+
+        with patch.object(backend, "call_exe", side_effect=capped):
+            with self.assertWarnsRegex(RuntimeWarning, "tolerance unmet in 3") as report:
+                backend.call_qssp2027(10, [0, 3], self.root, spec_only=True)
+        self.assertEqual(len(report.warnings), 1)
+        self.run_library(cal_spec=False)
+        job = self.root / "GreenSpec/10.00/0.00"
+        self.assertEqual((job / "qssp2027.log").read_text().count("tolerance unmet"), 3)
+        self.assertTrue((job / "qssp2027-reuse.log").is_file())
+        self.assertEqual(bulk.check_grnlib_qssp2027(self.root), [])
+
+    def test_spectral_revision_only_invalidates_affected_batches(self):
+        self.prepare()
+        info = bulk._load_green_info(self.root)
+        self.assertEqual(info["spectral_revision"], backend.SPECTRAL_REVISION)
+
+        def keys(z, **changes):
+            data = dict(info, **changes)
+            return backend._input_text(self.root, 10, [0, z], data)[1:]
+
+        for z, changes, changed in (
+            (3, {}, (False, False)),
+            (10, dict(source_radius=2), (False, False)),
+            (10.004, {}, (False, True)),  # Both depth fields round to 10.00.
+            (10.006, {}, (False, False)),
+            (3, dict(harmonic_tolerance=1e-4), (True, True)),
+            (10, dict(max_slowness=0), (True, True)),
+        ):
+            with self.subTest(depth=z, **changes):
+                with patch.object(backend, "SPECTRAL_REVISION", 2):
+                    old = keys(z, **changes)
+                new = keys(z, **changes)
+                self.assertEqual(tuple(a != b for a, b in zip(old, new)), changed)
+
+    def test_equal_depth_point_rejects_previous_executable(self):
+        self.prepare(receiver_depth_list=[10])
+
+        def previous(**kwargs):
+            self.fake_solver(**kwargs)
+            Path(kwargs["path_finished"]).write_text("QSSP2027 spectral revision 2\n")
+            return True
+
+        with patch.object(backend, "call_exe", side_effect=previous):
+            with self.assertRaisesRegex(RuntimeError, "Rebuild QSSP2027"):
+                backend.call_qssp2027(10, 10, self.root)
+        self.assertFalse((self.root / "GreenSpec/10.00/10.00/.finished").exists())
+
+    def test_coincident_point_warning_keeps_grid_and_interpolation_weights(self):
+        self.prepare(receiver_depth_list=[3, 10], dist_range=[0, 300])
+        with self.assertWarnsRegex(RuntimeWarning, "Coincident QSSP2027"):
+            self.run_library()
+        cache = GridGFCache(self.root)
+        with self.assertWarnsRegex(RuntimeWarning, "truncated series"):
+            raw = seek_raw_qssp2027(self.root, 10, 10, 0)
+        np.testing.assert_array_equal(raw, 10)
+        with self.assertWarnsRegex(RuntimeWarning, "truncated series"):
+            data = cache.time_series(10, 10, 150)
+        np.testing.assert_array_equal(data, 5.5)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            np.testing.assert_array_equal(cache.get_block(10, 10, 1), 1)
+            np.testing.assert_array_equal(cache.get_block(10, 3, 0), 3)
+            self.prepare(receiver_depth_list=[10], dist_range=[0, 300], source_radius=1)
+            self.run_library()
+            np.testing.assert_array_equal(seek_raw_qssp2027(self.root, 10, 10, 0), 10)
+
+    def test_adaptive_spectra_reject_old_executable(self):
+        self.prepare(harmonic_tolerance=1e-4)
+
+        def legacy(**kwargs):
+            self.fake_solver(**kwargs)
+            Path(kwargs["path_finished"]).write_text("QSSP2027 harmonic controls\n")
+            return True
+
+        with patch.object(backend, "call_exe", side_effect=legacy):
+            with self.assertRaisesRegex(RuntimeError, "Rebuild QSSP2027"):
+                backend.call_qssp2027(10, [0, 3], self.root, spec_only=True)
+        for spec, _ in backend._folders(self.root, 10, [0, 3]):
+            self.assertFalse((spec / ".finished").exists())
 
     def test_native_binary_and_explicit_text_modes(self):
         self.prepare()
@@ -215,6 +355,58 @@ class Qssp2027Tests(unittest.TestCase):
         (self.root / "GreenSpec/10.00/3.00/U_Green_10.00km").write_bytes(b"short")
         with self.assertRaisesRegex(RuntimeError, "cal_spec=True"):
             self.run_library(cal_spec=False, check_finished=True)
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_equal_depth_nonzero_distance(self):
+        # Exercise both fixed-degree and reused radial spectra at equal radius.
+        args = dict(receiver_depth_list=[10], basis_mode="spgrn", max_frequency=2 / 256,
+                    output_observables=[0] * 5 + [1] + [0] * 5)
+        self.prepare(**args)
+        run = bulk.create_grnlib_qssp2027_sequential
+        run(self.root, max_retries=0)
+        first = seek_raw_qssp2027(self.root, 10, 10, 300, output_type="stress")
+        self.assertTrue(np.isfinite(first).all() and np.any(first))
+        # The singular node is on a separate summation pass. Adding it must
+        # leave the stress at a positive distance unchanged.
+        self.prepare(**args, dist_range=[0, 600])
+        with self.assertWarnsRegex(RuntimeWarning, "Coincident QSSP2027"):
+            run(self.root, cal_spec=False, max_retries=0)
+        reused = seek_raw_qssp2027(self.root, 10, 10, 300, output_type="stress")
+        np.testing.assert_array_equal(first, reused)
+        with self.assertWarnsRegex(RuntimeWarning, "truncated series"):
+            axis = seek_raw_qssp2027(self.root, 10, 10, 0, output_type="stress")
+        self.assertTrue(np.isfinite(axis).all() and np.any(axis))
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_adaptive_spectra_and_reuse(self):
+        # Three frequency bins and separated depths keep this a small
+        # end-to-end check of the adaptive spectrum and synthesis passes.
+        self.prepare(basis_mode="spgrn", receiver_depth_list=[250, 400],
+                     max_frequency=2 / 256, max_slowness=0, min_harmonic=0,
+                     max_harmonic=0, output_observables=[1, 0, 0, 0, 0, 1] + [0] * 5)
+        backend.call_qssp2027(10, [250, 400], self.root, spec_only=True)
+        log = (self.root / "GreenSpec/10.00/250.00/qssp2027.log").read_text()
+        self.assertIn("QSSP2027 harmonic controls", log)
+        self.assertEqual(log.count("cut-off degree"), 3)
+        bulk.create_grnlib_qssp2027_sequential(self.root, cal_spec=False, max_retries=0)
+        self.assertEqual(bulk.check_grnlib_qssp2027(self.root, check_values=True), [])
+        for depth in (250, 400):
+            for kind in ("disp", "stress"):
+                wave = read_syn("qssp2027", self.root, 10, depth, 37, 300, [1, 2, 3, 4, 5, 6],
+                                0.25, output_type=kind)
+                self.assertEqual(wave.dtype, np.float32)
+                self.assertTrue(np.any(wave))
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_adaptive_degree_cap(self):
+        # Force all three frequency bins to stop before convergence.
+        self.prepare(max_frequency=2 / 256, min_harmonic=0, max_harmonic=48,
+                     harmonic_tolerance=1e-10)
+        with self.assertWarnsRegex(RuntimeWarning, "tolerance unmet in 3") as report:
+            backend.call_qssp2027(10, [0, 3], self.root, spec_only=True)
+        self.assertEqual(len(report.warnings), 1)
+        log = (self.root / "GreenSpec/10.00/0.00/qssp2027.log").read_text()
+        self.assertEqual(log.count("at degree 48"), 3)
 
     @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
     def test_compact_all_physics_and_restart(self):
@@ -371,6 +563,11 @@ class Qssp2027Tests(unittest.TestCase):
     def test_invalid_decks(self):
         for bad in (dict(time_window=260), dict(max_frequency=1e-6), dict(max_frequency=0.2),
                     dict(receiver_depth_batch_size=0), dict(basis_mode="invalid"), dict(turning_point_filter=1),
+                    dict(max_slowness=-0.1), dict(max_slowness=np.inf),
+                    dict(min_harmonic=-1), dict(min_harmonic=50.5), dict(max_harmonic=59),
+                    dict(min_harmonic=0, max_harmonic=11), dict(max_harmonic=2**26),
+                    dict(harmonic_tolerance=-0.1), dict(harmonic_tolerance=1),
+                    dict(harmonic_tolerance=np.nan), dict(harmonic_tolerance=np.inf),
                     dict(receiver_depth_list=[3, 3.001]), dict(output_observables=[0]*11)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.prepare(**bad)

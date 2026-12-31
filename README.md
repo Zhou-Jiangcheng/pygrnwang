@@ -154,7 +154,9 @@ If an older solver omitted $g(0)$, rebuild the distance groups containing $r=0$ 
 
 Use the full model for four receiver depths (0, 3, 10 and 15 km) at distances of 300, 600 and 900 km. QSSP2027 stores spectra in `GreenSpec` and waveforms in `GreenFunc`. Use `cal_spec=False` to reuse spectra only when the spectral inputs match.
 
-**The harmonic limits of 60 and 800 keep this example small.** For research, increase the limits and check that the solver log reports higher degrees. Compare waveforms at the distances and frequencies of interest until they converge.
+**The fixed degree settings of 60 and 800 keep this example small.** To let QSSP2027 estimate the slowness and harmonic degrees, set `max_slowness=0`, `min_harmonic=0` and `max_harmonic=0` in the call below. This enables adaptive truncation with `harmonic_tolerance=1e-4` by default. Recompute spectra after changing these settings. Check convergence separately for displacement and stress at the distances and frequencies of interest.
+
+For receivers at the source depth, use positive distances for point-source calculations. At zero distance, the point-source response is singular. The [builder and reader](https://zhou-jiangcheng.github.io/pygrnwang/api/builders.html) retain its truncated value and issue a warning.
 
 ```python
 from pathlib import Path
@@ -235,7 +237,9 @@ When the source and receiver differ in depth, both `spgrn` and `full` support `d
 
 For full wavefields, QSSP2027 estimates truncation error at each frequency from two cutoffs and uses it to select the difference orders (0, 1 or 2). When a point-source reference passes a held-out spectral test, the solver sums it analytically and applies differencing to the residual. Both storage modes use this same algorithm and preserve the along-profile direction across 90° on the reference meridian. Check `Kummer fits` and the degrees actually computed in the solver log.
 
-Resynthesize QSSP2027 waveforms built before the zero-distance and adaptive summation updates. If the radial spectra match the current model, grid and solver settings, use `cal_spec=False, check_finished=False` to reuse them. Otherwise, rebuild the spectra with `cal_spec=True`. See [Sections 9–10 and 16 of the derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html).
+At equal depth and positive distance, the fitted reference is evaluated in the Abel limit. With a mixed grid the solver processes the coincident node separately.
+
+After upgrading to spectral revision 3, rerun preprocessing. For automatic bounds or adaptive truncation, recompute spectra with `cal_spec=True`. With fixed bounds and zero tolerance, resynthesize same-depth point-source traces and any traces predating the zero-distance and adaptive summation updates. Use `cal_spec=False, check_finished=False` only with compatible radial spectra. See [Sections 7, 9–10 and 16 of the derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html).
 
 ## Contact
 

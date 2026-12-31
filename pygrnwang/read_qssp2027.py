@@ -7,7 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from ._qssp2027 import basis_mode, component_groups, pack_basis
+from ._qssp2027 import (
+    basis_mode, component_groups, pack_basis, same_depth_point, warn_coincident_point,
+)
 from .create_qssp2020 import qssp_sampling_num
 from .geo import rotate_rtz_to_enz, rotate_symmetric_tensor_series
 from .read_qssp2020 import (
@@ -35,8 +37,12 @@ def seek_raw_qssp2027(path_green, event_depth, receiver_depth, dist,
     """Return native (N, 6*C) RTP responses, restoring structural zeros only."""
     info = _info(path_green, green_info)
     groups = component_groups(output_type) if basis_mode(info) == "spgrn" else None
+    index = _index(info, dist)
+    if (index == 0 and info["grn_dist_range"][0] == 0
+            and same_depth_point(info, event_depth, receiver_depth)):
+        warn_coincident_point()
     return _read_qssp_node(
-        path_green, event_depth, receiver_depth, _index(info, dist), output_type,
+        path_green, event_depth, receiver_depth, index, output_type,
         qssp_sampling_num(info["time_window"], info["sampling_interval"]), groups,
         dtype=np.float32,
     )
@@ -132,6 +138,8 @@ class GridGFCache:
         """Read a (K, N) basis block by zero-based distance index."""
         if not 0 <= dist_idx < len(self.dist_arr):
             raise IndexError("distance index outside the library")
+        if self.dist_arr[dist_idx] == 0 and same_depth_point(self.green_info, depth_node, rec_node):
+            warn_coincident_point()
         key = (depth_node, rec_node, dist_idx, output_type)
         if key in self._blocks:
             self._blocks.move_to_end(key)

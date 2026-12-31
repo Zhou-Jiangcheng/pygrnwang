@@ -51,7 +51,17 @@ def vertical_velocity(library):
 
 对于 QSEIS2027，请用原模型和网格重新预处理并重建受影响的波形。续算时程序会检查求解日志中的输出精度。仅将旧文本转换为二进制无法恢复缺失的有效数字。
 
-对于 QSSP2027，若频谱生成于线性密度层重力积分修正之前，或频谱参数有变，请设 `cal_spec=True` 重算频谱。分阶段 MPI 建库时先执行频谱阶段。若仅改变波形基底或角向求和方法，可设置 `cal_spec=False, check_finished=False` 复用兼容的径向谱。
+在 `pre_process_qssp2027` 中，`max_slowness`、`min_harmonic` 和 `max_harmonic` 可分别设为 0，让程序自动估算对应参数。`max_harmonic` 取正值时为硬上限，须至少为 12 且不小于 `min_harmonic`。省略 `harmonic_tolerance` 或设为 `None` 时，只要有一项自动估算，就以 `1e-4` 为目标进行自适应截断。三项均为正值时默认沿用原有的固定计算方式。显式设为 0 可关闭自适应，设为小于 1 的正值可启用。
+
+建库前请重新编译 QSSP2027。建库程序在 `green_lib_info.json` 中记录实际容差和 `spectral_revision=3`。自动估算、自适应截断或点源与接收点同深度时，求解日志须包含 `QSSP2027 spectral revision 3`，否则建库程序会报错。容差控制径向谱的截断，仍需单独检验目标波形，尤其是近源应力。
+
+- 使用自动估算或自适应截断时，升级程序或更改截断参数后需重新预处理，并设置 `cal_spec=True` 重算频谱。
+- 固定截断且容差为零时，需重新合成与点源同深度的波形。若径向谱兼容，可设置 `cal_spec=False, check_finished=False`。
+- 点源与接收点同深度且震中距为正时，全波场求解器可使用 Abel 极限求和拟合的高阶参考项。**同深度且震中距为零**时，点源响应存在奇异性。建库和读取该节点时会发出 `RuntimeWarning`，并保留截断值。即使查询距离大于零，也需确认插值是否用到了该节点。详见 [QSSP2027 建库示例](qssp2027.md)。
+
+如有频点因球谐度上限或路径筛选限制而未达到容差，Python 会对每个受影响的批次发出一次 `RuntimeWarning`，并保留计算结果。可在 `GreenSpec/<源深>/<首个接收深度>/qssp2027.log` 中核对各频点。复用自动估算或自适应截断的频谱时，合成日志单独写至 `qssp2027-reuse.log`，原收敛记录保留。即使建库完成，也可能需要进一步提高精度。
+
+对于 QSSP2027，若频谱生成于线性密度层重力积分修正之前，或更改了慢度、球谐度、容差等频谱参数，请重新预处理并设 `cal_spec=True` 重算频谱。分阶段 MPI 建库时先执行频谱阶段。若仅改变波形基底或角向求和方法，可设置 `cal_spec=False, check_finished=False` 复用兼容的径向谱。
 
 从 `pygrnwang.create_qseis2027_bulk` 或 `pygrnwang.create_qssp2027_bulk` 导入函数。将下列名称中的 `BACKEND` 换成对应的小写后端名。
 

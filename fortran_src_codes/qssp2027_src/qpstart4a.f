@@ -16,6 +16,7 @@ c
       data eps/1.0d-08/
       data c0,c1,c2,c3/(0.d0,0.d0),(1.d0,0.d0),(2.d0,0.d0),(3.d0,0.d0)/
 c
+      call qp_hankel_psv(ly,ldeg,.false.)
       cldeg=dcmplx(dble(ldeg),0.d0)
       cxp2=(kp(ly)*crrup(ly))**2
       c2lp1=c2*cldeg+c1

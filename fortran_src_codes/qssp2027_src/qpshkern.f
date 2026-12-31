@@ -12,7 +12,7 @@ c
 c
       integer*4 i,j,ly,istp,lyup,lylw,lwup
       real*8 xmin
-      complex*16 cldeg,cll1,cruplw,cxt
+      complex*16 cldeg,cll1,cruplw
 c
       complex*16 c1,c2
       data c1,c2/(1.d0,0.d0),(2.d0,0.d0)/
@@ -24,21 +24,6 @@ c
 c
       if(ldeg.le.0.or.lylw.lt.lylwa.or.
      &   .not.any(rec_layer.ge.lyup.and.rec_layer.le.lylw))return
-c
-      if(.not.setzh12t)then
-        if(lys.ge.lycc)then
-          do ly=lycc,ly0
-            cxt=kt(ly)*crrup(ly)
-            call spbh12(ldegpsv(ly),ldegmax,cxt,zh12sh(0,1,ly))
-          enddo
-        else
-          do ly=lyob,min0(lycm-1,ly0)
-            cxt=kt(ly)*crrup(ly)
-            call spbh12(ldegpsv(ly),ldegmax,cxt,zh12sh(0,1,ly))
-          enddo
-        endif
-        setzh12t=.true.
-      endif
 c
       xmin=dsqrt(2.d0*dble(2*ldeg+1))
 c
