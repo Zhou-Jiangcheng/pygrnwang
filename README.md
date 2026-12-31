@@ -1,5 +1,26 @@
 [English Manual](https://zhou-jiangcheng.github.io/pygrnwang/) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/index.html)
 
+## Backend selection
+
+For new calculations, use [QSEIS2027](docs/backends/qseis2027.md) for a layered half-space or [QSSP2027](docs/backends/qssp2027.md) for a spherical Earth. Both can compute multiple receiver depths together. Their Fortran sources are in [qseis2027_src](fortran_src_codes/qseis2027_src) and [qssp2027_src](fortran_src_codes/qssp2027_src).
+
+New QSSP2027 libraries default to `basis_mode="spgrn"`. This setting retains QSSP directories, time windows and all 11 observable families. It stores 10 traces per motion quantity, 20 per symmetric tensor, 8 per rotation quantity and 4 for the gravimeter response.
+
+Both 2027 solvers keep propagation and self-gravity in double precision. Native time series now carry nine significant digits. Python stores and returns `float32` waveforms (four bytes per sample). Rebuild QSEIS2027 libraries to recover the extra digits and rerun the QSSP2027 spectrum stage with `cal_spec=True` for the corrected gravity integral in linear-density layers. Converting an old text file cannot restore lost precision.
+
+**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. Their interfaces and examples remain available for reproducing existing work. The 2027 dynamic solvers do not replace the EDGRN/EDCMP static workflow.
+
+**新计算仅推荐** [QSEIS2027](docs/zh/qseis2027.md)（分层半空间）和 [QSSP2027](docs/zh/qssp2027.md)（球形地球）。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。旧接口与示例保留，便于复现已有计算。
+
+两个 2027 后端均保留双精度内部求解。时间和波形文本输出 9 位有效数字，Python 建库、读取及合成波形统一使用 `float32`，每个样点占 4 字节。已有 QSEIS2027 库需重算才能获得新增精度。QSSP2027 已修正线性密度层的重力积分，请用 `cal_spec=True` 重新计算频谱和波形。
+
+The Windows wheel includes the two standalone source trees under
+`pygrnwang/fortran_src_codes/`. In a source checkout they live in
+`fortran_src_codes/`. The Makefiles, sample inputs and licenses accompany
+the sources. The [QSEIS2027 manual](docs/_static/manuals/QSEIS2027-en.pdf)
+covers dynamic FFT allocation. The [QSSP2027 manual](docs/_static/manuals/QSSP2027-en.pdf)
+covers the independent source responses and compatibility with full libraries.
+
 # Installation
 
 Python 3.9 or later is supported. Building from source requires gfortran and
@@ -40,8 +61,11 @@ pip install -e .
 
 # Usage
 
-After cloning the repository and installing the current source, run the small
-QSEIS2025 example from the repository root:
+See the Python examples in the two 2027 manuals above for new libraries.
+
+## Reproduce the QSEIS2025 example (Not recommended for new calculations)
+
+The following commands run from the repository root after installation.
 
 ```bash
 python examples/qseis2025.py --output-dir examples/output/qseis2025

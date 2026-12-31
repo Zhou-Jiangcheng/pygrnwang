@@ -13,11 +13,16 @@ process has its own working arrays and can be memory-intensive.
 
 ### Memory
 
-QSEIS06, QSEIS2025 and EDCMP2 use static Fortran arrays, so every process
-needs a fixed amount of memory whatever the grid size: about 0.7, 1.3 and
-0.95 GiB. Before starting, their `create_grnlib_*_parallel` functions issue a
+QSEIS06 and EDCMP2 use about 0.7 and 0.95 GiB per process respectively.
+QSEIS2025 dynamically sizes the main arrays by frequencies, distances,
+selected components and receiver depths. The packed spectrum uses batches
+of about 1 GiB at most, and the Bessel cache holds up to 256 MiB. Other
+working arrays add to this total. Adjust `memory_per_job_gb` to a measured
+peak or reduce `receiver_depth_batch_size` or `N_each_group` when needed.
+
+Before starting, the parallel builders for these three backends issue a
 `RuntimeWarning` when min(`processes_num`, number of jobs) processes of
-`memory_per_job_gb` (default 0.75, 1.4 and 1.0 GiB) exceed the currently
+`memory_per_job_gb` (defaults for QSEIS06, QSEIS2025 and EDCMP2 are 0.75, 1.4 and 1.0 GiB) exceed the currently
 available memory; on Linux this includes a Slurm or container cgroup limit.
 The warning gives the largest worker count that fits. The run goes on: jobs
 that run out of memory fail and are computed again after the others (see
@@ -63,7 +68,10 @@ runs.
 A single source/receiver pair offers little parallelism for SPGRN. QSEIS
 also distributes distance groups; QSSP distributes source/receiver pairs
 for spectra and six tensor-source jobs for time-domain outputs. More
-workers than available tasks provide no speedup.
+workers than available tasks provide no speedup. For
+[QSEIS2025](../backends/qseis2025.md), each source and distance group
+runs one task per receiver batch. Extra MPI ranks can remain idle when
+batching reduces the task count below the requested worker count.
 
 ## Multi-node MPI
 

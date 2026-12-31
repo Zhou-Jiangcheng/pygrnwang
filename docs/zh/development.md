@@ -27,7 +27,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/html
 
 请按顺序运行两条 `sphinx` 命令，确保中文手册中的函数链接指向本地接口参考。
 打开[中文手册首页](http://127.0.0.1:8000/zh/index.html)，按 Ctrl+C 停止预览。
-预览使用已有示例图。如需验证本机能否完成计算，请运行[入门算例](quickstart.md)。
+预览使用已有示例图。如需验证本机能否完成计算，请运行 [QSEIS2027](qseis2027.md) 或 [QSSP2027](qssp2027.md) 算例。
 
 ## 核对已安装版本的接口
 

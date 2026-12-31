@@ -1,8 +1,18 @@
 # Reading, synthesis and caching
 
+For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered half-space or [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
+
+**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
+
 Most dynamic readers share geometry, sampling, filtering and time-window arguments. Their tensor layouts and native time origins differ. Read each function's Notes before combining results.
 
 With `only_seismograms=False`, the dynamic `seek_*` functions return **seven values**. `first_p` and `first_s` remain `None` unless `shift=True`; nearest-grid metadata can differ from the geometry used for interpolation. EDCMP readers return static arrays and normalize the mechanism magnitude.
+
+## 2027 readers
+
+Use `read_syn("qseis2027", ...)` or `read_syn("qssp2027", ...)` with the same geometry as `seek_qseis2027` or `seek_qssp2027`. For repeated moment tensors, `pygrnwang.read_qssp2027.GridGFCache` retains blocks by geometry and observable. `synthesize_from_cache` returns an array indexed by mechanism, component and sample, plus nearest-node arrival metadata. `seek_basis_qssp2027` gives independent basis rows. `seek_raw_qssp2027` preserves the full RTP column order.
+
+The 2027 readers return `numpy.float32` waveforms, including raw records, interpolated traces, cached basis blocks and synthesized results. With `only_seismograms=False`, the first item holds the float32 traces. Arrival and geometry metadata keep their original conventions. Compute residuals and norms in float64 to avoid underflow when squaring small unit-moment strains.
 
 ## read_syn
 
@@ -18,7 +28,7 @@ With `only_seismograms=False`, the dynamic `seek_*` functions return **seven val
 
 ## read_qseis06
 
-**Deprecated backend: QSEIS06.** Use the QSEIS2025 reader with a newly built QSEIS2025 library for new calculations; revalidate parameter choices and results.
+**Deprecated backend: QSEIS06.** Use the QSEIS2027 reader with a new QSEIS2027 library and revalidate the results.
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.read_qseis06.seek_qseis06
@@ -26,12 +36,12 @@ With `only_seismograms=False`, the dynamic `seek_*` functions return **seven val
 
 ## read_qseis06_diff
 
-**Deprecated backend: QSEIS06.** Its strain-rate and stress-rate readers are deprecated; use QSEIS2025 direct tensor outputs with a newly built and validated library for new calculations. The generic convert_strain2stress utility below is not deprecated.
+**Deprecated backend: QSEIS06.** Its strain-rate and stress-rate readers are deprecated. Use QSEIS2027 direct tensor outputs with a newly built and validated library for new calculations. The generic convert_strain2stress utility below is not deprecated.
 
 This is an advanced historical workflow. It requires a dedicated perturbation
 library. Each component can be binary or ASCII. Check the historical
 azimuthal rotation convention in the docstrings before comparing tensors.
-The QSEIS2025 tutorial demonstrates directly computed strain and stress.
+The QSEIS2027 manual describes directly computed strain and stress.
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.read_qseis06_diff.seek_qseis06_strain_rate_diff
@@ -47,7 +57,7 @@ The QSEIS2025 tutorial demonstrates directly computed strain and stress.
 
 ## read_spgrn2012
 
-**Deprecated backend: SPGRN2012.** Use the SPGRN2020 reader with a newly built SPGRN2020 library for new calculations; revalidate parameter choices, time alignment and results.
+**Deprecated backend: SPGRN2012.** Use the QSSP2027 reader with a new QSSP2027 library. Revalidate parameter choices, time alignment and results.
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.read_spgrn2012.seek_spgrn2012

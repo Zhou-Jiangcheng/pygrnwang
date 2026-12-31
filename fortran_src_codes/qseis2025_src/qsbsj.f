@@ -1,36 +1,21 @@
-      subroutine qsbsj(dk,nk)
+      subroutine qsbsj(x,bj)
       implicit none
-      integer*4 nk
-      real*8 dk
+c     J_m(k*r) for a single argument, without geometric spreading.
+c     Use the same recurrence in the cache and above its cutoff.
+      real*8 x,bj(-1:3),bessj0,bessj1,bessj
 c
-      include 'qsglobal.h'
-c
-      integer*4 i,ir,ik
-      real*8 k,x
-      real*8 bessj0,bessj1,bessj
-c
-      do ik=1,nk
-        k=dble(ik)*dk
-        do ir=1,nr
-          x=k*r(ir)
-          bsj(ik,0,ir)=bessj0(x)
-          bsj(ik,1,ir)=bessj1(x)
-          if(x.gt.2.d0)then
-            bsj(ik,2,ir)=bsj(ik,1,ir)*2.d0/x-bsj(ik,0,ir)
-          else
-            bsj(ik,2,ir)=bessj(2,x)
-          endif
-          if(x.gt.3.d0)then
-            bsj(ik,3,ir)=bsj(ik,2,ir)*4.d0/x-bsj(ik,1,ir)
-          else
-            bsj(ik,3,ir)=bessj(3,x)
-          endif
-          bsj(ik,-1,ir)=-bsj(ik,1,ir)
-          do i=-1,3
-            bsj(ik,i,ir)=bsj(ik,i,ir)*geospr(ir)
-          enddo
-        enddo
-      enddo
-c
+      bj(0)=bessj0(x)
+      bj(1)=bessj1(x)
+      if(x.gt.2.d0)then
+        bj(2)=bj(1)*2.d0/x-bj(0)
+      else
+        bj(2)=bessj(2,x)
+      endif
+      if(x.gt.3.d0)then
+        bj(3)=bj(2)*4.d0/x-bj(1)
+      else
+        bj(3)=bessj(3,x)
+      endif
+      bj(-1)=-bj(1)
       return
       end

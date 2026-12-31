@@ -4,7 +4,7 @@
 c
       include 'qsglobal.h'
 c
-      integer*4 l,n,li,lp0
+      integer*4 l,n,li,lp0,id
       real*8 zswap
       real*8 z(nzmax),z0(nzmax)
 c
@@ -16,8 +16,10 @@ c
       enddo
       lp0=lp0+1
       z0(lp0)=zs
-      lp0=lp0+1
-      z0(lp0)=zr
+      do id=1,ndepth
+        lp0=lp0+1
+        z0(lp0)=zrec(id)
+      enddo
 c
 c     sort the z0-profile
 c
@@ -48,8 +50,11 @@ c     determine ls,lzr
 c
       do l=1,lp
         if(z(l).eq.zs)ls=l
-        if(z(l).eq.zr)lzr=l
+        do id=1,ndepth
+          if(z(l).eq.zrec(id))izrec(id)=l
+        enddo
       enddo
+      lzr=izrec(1)
 c
 c     determine layer no of each depth
 c

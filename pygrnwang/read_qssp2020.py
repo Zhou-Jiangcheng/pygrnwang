@@ -54,15 +54,22 @@ def seek_raw_qssp2020(
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
     nt_cut = qssp_sampling_num(green_info["time_window"], green_info["sampling_interval"])
+    ind = round((dist - green_info["grn_dist_range"][0]) / green_info["grn_delta_dist"])
+    return _read_qssp_node(path_green, event_depth, receiver_depth, ind, output_type, nt_cut)
+
+
+def _read_qssp_node(path_green, event_depth, receiver_depth, ind, output_type, nt_cut,
+                    groups=None, *, dtype=np.float64):
+    """Read a native six-basis block by zero-based distance index."""
     if output_type == "gravimeter":
         enz_list = [""]
-        data_all = np.zeros((nt_cut, 6))
+        data_all = np.zeros((nt_cut, 6), dtype=dtype)
     elif output_type in ["disp", "velo", "acce", "rota", "rota_rate", "gravitation"]:
         enz_list = ["_e", "_n", "_z"]
-        data_all = np.zeros((nt_cut, 18))
+        data_all = np.zeros((nt_cut, 18), dtype=dtype)
     elif output_type in ["stress", "stress_rate", "strain", "strain_rate"]:
         enz_list = ["_ee", "_en", "_ez", "_nn", "_nz", "_zz"]
-        data_all = np.zeros((nt_cut, 36))
+        data_all = np.zeros((nt_cut, 36), dtype=dtype)
     else:
         raise ValueError(
             "output_type must in  disp | velo | acce | strain | strain_rate | "
@@ -80,10 +87,9 @@ def seek_raw_qssp2020(
                 "",
             )
         )
-        for i_enz in range(len(enz_list)):
-            dist_range = green_info["grn_dist_range"]
-            delta_dist = green_info["grn_delta_dist"]
-            ind = round((dist - dist_range[0]) / delta_dist)
+        # Meridional QSSP2027 libraries omit only symmetry-forbidden entries.
+        indices = range(len(enz_list)) if groups is None else groups[i_rtp >= 4]
+        for i_enz in indices:
             path_bin = os.path.join(
                 path_func, "_%s%s.bin" % (output_type, enz_list[i_enz])
             )
@@ -252,9 +258,6 @@ def seek_qssp2020(
         with open(os.path.join(path_green, "green_lib_info.json"), "r") as fr:
             green_info = json.load(fr)
     srate_grn = 1 / green_info["sampling_interval"]
-    sampling_num = qssp_sampling_num(
-        green_info["time_window"], green_info["sampling_interval"]
-    )
     dist_range = green_info["grn_dist_range"]
     delta_dist = green_info["grn_delta_dist"]
     time_reduction = green_info["time_reduction"]
@@ -345,6 +348,43 @@ def seek_qssp2020(
         else:
             raw_final = data_low_src
 
+    # The native window needs no arrival lookup.
+    tpts_table = None
+    if (before_p is not None) or shift or pad_zeros:
+        grn_first_p, grn_first_s = read_tpts_table(
+            path_green=os.path.join(path_green, "GreenFunc"),
+            event_depth_km=grn_dep_source,
+            receiver_depth_km=grn_dep_receiver,
+            ind=nearest_indice,
+        )
+        tpts_table = {"p_onset": grn_first_p, "s_onset": grn_first_s}
+
+    seismograms_resample, first_p, first_s = _synthesize_qssp(
+        raw_final, path_green, event_depth_km, receiver_depth_km, az_deg, dist_km,
+        focal_mechanism, srate, output_type, rotate, before_p, pad_zeros, shift,
+        model_name, freq_band, butter_order, zero_phase, srate_grn, time_reduction, tpts_table,
+    )
+    if only_seismograms:
+        return seismograms_resample
+    else:
+        return (
+            seismograms_resample,
+            tpts_table,
+            first_p,
+            first_s,
+            grn_dep_source,
+            grn_dep_receiver,
+            grn_dist,
+        )
+
+
+def _synthesize_qssp(
+    raw_final, path_green, event_depth_km, receiver_depth_km, az_deg, dist_km,
+    focal_mechanism, srate, output_type, rotate, before_p, pad_zeros, shift,
+    model_name, freq_band, butter_order, zero_phase, srate_grn, time_reduction, tpts_table,
+):
+    """Rotate and process one QSSP basis block on its aligned time grid."""
+    sampling_num = raw_final.shape[0]
     # Rotate the source into the reference geometry used by the library.
     gamma = np.deg2rad(az_deg)
     A_rotate = create_rotate_z_mat(gamma=gamma)
@@ -405,17 +445,20 @@ def seek_qssp2020(
             "output_type must be one of: disp, velo, acce, rota, rota_rate, gravimeter, gravitation, strain, strain_rate, stress, stress_rate"
         )
 
-    # The native window needs no arrival lookup.
-    tpts_table = None
-    if (before_p is not None) or shift or pad_zeros:
-        grn_first_p, grn_first_s = read_tpts_table(
-            path_green=os.path.join(path_green, "GreenFunc"),
-            event_depth_km=grn_dep_source,
-            receiver_depth_km=grn_dep_receiver,
-            ind=nearest_indice,
-        )
-        tpts_table = {"p_onset": grn_first_p, "s_onset": grn_first_s}
+    return _process_qssp(
+        seismograms, path_green, event_depth_km, receiver_depth_km, dist_km, srate,
+        before_p, pad_zeros, shift, model_name, freq_band, butter_order, zero_phase,
+        srate_grn, time_reduction, tpts_table,
+    )
 
+
+def _process_qssp(
+    seismograms, path_green, event_depth_km, receiver_depth_km, dist_km, srate,
+    before_p, pad_zeros, shift, model_name, freq_band, butter_order, zero_phase,
+    srate_grn, time_reduction, tpts_table,
+):
+    """Keep the native time origin, filters and resampling common to both bases."""
+    sampling_num = seismograms.shape[1]
     # Filter at the native rate before moving the requested window.
     if freq_band is not None and (freq_band[0] is not None or freq_band[1] is not None):
         seismograms = filter_butter(
@@ -469,18 +512,7 @@ def seek_qssp2020(
                 seismograms[i], srate_old=srate_grn, srate_new=srate, zero_phase=True
             )[:len_after_resample]
 
-    if only_seismograms:
-        return seismograms_resample
-    else:
-        return (
-            seismograms_resample,
-            tpts_table,
-            first_p,
-            first_s,
-            grn_dep_source,
-            grn_dep_receiver,
-            grn_dist,
-        )
+    return seismograms_resample, first_p, first_s
 
 
 if __name__ == "__main__":

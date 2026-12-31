@@ -89,9 +89,8 @@ library cannot replace it. The reader selects binary or ASCII files
 independently for each component. The derivative
 tensor rotation uses `-az_deg` while the QSEIS2025 direct reader uses
 `+az_deg`; compare signs against an independently checked calculation
-rather than assuming equivalence. Prefer the tested direct QSEIS2025
-strain/stress tutorial for an introductory tensor workflow; derivative
-convergence and sign checks require their own calculation.
+rather than assuming equivalence. For new tensor calculations, see the [QSEIS2027 manual](../backends/qseis2027.md).
+Check derivative convergence and signs separately.
 
 **QSEIS2025 template comments.** Some legacy input-template descriptions
 swap the strain/stress labels on `e*`/`s*` filenames. The current Fortran

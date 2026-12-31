@@ -49,7 +49,7 @@ $(TARGET_BIN): $(OBJ)
 $(TARGET_DBG): $(OBJ)
 	$(FC) $(FFLAGS) -o $@ $^
 
-%.o: %.f
+%.o: %.f qsglobal.h
 	$(FC) $(FFLAGS) -c $< -o $@
 
 info:

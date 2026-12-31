@@ -1,5 +1,9 @@
 # Advanced implementation reference
 
+For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered half-space or [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
+
+**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
+
 The supported API is an explicit selection, not every name lacking an underscore. The following helpers remain available for inspecting formats, customizing native input files and reading old workflows. Their signatures are recorded here, but they do not carry the same compatibility guarantee as the supported reference.
 
 Start with the backend tutorials and supported builders/readers. Low-level calls require the exact directory structure and binary layout produced by the corresponding program version. A helper from one backend must not be substituted into another backend solely because its arguments look similar.
@@ -36,7 +40,7 @@ call_edgrn2(obs_depth, path_green, check_finished=False)
 
 ## pygrnwang.create_qseis06_bulk
 
-**Deprecated backend: QSEIS06.** For new calculations use QSEIS2025, rebuild the library and revalidate settings and results.
+**Deprecated backend: QSEIS06.** For new calculations use QSEIS2027, rebuild the library and revalidate settings and results.
 
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/create_qseis06_bulk.py).
 
@@ -46,7 +50,7 @@ create_order_ind(order, diff_accu_order)
 
 ## pygrnwang.create_qseis06
 
-**Deprecated backend: QSEIS06.** For new calculations use QSEIS2025, rebuild the library and revalidate settings and results.
+**Deprecated backend: QSEIS06.** For new calculations use QSEIS2027, rebuild the library and revalidate settings and results.
 
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/create_qseis06.py).
 
@@ -140,7 +144,7 @@ convert_pd2bin_qssp2020(path_green, event_depth, receiver_depth, output_type_ind
 
 ## pygrnwang.create_spgrn2012
 
-**Deprecated backend: SPGRN2012.** For new calculations use SPGRN2020, rebuild the library and revalidate settings, time alignment and results.
+**Deprecated backend: SPGRN2012.** For new calculations use QSSP2027, rebuild the library and revalidate settings, time alignment and results.
 
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/create_spgrn2012.py).
 
@@ -254,7 +258,7 @@ interpolate_values(xmin, xmax, nx, ymin, ymax, ny, v_array, obs_array)
 
 ## pygrnwang.read_qseis06_diff
 
-**Deprecated backend: QSEIS06.** Use QSEIS2025 direct tensor outputs for new calculations, after rebuilding and validating the library. This backend status does not deprecate generic tensor utilities.
+**Deprecated backend: QSEIS06.** Use QSEIS2027 direct tensor outputs for new calculations, after rebuilding and validating the library. This backend status does not deprecate generic tensor utilities.
 
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/read_qseis06_diff.py).
 
@@ -264,7 +268,7 @@ diff_central_1order(v_array, diff_accu_order)
 
 ## pygrnwang.read_qseis06
 
-**Deprecated backend: QSEIS06.** Use QSEIS2025 readers with a newly built and validated QSEIS2025 library for new calculations.
+**Deprecated backend: QSEIS06.** Use QSEIS2027 readers with a newly built and validated QSEIS2027 library for new calculations.
 
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/read_qseis06.py).
 

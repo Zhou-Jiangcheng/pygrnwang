@@ -1,13 +1,14 @@
 c     GLOBAL INDEX PARAMETERS FOR DEFINING ARRAYS
 c     ===========================================
 c     nzmax: max. interface index;
-c     lmax: max. number of total homogeneous layers (lmax <= nzmax-2);
+c     lmax: max. number of total homogeneous layers (one extra interface per receiver and source);
 c     nrmax: max. number of traces;
 c     nfmax: max. number of frequency samples
 c
       integer*4 nzmax,lmax,nrmax,nfmax,ndtransmax
       parameter(lmax=500)
-      parameter(nzmax=lmax+2)
+      integer*4 ndepmax
+      parameter(ndepmax=500,nzmax=lmax+ndepmax+1)
       parameter(nrmax=101,nfmax=4096)
       parameter(ndtransmax=4)
 c
@@ -62,6 +63,15 @@ c
       integer*4 lzr,lzrrs
       real*8 zr,zrrs
       common /receiver/ zr,zrrs,lzr,lzrrs
+c
+c     Requested depths and individual integration grids. zrec and
+c     izrec describe the current batch, in the propagation model.
+      integer*4 nreq,ndepth,izrec(ndepmax),nbase(ndepmax)
+      real*8 depthkm(ndepmax),zlist(ndepmax),zrec(ndepmax)
+      real*8 ranges(nrmax,ndepmax),gridlen(ndepmax)
+      logical multir,marine(ndepmax)
+      common /depthgrid/ depthkm,zlist,zrec,ranges,gridlen,
+     &                   nreq,ndepth,izrec,nbase,multir,marine
 c
       integer*4 nr
       real*8 r(nrmax)
@@ -151,8 +161,8 @@ c
       real*8 tstart,twindow,tau,v0
       common /tparas/ tstart,twindow,tau,v0
 c
-      real*8 mtensor(6),azimuth(nrmax)
-      common /eqparas/ mtensor,azimuth
+      real*8 mtensor(6),force(3),azimuth(nrmax)
+      common /eqparas/ mtensor,force,azimuth
 c
       integer*4 nnmax,nn0,iexist,wdeg
       parameter(nnmax=1024)
@@ -166,19 +176,9 @@ c
       complex*16 root(nrootmax),pole(npolemax) 
       common /seismometer/ root,pole,asm,nroot,npole
 c
-c     table of J_n(x), n = -1, 0, 1, 2, 3
-c
-      real*8 bsj(nbsjmax,-1:3,nrmax),geospr(nrmax)
-      common /bessels/ bsj,geospr
-c
-c     green's functions
-c
-      complex*16 grns(nfmax,19,nrmax,7)
-      common /grnfcts/ grns
-c
 c     title text
 c
-      character*1 comptxt(4),varbtxt
+      character*1 comptxt(19),varbtxt
       character*4 rcvtxt(nrmax)
       common /title/ comptxt,varbtxt,rcvtxt
 c
@@ -187,6 +187,6 @@ c
       character*160 inputfile
       common /inputdata/ inputfile
       integer*4 ssel(7),fsel(19,7),flen(19,7),outsel(5)
-      character*160 outfile(19,7)
+      character*176 outfile(19,7)
       common /outsel/ ssel,fsel,flen,outsel
       common /outdata/ outfile

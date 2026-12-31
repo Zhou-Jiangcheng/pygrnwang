@@ -10,6 +10,7 @@ from ._qseis import sampling_grid
 
 from .create_qseis2025 import (
     QSEIS2025_NRMAX,
+    QSEIS2025_NDEPMAX,
     QSEIS2025_MEMORY_PER_JOB_GB,
     create_dir_qseis2025,
     create_inp_qseis2025,
@@ -68,14 +69,26 @@ def _check_job(path_green, green_info, event_depth, receiver_depth, n_group,
     )
 
 
-def _run_job(task):
-    """Run one job unless check_finished finds it complete; return its problems."""
+def _run_job(task, solver=call_qseis2025):
+    """Run one job unless check_finished finds it complete, then report problems."""
     event_depth, receiver_depth, n_group, path_green, check_finished = task
     green_info = _load_green_info(path_green)
+    if isinstance(receiver_depth, tuple):
+        try:
+            solver(
+                event_depth, receiver_depth, n_group, path_green, check_finished,
+                receiver_depth_mode=green_info["receiver_depth_mode"],
+            )
+            return [
+                problem for depth in receiver_depth
+                for problem in _check_job(path_green, green_info, event_depth, depth, n_group)
+            ]
+        except Exception as exc:
+            return ["QSEIS %s failed: %s: %s" % (task[:3], type(exc).__name__, exc)]
     return run_checked_job(
         _job_dir(path_green, event_depth, receiver_depth, n_group),
         check_finished,
-        lambda: call_qseis2025(event_depth, receiver_depth, n_group, path_green),
+        lambda: solver(event_depth, receiver_depth, n_group, path_green),
         lambda: _check_job(path_green, green_info, event_depth, receiver_depth, n_group),
         # outputs of an earlier run would pass the check if this run fails
         stale=["grn_*.bin*", "ex.*", "ss.*", "ds.*", "cl.*"],
@@ -85,6 +98,21 @@ def _run_job(task):
 def _tasks(path_green, check_finished):
     with open(os.path.join(path_green, "group_list.pkl"), "rb") as fr:
         group_list = pickle.load(fr)
+    # Keep the saved index scalar so existing scripts can still visit and
+    # edit each grn.inp. Only the executable invocation groups receivers.
+    info = _load_green_info(path_green)
+    if info.get("receiver_depth_mode", "single") != "single":
+        by_source = {}
+        for jobs in group_list:
+            for source, depth, number in jobs:
+                by_source.setdefault((source, number), []).append(depth)
+        size = info.get("receiver_depth_batch_size") or QSEIS2025_NDEPMAX
+        batches = []
+        for (source, number), depths in by_source.items():
+            for batch in group(depths, size):
+                receiver = tuple(batch) if len(batch) > 1 else batch[0]
+                batches.append([source, receiver, number])
+        group_list = group(batches, info["processes_num"])
     return [[tuple(job + [path_green, check_finished]) for job in grp] for grp in group_list]
 
 
@@ -128,13 +156,17 @@ def pre_process_qseis2025(
     path_nd=None,
     earth_model_layer_num=None,
     check_finished_tpts_table=False,
+    receiver_depth_mode="multi",
+    receiver_depth_batch_size=None,
+    *, _backend="qseis2025",
 ):
     """Prepare the qseis2025 library grid, input files and job groups.
 
     Parameters
     ----------
     processes_num : int
-        Positive worker count used to group jobs; MPI rank count must match the prepared group width.
+        Worker count used to group jobs. MPI ranks can remain idle when
+        combining depths leaves fewer jobs than workers.
     path_green : str
         Absolute library root containing green_lib_info.json and backend subdirectories.
     event_depth_list : list of float
@@ -194,11 +226,20 @@ def pre_process_qseis2025(
         Number of numeric model rows retained, not the number of discontinuities; None retains all. Default: None.
     check_finished_tpts_table : bool, optional
         Reuse existing P/S table files without validating their model or grid provenance. Default: False.
+    receiver_depth_mode : {"multi", "grouped", "single"}, optional
+        "multi" shares a propagation grid across depths at each source and
+        distance group. The deepest model cutoff and finest wavenumber step
+        can change results slightly compared with separate runs. "grouped"
+        retains each receiver's original grid. "single" runs each separately.
+    receiver_depth_batch_size : int or None, optional
+        Maximum receivers per Fortran call (1 to 500). None uses 500.
+        Smaller batches reduce peak memory and expose more parallel jobs.
 
     Returns
     -------
     group_list : list
-        Jobs grouped by processes_num; the same groups are saved as a pickle file.
+        Per-depth jobs grouped by processes_num and saved as a pickle file.
+        The runners combine jobs into depth batches at execution time.
 
     Raises
     ------
@@ -213,6 +254,19 @@ def pre_process_qseis2025(
     -----
     See the qseis2025 tutorial for a complete prepare, run and read workflow. Preprocessing writes inputs and travel-time/model metadata; run the matching create_grnlib function to calculate Green functions. free_surface=0 includes the free surface; 1 removes it; 2 removes it with amplitude correction for surface receivers.
     """
+    if receiver_depth_mode not in ("multi", "grouped", "single"):
+        raise ValueError("receiver_depth_mode must be 'multi', 'grouped' or 'single'")
+    if receiver_depth_batch_size is not None and (
+        type(receiver_depth_batch_size) is not int
+        or not 1 <= receiver_depth_batch_size <= QSEIS2025_NDEPMAX
+    ):
+        raise ValueError("receiver_depth_batch_size must be an integer from 1 to 500")
+    for depths in (event_depth_list, receiver_depth_list):
+        if not len(depths) or len({"%.2f" % d for d in depths}) != len(depths):
+            raise ValueError("Depths must be nonempty and distinct at 0.01 km precision")
+    if dist_range[0] == 0 and ({"%.2f" % d for d in event_depth_list}
+                               & {"%.2f" % d for d in receiver_depth_list}):
+        raise ValueError("At zero distance the receiver cannot coincide with the source")
     if N_each_group > QSEIS2025_NRMAX:
         # qseis2025 would stop with "nr > nrmax" and write no Green's functions
         raise ValueError(
@@ -290,6 +344,8 @@ def pre_process_qseis2025(
         "processes_num": processes_num,
         "event_depth_list": event_depth_list,
         "receiver_depth_list": receiver_depth_list,
+        "receiver_depth_mode": receiver_depth_mode,
+        "receiver_depth_batch_size": receiver_depth_batch_size,
         "grn_dist_range": dist_range,
         "grn_delta_dist": delta_dist,
         "N_dist": N_dist,
@@ -312,6 +368,8 @@ def pre_process_qseis2025(
         "path_nd_without_Q": path_nd_without_Q,
         "earth_model_layer_num": earth_model_layer_num,
     }
+    if _backend == "qseis2027":
+        green_info.update(backend=_backend, waveform_dtype="float32", waveform_digits=9)
     json_str = json.dumps(green_info, indent=4, ensure_ascii=False)
     with open(
         os.path.join(path_green, "green_lib_info.json"), "w", encoding="utf-8"
@@ -362,10 +420,17 @@ def create_grnlib_qseis2025_sequential(
 
     Notes
     -----
-    See the qseis2025 tutorial for a complete prepare, run and read workflow. Prepare jobs first. Backend runners can change the process working directory; use absolute paths and restore the caller directory if needed. A failed job does not stop the others: afterwards the jobs that did not complete are computed again, up to max_retries times, and the library is checked. Ctrl+C stops the run at once and kills the running backends. After an error, rerun with check_finished=True to compute only unfinished jobs.
+    Complete batches are skipped with check_finished=True. An incomplete
+    batch is recomputed on its original grid, replacing only incomplete
+    depths. Failed jobs are retried up to max_retries times before the
+    final library check.
     """
+    _run_sequential(_run_job, path_green, check_finished, convert_pd2bin, remove_pd, max_retries)
+
+
+def _run_sequential(run_job, path_green, check_finished, convert_pd2bin, remove_pd, max_retries):
     problems = run_until_complete(
-        lambda tasks: run_jobs_sequential(_run_job, tasks, desc="Computing dynamic stress"),
+        lambda tasks: run_jobs_sequential(run_job, tasks, desc="Computing QSEIS Green's library"),
         sum(_tasks(path_green, check_finished), []),
         max_retries,
     )
@@ -393,7 +458,9 @@ def create_grnlib_qseis2025_parallel(
     remove_pd : bool, optional
         Delete original ASCII output; retain it while validating a new calculation. Default: True.
     memory_per_job_gb : float or None, optional
-        Peak memory of one qseis2025 process in GiB. A RuntimeWarning is issued when min(processes_num, number of jobs) such processes may not fit in the currently available memory (including Slurm/container cgroup limits); the run goes on and jobs that run out of memory are computed again; None skips the warning. Default: 1.4, the measured commit of the bundled executable.
+        Estimated GiB per worker for the memory warning. The default of 1.4
+        is advisory. Actual peak usage varies with the grid and receiver
+        batch. Pass None to skip the warning.
     max_retries : int, optional
         Extra passes over the jobs that did not complete, for example because they ran out of memory; each pass recomputes only those jobs, with the same worker count. Default: 2.
 
@@ -411,12 +478,22 @@ def create_grnlib_qseis2025_parallel(
 
     Notes
     -----
-    See the qseis2025 tutorial for a complete prepare, run and read workflow. Prepare jobs first. Backend runners can change the process working directory; use absolute paths and restore the caller directory if needed. A job fails when the executable cannot start, exits with an error (for example after being killed for lack of memory) or leaves incomplete output files; it never gets a .finished marker. A failed job does not stop the others: afterwards the jobs that did not complete are computed again, up to max_retries times, and the library is checked. Ctrl+C stops the run at once and kills the running backends. After an error, rerun with check_finished=True to compute only unfinished jobs. On Windows call under an if __name__ == "__main__" guard.
+    Complete batches are skipped with check_finished=True. An incomplete
+    batch is recomputed on its original grid, replacing only incomplete
+    depths. Failed jobs are retried up to max_retries times before the
+    final library check.
+    On Windows call under an if __name__ == "__main__" guard.
     """
+    _run_parallel(_run_job, path_green, check_finished, convert_pd2bin, remove_pd,
+                  memory_per_job_gb, max_retries)
+
+
+def _run_parallel(run_job, path_green, check_finished, convert_pd2bin, remove_pd,
+                  memory_per_job_gb, max_retries):
     processes = _load_green_info(path_green).get("processes_num", None)
     problems = run_until_complete(
         lambda tasks: run_jobs_parallel(
-            _run_job, tasks, processes, memory_per_job_gb, desc="Compute QSEIS2025 Green's library"
+            run_job, tasks, processes, memory_per_job_gb, desc="Computing QSEIS Green's library"
         ),
         sum(_tasks(path_green, check_finished), []),
         max_retries,
@@ -527,7 +604,9 @@ def create_grnlib_qseis2025_parallel_multi_nodes(
     remove_pd : bool, optional
         Delete original ASCII output; retain it while validating a new calculation. Default: True.
     memory_per_job_gb : float or None, optional
-        Peak memory of one qseis2025 process in GiB. A RuntimeWarning is issued when the ranks on a node may not fit in its available memory (including Slurm/container cgroup limits); the run goes on and jobs that run out of memory are computed again; None skips the warning. Default: 1.4, the measured commit of the bundled executable.
+        Estimated GiB per worker for the memory warning. The default of 1.4
+        is advisory. Actual peak usage varies with the grid and receiver
+        batch. Pass None to skip the warning.
     max_retries : int, optional
         Extra passes over the jobs that did not complete, for example because they ran out of memory; each pass recomputes only those jobs, with the same worker count. Default: 2.
 
@@ -547,13 +626,28 @@ def create_grnlib_qseis2025_parallel_multi_nodes(
 
     Notes
     -----
-    See the qseis2025 tutorial for a complete prepare, run and read workflow. Prepare jobs first. Backend runners can change the process working directory; use absolute paths and restore the caller directory if needed. A failed job does not stop the others: after all ranks finish, the jobs that did not complete are shared among the ranks and computed again, up to max_retries times. Rank 0 checks the library after all ranks finish; after an error, rerun with check_finished=True to compute only unfinished jobs.
+    Complete batches are skipped with check_finished=True. An incomplete
+    batch is recomputed on its original grid, replacing only incomplete
+    depths. Failed jobs are retried up to max_retries times before the
+    final library check.
+    Rank 0 checks the library after all ranks finish.
     """
+    _run_mpi(_run_job, path_green, check_finished, convert_pd2bin, remove_pd,
+             memory_per_job_gb, max_retries)
+
+
+def _run_mpi(run_job, path_green, check_finished, convert_pd2bin, remove_pd,
+             memory_per_job_gb, max_retries):
     s = datetime.datetime.now()
     MPI = _get_mpi()
+    tasks = _tasks(path_green, check_finished)
+    # Batching can leave fewer tasks than the prepared number of MPI ranks.
+    info = _load_green_info(path_green)
+    allow_idle = (info.get("receiver_depth_mode", "single") != "single"
+                  and len(tasks[0]) < info["processes_num"])
     rank, problems = run_jobs_mpi(
-        MPI, _tasks(path_green, check_finished), _run_job, memory_per_job_gb,
-        max_retries=max_retries,
+        MPI, tasks, run_job, memory_per_job_gb,
+        exact_ranks=not allow_idle, max_retries=max_retries,
     )
     if rank == 0:
         _finish(path_green, problems, convert_pd2bin, remove_pd)

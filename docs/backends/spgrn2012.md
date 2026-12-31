@@ -1,14 +1,13 @@
 # SPGRN2012 (deprecated): reduced-time spherical waveforms
 
-```{admonition} Deprecated
+```{admonition} Not recommended · Deprecated
 :class: warning
 
 The SPGRN2012 backend is deprecated in pygrnwang. Use
-[SPGRN2020](spgrn2020.md) for new calculations. This tutorial and its
+[QSSP2027](qssp2027.md) for new calculations. This tutorial and its
 interfaces remain available for existing workflows. Migration requires
-building a SPGRN2020 library and validating its sampling and time origin;
-SPGRN2020 uses windows referenced to P instead of SPGRN2012's reduction
-rule.
+building a QSSP2027 library and validating its sampling and time origin.
+QSSP2027 uses the QSSP time window. SPGRN2012 uses reduced time.
 ```
 
 SPGRN2012 computes waveforms for a radially layered spherical Earth. Its

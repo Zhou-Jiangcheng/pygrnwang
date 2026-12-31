@@ -2,6 +2,12 @@
 
 每个后端、模型和数值配置使用独立的库根目录 `path_green`。示例中的 `examples/output/qseis2025/` 是结果目录，真正传给读取器的是其中的 `library/`。根目录下的 `green_lib_info.json` 记录网格、时间窗、采样和模型信息，读取器依靠它定位并解释二进制记录。移动或归档时应保留整个库的相对目录结构。
 
+## 2027 版推荐的建库方式
+
+[QSEIS2027](qseis2027.md) 延续按深度和距离组划分的目录，FFT 工作数组按时间点数动态分配。[QSSP2027](qssp2027.md) 保留 `GreenSpec`、`GreenFunc` 与六个 RTP 目录。默认的 `basis_mode="spgrn"` 只存独立分量，`"full"` 保留全部分量。缺少该字段的旧库按完整库读取。请保留 JSON 文件，确保程序能区分对称性零道和缺失文件。
+
+以位移为例，mrr、mtt、mpp、mrt 各存 N、Z 两道，mrp、mtp 各存 E 一道，共十道。每道仍按原 `time_reduction` 起点和 float32 顺序写入，读取时再变换为十条 SPGRN 基响应。切换模式重建会替换现有波形。
+
 ## 从近距离示例认识库目录
 
 运行 `python examples/qseis2025.py` 后，可以在以下位置检查输入和输出。这里仅列出一部分文件。

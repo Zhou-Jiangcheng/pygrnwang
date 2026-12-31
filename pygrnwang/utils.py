@@ -453,18 +453,20 @@ def _communicate(proc, data):
         raise
 
 
-def call_exe(path_inp, path_finished, name):
+def call_exe(path_inp, path_finished, name, cwd=None):
     """Run one backend executable and record whether it succeeded.
 
     Parameters
     ----------
     path_inp : str
-        Absolute backend input file path, passed on standard input.
+        Input file path passed on standard input, absolute or relative to cwd.
     path_finished : str
         Success marker path. The executable log is written here only on success;
         otherwise it is written to ``.failed`` in the same directory.
     name : str
         Executable name without the platform suffix.
+    cwd : str or None, optional
+        Backend working directory. Defaults to the caller's current directory.
 
     Returns
     -------
@@ -479,6 +481,12 @@ def call_exe(path_inp, path_finished, name):
     else:
         name_exe = "%s.bin" % name
         path_exe = os.path.join(sys.exec_prefix, "bin", name_exe)
+    # A wheel can provide the native binary only in the package's exec/
+    # directory, with an extensionless console launcher in bin/.
+    if name in ("qseis2025", "qseis2027", "qssp2027") and not os.path.isfile(path_exe):
+        from .wrappers import _get_binary_path
+
+        path_exe = _get_binary_path(name)
     path_failed = os.path.join(os.path.dirname(path_finished), ".failed")
     # drop the status of an earlier run so a failure can never keep an old marker
     for path in (path_finished, path_failed):
@@ -487,6 +495,7 @@ def call_exe(path_inp, path_finished, name):
     try:
         proc = subprocess.Popen(
             [path_exe],
+            cwd=cwd,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

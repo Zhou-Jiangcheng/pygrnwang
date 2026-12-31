@@ -1,9 +1,11 @@
 # QSEIS2025: displacement, strain and stress
 
+**Not recommended** for new calculations. Use [QSEIS2027](qseis2027.md) for layered half-spaces. This QSEIS2025 guide remains available for reproducibility.
+
+[Theory and manual for multiple receiver depths](qseis2025-multidepth.md) · {download}`中文 PDF <../_static/manuals/QSEIS2025-zh.pdf>` · {download}`English PDF <../_static/manuals/QSEIS2025-en.pdf>`
+
 QSEIS2025 calculates dynamic Green's functions in a layered half-space and
-provides direct strain/stress and rotation kernels alongside vectors. Use
-this tutorial for a complete first calculation and for the introductory
-tensor workflow.
+provides direct strain/stress and rotation kernels alongside vectors. This example reproduces the displacement and tensor workflow.
 
 The [fresh comparison dated 2026-09-15](../guides/backend-comparison.md)
 adds five-backend displacement and QSEIS2025/QSSP2020 stress comparisons
@@ -293,6 +295,59 @@ the boolean `free_surface=True` for the same choice.
 `interpolate_type=1` for trilinear interpolation. Returned grid metadata
 still describes the nearest node. See [reading](../guides/reading.md)
 for rotation, arrival adjustments, filtering and resampling.
+
+## Multiple receiver depths
+
+Pass these keyword arguments alongside the other inputs to
+`pre_process_qseis2025`. Depths are in km.
+
+```python
+receiver_depth_list=[0, 3, 7, 13, 20, 24],
+receiver_depth_mode="multi",
+receiver_depth_batch_size=None,
+```
+
+- `"multi"` (default) shares propagation for a source depth and distance
+  group using the deepest required model and finest wavenumber spacing.
+  Each receiver retains its own cutoff search, smoothing radius, flattened
+  distances and time reduction. The common grid can change results relative
+  to separate runs. Check convergence for your application.
+- `"grouped"` retains each receiver's original truncation and grid. Only
+  matching grids share a solve. Use this mode to compare with an older library.
+- `"single"` runs each input separately. Use it for different models or
+  wavelets at different depths. Old metadata without a mode keeps this behavior.
+
+Set `receiver_depth_batch_size` to 1–500 to limit depths per call. The
+default allows 500. Smaller batches can reduce memory use, expose more
+parallel jobs and change the common grid in `"multi"`. Fortran also splits
+large batches internally. Look for `Depth batch` in the job's `.finished` log.
+
+Sequential, multiprocessing and MPI runners combine the original per-depth
+`grn.inp` files at run time. The saved `group_list.pkl`, travel-time tables,
+component layout and reader API stay unchanged. For instance, the second
+receiver above still uses `10.00/3.00/0_0/grn_szz.bin` for the first group
+at 10 km source depth. With `check_finished=True`, complete batches are
+skipped. A partial batch reruns on its original grid and replaces only
+incomplete depths. Recompute after changing the mode, batch size or model.
+
+### Standalone Fortran
+
+Run `make` in `fortran_src_codes/qseis2025_src`. From an empty output
+directory launch the resulting `qseis2025.bin` (Windows `qseis2025.exe`)
+and enter the path to the supplied `qseis_multi.inp`. Python is optional.
+The original scalar input still works. To request a batch, replace the
+receiver depth record with the following two lines.
+
+```text
+MULTI 6
+0 3 7 13 20 24
+```
+
+Use `GROUPED 6` for the original grids. ASCII file indices follow the input
+order, so `ss_z0002.szz` corresponds to 3 km. For shared distances keep
+the existing distance records. For a distinct uniform range at each depth
+use switches `2 1`, then the distance count, then one line per depth with
+the start and end distances in km. Use equal endpoints for a single trace.
 
 ## Outputs and limitations
 

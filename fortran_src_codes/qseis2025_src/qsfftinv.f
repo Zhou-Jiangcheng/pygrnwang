@@ -1,9 +1,10 @@
-      subroutine qsfftinv(icmp,istp)
+      subroutine qsfftinv(icmp,istp,grns)
       implicit none
 c
       integer*4 icmp,istp
 c
       include 'qsglobal.h'
+      complex*16 grns(nf,19,nr,7)
 c
       integer*4 nn,nn2,nch,nch2
       parameter (nn=2*nfmax,nn2=nfmax,nch=2*nrmax,nch2=nrmax)

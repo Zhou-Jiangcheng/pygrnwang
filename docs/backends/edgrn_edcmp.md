@@ -1,5 +1,7 @@
 # EDGRN → EDCMP: static deformation
 
+**Not recommended** for new projects. EDGRN and EDCMP remain available for reproducing static dislocation calculations. The 2027 dynamic solvers do not replace this static workflow.
+
 EDGRN computes static Green's tables in a layered elastic half-space.
 EDCMP combines those tables for dislocation sources. The Python library
 workflow builds five basis dislocations and synthesizes static

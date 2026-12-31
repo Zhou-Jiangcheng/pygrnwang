@@ -5,14 +5,18 @@
 <p class="hero-copy">pygrnwang 是一个 Python 前端，用于计算格林函数，并为合成地震记录建立格林函数库。后端采用汪荣江博士开发的 EDGRN/EDCMP、QSEIS、SPGRN 和 QSSP 等 Fortran 程序的修改版。</p>
 ```
 
+新建库仅推荐 [QSEIS2027](qseis2027.md)（分层半空间）和 [QSSP2027](qssp2027.md)（球形地球）。
+
+**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。旧接口和示例仍可用于复现已有工作。
+
 ::::{grid} 1 1 3 3
 :gutter: 3
 
-:::{grid-item-card} 第一次合成波形
-:link: quickstart
+:::{grid-item-card} 从 QSEIS2027 开始
+:link: qseis2027
 :link-type: doc
 
-用 QSEIS2025 和 AK135 模型建库，绘制三个震中距上的三分量位移。
+按第 15 节的 Python 示例一次计算多个接收深度，并从库中读取应力。
 :::
 
 :::{grid-item-card} 选择计算后端
@@ -37,7 +41,7 @@
 3. 按[后端教程](backends.md)生成输入文件并建库。大规模计算可以[并行运行](parallel.md)。计算结束后，核对[输出文件](storage.md)和实际采样点数。
 4. 从库中合成波形。与观测记录比较前，先核对[单位、分量顺序和时间起点](conventions.md)。
 
-如果只关心同震静态位移、应变或应力，可直接按 [EDGRN 与 EDCMP 教程](edgrn-edcmp.md)计算。
+复现同震静态计算时可参考 [EDGRN 与 EDCMP 教程](edgrn-edcmp.md)。两个 2027 动力学求解器不能直接替代这项静态计算。
 
 ## 怎样比较不同程序的结果？
 
@@ -48,7 +52,7 @@
 :caption: 入门
 
 installation
-快速入门 <quickstart>
+QSEIS2025 旧算例（不推荐） <quickstart>
 ```
 
 ```{toctree}

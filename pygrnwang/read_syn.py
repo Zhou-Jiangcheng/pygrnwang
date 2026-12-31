@@ -4,7 +4,9 @@ from typing import Union
 from .read_spgrn2020 import seek_spgrn2020
 from .read_spgrn2012 import seek_spgrn2012
 from .read_qssp2020 import seek_qssp2020
+from .read_qssp2027 import seek_qssp2027
 from .read_qseis2025 import seek_qseis2025
+from .read_qseis2027 import seek_qseis2027
 
 
 def read_syn(
@@ -34,7 +36,8 @@ def read_syn(
     Parameters
     ----------
     method : str
-        One of qseis2025, qssp2020, spgrn2020 or spgrn2012; QSEIS06 and EDCMP have separate readers.
+        One of qseis2025, qseis2027, qssp2020, qssp2027, spgrn2020 or
+        spgrn2012. QSEIS06 and EDCMP have separate readers.
     path_green : str
         Absolute library root containing green_lib_info.json and backend subdirectories.
     event_depth_km : float
@@ -82,6 +85,7 @@ def read_syn(
     seismograms : numpy.ndarray
         Shape (C, N): C=3 for vectors, 6 for tensors or 1 for scalar outputs,
         with physical units and component conventions of the selected backend.
+        Both 2027 backends return float32 waveform arrays.
     metadata : tuple, conditional
         With only_seismograms=False returns the seven-tuple (seismograms,
         tpts_table, first_p, first_s, grn_dep_source, grn_dep_receiver, grn_dist).
@@ -99,7 +103,7 @@ def read_syn(
 
     Notes
     -----
-    Dispatches unchanged keyword arguments to the selected seek function. Vector rotate=True means east, north, up; native tensor layouts and time origins differ by backend. Consult seek_qseis2025, seek_qssp2020, seek_spgrn2020 or seek_spgrn2012 for supported observables, units and tpts_table availability. No automatic backend detection, grid conversion or physical normalization is performed.
+    Dispatches unchanged keyword arguments to the selected seek function. Vector rotate=True means east, north, up; native tensor layouts and time origins differ by backend. Consult the selected reader for supported observables, units and tpts_table availability. No automatic backend detection, grid conversion or physical normalization is performed.
     """
     kwargs = {
         "path_green": path_green,
@@ -125,8 +129,12 @@ def read_syn(
 
     if method == "qseis2025":
         return seek_qseis2025(**kwargs)
+    elif method == "qseis2027":
+        return seek_qseis2027(**kwargs)
     elif method == "qssp2020":
         return seek_qssp2020(**kwargs)
+    elif method == "qssp2027":
+        return seek_qssp2027(**kwargs)
     elif method == "spgrn2020":
         return seek_spgrn2020(**kwargs)
     elif method == "spgrn2012":

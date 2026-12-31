@@ -1,8 +1,26 @@
 # Library preparation and execution
 
+For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered half-space or [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
+
+**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
+
 Prepare inputs first, run a matching executor, then read the outputs. All paths passed to executors should be absolute. Use the backend tutorials to select numerical parameters and to understand model and spectrum reuse.
 
 The native programs can change the process working directory. The Python execution functions report progress; inspect result files and logs to establish calculation success. MPI entries require `mpi4py` and an MPI launch with the prepared group width.
+
+## 2027 builders
+
+Use `pygrnwang.create_qseis2027_bulk` or `pygrnwang.create_qssp2027_bulk`. Replace `BACKEND` by `qseis2027` or `qssp2027` in the sequence below.
+
+1. `pre_process_BACKEND` prepares source and receiver grids. Select QSEIS `receiver_depth_mode` from `multi`, `grouped` and `single`. QSSP `basis_mode` accepts `spgrn` and `full`.
+2. Choose `create_grnlib_BACKEND_sequential`, `create_grnlib_BACKEND_parallel` or `create_grnlib_BACKEND_parallel_multi_nodes`. QSSP also supports a separate spectrum stage and waveform stage.
+3. `check_grnlib_BACKEND(path_green, check_values=True)` returns a list of problems. Keep the prepared metadata and check results before reuse.
+
+### Rebuilding a library after the precision update
+
+Both 2027 backends write nine significant digits for native time and waveform columns. Their waveform libraries still use four bytes per sample. New metadata records `waveform_dtype="float32"` and `waveform_digits=9`. The solver uses double precision for propagation and gravity. QSSP intermediate spectra retain their native complex double format.
+
+Run preprocessing with the original model and grid, then rebuild the waveforms. The QSEIS2027 runner checks the solver log before skipping a completed job. Four-digit traces have the same byte count as current traces after conversion. QSSP2027 includes the gravity integral revision in its spectrum signature and rebuilds affected batches with `cal_spec=True`. For separate MPI stages, rerun the spectrum stage first. Changing only the waveform basis still allows reuse of spectra produced with the corrected integral.
 
 ## create_edgrn_bulk
 
@@ -54,7 +72,7 @@ The native programs can change the process working directory. The Python executi
 
 ## create_qseis06_bulk
 
-**Deprecated backend: QSEIS06.** Use QSEIS2025 for new calculations. Rebuild the Green library and revalidate numerical settings, source and time conventions, and results when migrating.
+**Deprecated backend: QSEIS06.** Use QSEIS2027 for new calculations. Rebuild the Green library and revalidate numerical settings, source and time conventions, and results when migrating.
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.create_qseis06_bulk.pre_process_qseis06
@@ -112,7 +130,7 @@ The native programs can change the process working directory. The Python executi
 
 ## create_spgrn2012_bulk
 
-**Deprecated backend: SPGRN2012.** Use SPGRN2020 for new calculations. Rebuild the Green library and revalidate numerical settings, source and time conventions, and results when migrating.
+**Deprecated backend: SPGRN2012.** Use QSSP2027 for new calculations. Rebuild the Green library and revalidate numerical settings, source and time conventions, and results when migrating.
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.create_spgrn2012_bulk.pre_process_spgrn2012

@@ -66,7 +66,7 @@ The Windows CI run with Conda gfortran 16.2.0 build 4 failed to locate `crt2.o`
 and `default-manifest.o` during linking. The pin above selects the working
 15.2.0 build; it is a reproducible toolchain choice, not a Python version limit.
 
-`setuptools>=77` is required for source builds; pip installs the build requirements in its isolated build environment. The setup hook compiles seven Fortran executables. An editable installation makes Python source changes visible without reinstalling; changes to Fortran still require rebuilding.
+`setuptools>=77` is required for source builds; pip installs the build requirements in its isolated build environment. The setup hook compiles nine Fortran executables. An editable installation makes Python source changes visible without reinstalling; changes to Fortran still require rebuilding.
 
 On Windows, keep the Conda environment activated when running Python. For scripts and automation, use:
 
@@ -103,4 +103,4 @@ For multi-node work, install `mpi4py` against your cluster's MPI implementation.
 
 ## Confirm the installation
 
-The `pygrnwang` command prints an installation message. It does not run the seven solvers. Use the [quickstart](quickstart.md) to validate an actual calculation and consult [troubleshooting](guides/troubleshooting.md) when a binary, compiler or model is missing.
+The `pygrnwang` command prints an installation message. Use the [QSEIS2027](backends/qseis2027.md) or [QSSP2027](backends/qssp2027.md) examples to verify a solver and consult [troubleshooting](guides/troubleshooting.md) when a binary, compiler or model is missing.

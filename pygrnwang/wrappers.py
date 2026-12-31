@@ -72,6 +72,10 @@ def run_qssp2020():
     _run("qssp2020")
 
 
+def run_qssp2027():
+    _run("qssp2027")
+
+
 def run_spgrn2012():
     _run("spgrn2012")
 
@@ -86,3 +90,7 @@ def run_qseis06():
 
 def run_qseis2025():
     _run("qseis2025")
+
+
+def run_qseis2027():
+    _run("qseis2027")

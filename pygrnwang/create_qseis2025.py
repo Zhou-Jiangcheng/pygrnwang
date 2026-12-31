@@ -1,5 +1,8 @@
 import os
 import math
+from pathlib import Path
+import shutil
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -7,6 +10,7 @@ import pandas as pd
 from .utils import (
     convert_earth_model_nd2inp,
     call_exe,
+    read_failure_log,
     check_ascii_table,
     check_file_size,
     write_bin_atomic,
@@ -16,8 +20,9 @@ from .qseis2025inp import s as str_inp
 
 # nrmax in fortran_src_codes/qseis2025_src/qsglobal.h: distances per input file
 QSEIS2025_NRMAX = 101
-# The Fortran arrays are static, so every qseis2025 process commits about
-# 1.3 GiB (measured) whatever the grid size; the margin covers the Python side.
+QSEIS2025_NDEPMAX = 500
+# Advisory estimate for the parallel runner. Actual memory depends on the
+# frequency, distance, component and receiver counts in each Fortran batch.
 QSEIS2025_MEMORY_PER_JOB_GB = 1.4
 
 # output files for each of the five output_observables flags
@@ -158,36 +163,167 @@ def create_inp_qseis2025(
     return path_inp
 
 
+def _depth_input(directories, mode):
+    """Combine generated inputs, retaining the exact distance and wavelet records."""
+    depths, ranges = [], []
+    template = None
+    for directory in directories:
+        path = directory / "grn.inp"
+        lines = path.read_text().splitlines(keepends=True)
+        # The receiver block precedes any user-inserted wavelet samples.
+        if (len(lines) < 48 or lines[43].split() != ["1", "1"]
+                or lines[42].strip() != directory.parent.name):
+            raise ValueError("Unexpected QSEIS2025 receiver block in %s" % path)
+        depths.append(lines[42].strip())
+        ranges.append(lines[45])
+        lines[42] = lines[45] = ""
+        if template is not None and lines != template:
+            raise ValueError(
+                "Inputs in a depth batch differ outside the receiver records (%s). "
+                "Use receiver_depth_mode='single' for different models or wavelets." % path
+            )
+        template = lines
+
+    template[42] = "%s %d\n%s\n" % (mode.upper(), len(depths), " ".join(depths))
+    if len(set(ranges)) == 1:
+        template[45] = ranges[0]
+    else:
+        # Earth flattening scales distance by the radius at each receiver.
+        template[43] = "2 1\n"
+        template[45] = "".join(ranges)
+    return "".join(template), int(template[46].split()[2]), int(template[44])
+
+
+def _discard_stale_outputs(directory, flags):
+    """Invalidate old binaries and components excluded from the new result."""
+    selected = {com for com, _ in qseis2025_output_coms(flags)}
+    present = set(os.listdir(directory))
+    for com, stypes in qseis2025_output_coms([1] * 5):
+        stale = ["grn_%s.bin" % com, "grn_%s.bin.tmp" % com]
+        if com not in selected:
+            stale.extend("%s.%s" % (stype, com) for stype in stypes)
+        for name in stale:
+            if name in present:
+                (directory / name).unlink()
+
+
+def _current_output(directory, backend):
+    """A four-digit run has the right byte count but must not pass a 2027 restart."""
+    marker = Path(directory) / ".finished"
+    if backend != "qseis2027":
+        return marker.is_file()
+    try:
+        with marker.open("rb") as stream:
+            return b"Waveform output: float32 (9 digits)" in stream.read(4096)
+    except OSError:
+        return False
+
+
+def _call_depth_batch(directories, mode, check_finished, path_green, backend):
+    text, nt, nr = _depth_input(directories, mode)
+    flags = read_output_observables_qseis2025(directories[0] / "grn.inp")
+    pending = [
+        (index, directory) for index, directory in enumerate(directories, 1)
+        if not (check_finished and _current_output(directory, backend)
+                and not check_output_qseis2025(directory, flags, nt, nr))
+    ]
+    if not pending:
+        return True
+
+    # Recompute the original grid on retry, publishing only unfinished depths.
+    # A smaller MULTI batch could change the layer cutoff and wavenumber step.
+    with tempfile.TemporaryDirectory(prefix=".qseis-", dir=path_green) as tmp:
+        work = Path(tmp)
+        (work / "grn.inp").write_text(text)
+        for _, directory in pending:
+            (directory / ".finished").unlink(missing_ok=True)
+        try:
+            if not call_exe(path_inp="grn.inp", path_finished=str(work / ".finished"),
+                            name=backend, cwd=tmp):
+                raise RuntimeError(read_failure_log(tmp) or f"{backend.upper()} failed")
+            outputs = []
+            for index, directory in pending:
+                for com, stypes in qseis2025_output_coms(flags):
+                    for stype in stypes:
+                        source = work / ("%s_z%04d.%s" % (stype, index, com))
+                        problem = check_ascii_table(source, nt, nr + 1)
+                        if problem:
+                            raise RuntimeError(problem)
+                        outputs.append((source, directory / ("%s.%s" % (stype, com))))
+            # Readers prefer existing binaries. Invalidate stale results only
+            # after every requested output has passed validation.
+            for _, directory in pending:
+                _discard_stale_outputs(directory, flags)
+            for source, target in outputs:
+                source.replace(target)
+            for _, directory in pending:
+                if (work / "layered_model.dat").exists():
+                    shutil.copyfile(work / "layered_model.dat", directory / "layered_model.dat")
+                (directory / ".failed").unlink(missing_ok=True)
+                shutil.copyfile(work / ".finished", directory / ".finished")
+        except Exception as exc:
+            for _, directory in pending:
+                (directory / ".finished").unlink(missing_ok=True)
+                if (work / ".failed").exists():
+                    shutil.copyfile(work / ".failed", directory / ".failed")
+                else:
+                    (directory / ".failed").write_text(str(exc), encoding="utf-8")
+            raise
+    return True
+
+
 def call_qseis2025(
-    event_depth, receiver_depth, n_group, path_green, check_finished=False
+    event_depth, receiver_depth, n_group, path_green, check_finished=False,
+    receiver_depth_mode="multi",
 ):
-    sub_sub_dir = str(
-        os.path.join(
-            path_green,
-            "%.2f" % event_depth,
-            "%.2f" % receiver_depth,
-            "%d_0" % n_group,
+    """Run one distance group for a scalar depth or a sequence of up to 500 depths.
+
+    The per-depth grn.inp files must already exist. 'multi' shares the
+    propagation grid, 'grouped' preserves per-depth grids, and 'single'
+    invokes the original input separately for each receiver.
+    """
+    return _call_qseis(
+        "qseis2025", event_depth, receiver_depth, n_group, path_green,
+        check_finished, receiver_depth_mode,
+    )
+
+
+def _call_qseis(backend, event_depth, receiver_depth, n_group, path_green,
+                check_finished, receiver_depth_mode):
+    """Run a compatible QSEIS executable with scalar or batched depth records."""
+    if receiver_depth_mode not in ("multi", "grouped", "single"):
+        raise ValueError("receiver_depth_mode must be 'multi', 'grouped' or 'single'")
+    depths = [receiver_depth] if np.isscalar(receiver_depth) else list(receiver_depth)
+    if not 1 <= len(depths) <= QSEIS2025_NDEPMAX:
+        raise ValueError("Provide 1 to 500 receiver depths per call")
+    directories = [
+        Path(path_green) / ("%.2f" % event_depth) / ("%.2f" % depth) / ("%d_0" % n_group)
+        for depth in depths
+    ]
+    if len(set(directories)) != len(directories):
+        raise ValueError("Receiver depths must be distinct at 0.01 km precision")
+    if len(depths) > 1 and receiver_depth_mode != "single":
+        return _call_depth_batch(
+            directories, receiver_depth_mode, check_finished, path_green, backend
         )
-    )
-    os.chdir(sub_sub_dir)
-    path_inp = os.path.join(sub_sub_dir, "grn.inp")
-    path_finished = os.path.join(sub_sub_dir, ".finished")
 
-    if (
-        check_finished
-        and os.path.exists(path_finished)
-        and len(os.listdir(sub_sub_dir)) > 2
-    ):
-        with open(path_finished, "r", encoding="utf-8") as fr:
-            output = fr.readlines()
-        return output
-
-    output = call_exe(
-        path_inp=path_inp,
-        path_finished=path_finished,
-        name="qseis2025",
-    )
-    return output
+    for directory in directories:
+        path_finished = directory / ".finished"
+        path_inp = directory / "grn.inp"
+        if check_finished and _current_output(directory, backend):
+            lines = path_inp.read_text().splitlines()
+            nt, nr = int(lines[46].split()[2]), int(lines[44])
+            flags = read_output_observables_qseis2025(path_inp)
+            if not check_output_qseis2025(directory, flags, nt, nr):
+                if len(depths) == 1:
+                    return path_finished.read_text(encoding="utf-8").splitlines(keepends=True)
+                continue
+        if not call_exe(path_inp="grn.inp", path_finished=str(path_finished),
+                        name=backend, cwd=str(directory)):
+            return False
+        if len(depths) > 1 or check_finished:
+            _discard_stale_outputs(directory, read_output_observables_qseis2025(path_inp))
+    return True
 
 
 def read_output_observables_qseis2025(path_inp):

@@ -5,6 +5,12 @@ Keep each backend and numerical configuration in a separate library root.
 other parameters required by the corresponding reader. It is part of the
 data, not a disposable cache.
 
+## Recommended 2027 layouts
+
+[QSEIS2027](../backends/qseis2027.md) uses the existing QSEIS2025 depth and distance groups. Its time sample count is dynamic. [QSSP2027](../backends/qssp2027.md) retains `GreenSpec` and `GreenFunc` with six RTP directories per depth pair. The default `basis_mode="spgrn"` stores only the independent components, while `"full"` retains all components. An unmarked library is full. Keep the JSON file with the data so the reader can distinguish structural zeros from missing traces.
+
+For each polar vector the four directories mrr, mtt, mpp and mrt contain N and Z. The other two, mrp and mtp, contain E only. This gives ten records per distance. Each stored record has the original `time_reduction` and float32 sample order. The ten SPGRN basis rows are formed when reading. Rebuilding with a different basis replaces the existing waveforms.
+
 ## Backend directories
 
 | Backend | Important paths beneath its library root |

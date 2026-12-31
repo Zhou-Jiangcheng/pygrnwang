@@ -1,5 +1,7 @@
 # Quickstart: QSEIS2025
 
+**Not recommended** for new calculations. Use [QSEIS2027](backends/qseis2027.md) for layered half-spaces. This QSEIS2025 guide remains available for reproducibility.
+
 Build a QSEIS2025 library and plot east, north and up displacement at three surface stations. The regional calculation takes a few minutes on a single computer. For a quick installation check, [run the short example](#shorter-introductory-calculation) first.
 
 ## 1. Prepare the environment

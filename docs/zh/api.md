@@ -1,6 +1,8 @@
 # Python 接口速查
 
-本页按工作步骤列出全部 99 个公开函数、类和方法。先找到用途，再从对应模块导入。
+新计算仅推荐 [QSEIS2027](qseis2027.md)（分层半空间）和 [QSSP2027](qssp2027.md)（球形地球）。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。以下旧接口保留用于复现。
+
+本页按工作步骤列出接口清单中的 99 个公开函数、类和方法。2027 版建库和读取示例见上方两本手册。先找到用途，再从对应模块导入。
 各项输入的物理意义和单位见[参数表](parameters.md)。点击接口名可以查询参数顺序、默认值和返回类型。
 函数签名、返回值和[实现索引](../api/advanced.md)链接到英文接口参考。
 
@@ -15,7 +17,7 @@ from pygrnwang.read_syn import read_syn
 
 def vertical_velocity(library):
     enu = read_syn(
-        method="spgrn2020", path_green=str(library),
+        method="qssp2027", path_green=str(library),
         event_depth_km=10.0, receiver_depth_km=1.0,
         az_deg=20.0, dist_km=300.0,
         focal_mechanism=[3.112616e16, 223.0, 47.0, 131.0],
@@ -25,7 +27,7 @@ def vertical_velocity(library):
     return enu[2]
 ```
 
-`library` 指向 SPGRN2020 库根目录。示例以 10 Hz 读取竖向速度，单位为 m/s。
+`library` 指向已包含速度响应的 QSSP2027 库根目录。示例以 10 Hz 读取竖向速度，单位为 m/s。
 使用自己的库时，先核对震源深度、接收深度、距离范围和采样率。
 
 ## 建库、转换与完整性检查
@@ -33,7 +35,19 @@ def vertical_velocity(library):
 每种后端有独立的预处理器和执行函数。先用 `pre_process_*` 准备输入，再选择串行、
 单机多进程或 MPI 中的一种执行方式。建库后调用 `check_grnlib_*`，返回空列表表示
 没有检出文件或格式问题。要扫描非有限值可启用 `check_values=True`。
-分层静态计算先做 EDGRN 再做 EDCMP。QSSP 的 MPI 频谱和时域分两次运行。
+分层静态计算先做 EDGRN 再做 EDCMP。QSSP2027 的 MPI 可一次建库，也可拆成频谱和时域两步。
+
+### 2027 版入口
+
+两个程序的内部传播及重力积分均用双精度。原生时间与波形列按 9 位有效数字写出。新库的元数据记录 `waveform_dtype="float32"` 和 `waveform_digits=9`。二进制波形每样点占 4 字节。原始道、插值、独立基、缓存和合成波形均返回 `numpy.float32`。返回七元组时，第一项为波形，其他项的含义不变。计算单位矩张量小振幅波形的误差时，请先转为 float64 再求范数，避免平方下溢。
+
+旧库请按原模型和网格重新预处理并重算。QSEIS2027 续算时会检查求解日志中的输出精度，仅转换旧文本无法恢复缺失的有效数字。QSSP2027 修正了线性密度层重力积分，原生中间频谱仍为双精度复数。首次重算请用 `cal_spec=True`，分阶段 MPI 请先重跑频谱阶段。新频谱可供全量基和紧凑基共用。
+
+从 `pygrnwang.create_qseis2027_bulk` 或 `pygrnwang.create_qssp2027_bulk` 导入函数。将下列名称中的 `BACKEND` 换成对应的小写后端名。
+
+- `pre_process_BACKEND` 准备计算。QSEIS 的 `receiver_depth_mode` 可选 `multi`、`grouped` 或 `single`。QSSP 的 `basis_mode` 可选 `spgrn` 或 `full`。
+- 选择 `create_grnlib_BACKEND_sequential`、`create_grnlib_BACKEND_parallel` 或 `create_grnlib_BACKEND_parallel_multi_nodes` 建库，再用 `check_grnlib_BACKEND` 检查。
+- `read_syn`、`seek_qseis2027` 和 `seek_qssp2027` 可直接合成。若多次更换震源机制，可使用 `pygrnwang.read_qssp2027` 中的 `GridGFCache` 和 `synthesize_from_cache`。使用 `seek_basis_qssp2027` 查看独立基响应，使用 `seek_raw_qssp2027` 查看原始 RTP 列序。
 
 | 常用参数 | 怎样设置 |
 | --- | --- |

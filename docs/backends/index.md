@@ -1,26 +1,21 @@
 # Choose a backend
 
-Choose the physical formulation and observable before choosing numerical
-settings. Every tutorial below contains a complete build/read/plot script.
+Only [QSEIS2027](qseis2027.md) and [QSSP2027](qssp2027.md) are recommended for new calculations. Both manuals include standalone and Python examples.
 
 | Backend | Formulation and use | Main reader outputs |
 | --- | --- | --- |
-| [QSEIS2025](qseis2025.md) | Layered half-space; dynamic waveforms with direct tensor/rotation outputs | Displacement, velocity, acceleration, strain/stress and rates, rotation and rate, volume |
-| [QSEIS06](qseis06.md) **(deprecated)** | Layered half-space; established vector waveform workflow | Displacement, velocity, acceleration; separate derivative-library tools |
-| [SPGRN2012](spgrn2012.md) **(deprecated)** | Spherical layered Earth; reduced-time waveform library | Displacement, velocity, acceleration |
-| [SPGRN2020](spgrn2020.md) | Spherical layered Earth; windows tied to direct P onset | Displacement, velocity, acceleration |
-| [QSSP2020](qssp2020.md) | Spherical layered Earth with optional self-gravitation and broad observables | Vector, tensor, rotation and gravity families; see conversion limitation |
-| [EDGRN → EDCMP](edgrn_edcmp.md) | Layered elastic half-space; static dislocation response | Displacement, strain, stress and tilt |
+| [QSEIS2027](qseis2027.md) **Recommended** | Layered half-space with shared propagation and grouped grids | Motion, strain, stress, rotation and volume strain |
+| [QSSP2027](qssp2027.md) **Recommended** | Spherical Earth with shared depth sweeps and SPGRN basis responses by default | Motion, strain, stress, rotation and gravity |
+| [QSEIS2025](qseis2025.md) **Not recommended** | Layered half-space; dynamic waveforms with direct tensor/rotation outputs | Displacement, velocity, acceleration, strain/stress and rates, rotation and rate, volume |
+| [QSEIS06](qseis06.md) **(deprecated)** **Not recommended** | Layered half-space; established vector waveform workflow | Displacement, velocity, acceleration; separate derivative-library tools |
+| [SPGRN2012](spgrn2012.md) **(deprecated)** **Not recommended** | Spherical layered Earth; reduced-time waveform library | Displacement, velocity, acceleration |
+| [SPGRN2020](spgrn2020.md) **Not recommended** | Spherical layered Earth; windows tied to direct P onset | Displacement, velocity, acceleration |
+| [QSSP2020](qssp2020.md) **Not recommended** | Spherical layered Earth with optional self-gravitation and broad observables | Vector, tensor, rotation and gravity families; see conversion limitation |
+| [EDGRN → EDCMP](edgrn_edcmp.md) **Not recommended** | Layered elastic half-space; static dislocation response | Displacement, strain, stress and tilt |
 
-QSEIS2025 is the recommended first tutorial. **QSEIS06 and SPGRN2012 are
-deprecated in pygrnwang.** Use [QSEIS2025](qseis2025.md) for new layered
-half-space calculations and [SPGRN2020](spgrn2020.md) for new spherical
-waveform libraries. The deprecated backends and their tutorials remain
-available for existing workflows. When migrating, rebuild the library and
-validate the model, sampling, source time function and time origin with
-the replacement backend.
+New QSSP2027 libraries use `basis_mode="spgrn"` by default, preserving QSSP directories, time windows and all 11 observable families. Earlier backends remain available for reproducibility. EDGRN/EDCMP computes static deformation, a separate task from dynamic synthesis. When switching backends, rebuild the library and verify sampling, source conventions and timing.
 
-## Shared tutorial setup
+## Reproduce earlier tutorials
 
 From a checkout root, install the package and plotting dependency, then run
 a tutorial with the active Python environment:
@@ -58,7 +53,10 @@ before comparing backend amplitudes, tensor components or time origins.
 ```{toctree}
 :maxdepth: 1
 
+qseis2027
+qssp2027
 qseis2025
+qseis2025-multidepth
 qseis06
 spgrn2012
 spgrn2020

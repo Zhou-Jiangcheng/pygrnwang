@@ -6,7 +6,7 @@
 CPython 3.12 为例，请在文件所在目录运行，或将文件名换成完整路径。
 
 ```powershell
-python -m pip install .\pygrnwang-3.1.1-cp312-cp312-win_amd64.whl
+python -m pip install .\pygrnwang-3.2.0-cp312-cp312-win_amd64.whl
 ```
 
 若从软件源安装，请先核对可用版本。
@@ -60,7 +60,7 @@ Windows CI 使用 Conda gfortran 16.2.0 build 4 时，链接阶段找不到 `crt
 和 `default-manifest.o`。上面的精确版本选择了可工作的 15.2.0 工具链，
 不影响 Python ≥3.9 的支持范围。
 
-源码构建要求 `setuptools>=77`，pip 会处理隔离构建依赖。安装过程中将编译七个 Fortran 程序；修改 Fortran 后需要重新构建。
+源码构建要求 `setuptools>=77`，pip 会处理隔离构建依赖。安装过程中将编译九个 Fortran 程序；修改 Fortran 后需要重新构建。
 
 Windows 下必须在已激活的 Conda 环境中运行，以便找到数值库和编译器的 DLL。非交互调用可写成：
 
@@ -76,4 +76,4 @@ conda run -n pygrnwang python examples/qseis2025.py
 - **TauP.jar：**wheel 包内保留副本，并将另一份安装到环境的 `Scripts`（Windows）或 `bin`（Unix）；程序优先读取包内副本。
 - **MPI：**仅多节点计算需要 `mpi4py` 和匹配的 MPI 运行时。默认串行教程无需 MPI。
 
-运行 `pygrnwang` 命令只检查入口能否启动。验证真正的 Fortran 计算，请继续[快速开始](quickstart.md)。更多平台说明见[英文安装指南](../installation.md)。
+运行 `pygrnwang` 命令只检查入口能否启动。请用 [QSEIS2027](qseis2027.md) 或 [QSSP2027](qssp2027.md) 手册中的算例验证实际计算。更多平台说明见[英文安装指南](../installation.md)。

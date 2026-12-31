@@ -5,14 +5,18 @@
 <p class="hero-copy">This Python package serves as the frontend for calculating and building a Green's function library for synthetic seismograms. The backend consists of modified versions of Dr. Wang Rongjiang's Fortran programs, including EDGRN/EDCMP, QSEIS, SPGRN, and QSSP.</p>
 ```
 
+For new libraries, use [QSEIS2027](backends/qseis2027.md) for a layered half-space and [QSSP2027](backends/qssp2027.md) for a spherical Earth.
+
+**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. Existing workflows remain available.
+
 ::::{grid} 1 1 3 3
 :gutter: 3
 
-:::{grid-item-card} Start with QSEIS2025
-:link: quickstart
+:::{grid-item-card} Start with QSEIS2027
+:link: backends/qseis2027
 :link-type: doc
 
-Run a small, complete example: prepare AK135, compute a library, read three-component displacement and save a figure.
+Build a multi-depth library and read stress using the Python example in Section 15.
 :::
 
 :::{grid-item-card} Choose a backend
@@ -41,14 +45,14 @@ The [scientific conventions](conventions.md) are part of the interface. In parti
 
 ## Compare displacement and stress
 
-The [fresh backend comparison](guides/backend-comparison.md) shows displacement
-from all five dynamic backends and six-component QSEIS2025/QSSP2020 stress at
+The [earlier backend comparison](guides/backend-comparison.md) shows displacement
+from five earlier dynamic backends and six-component QSEIS2025/QSSP2020 stress at
 300, 600 and 900 km. It includes matched-source controls, downloadable arrays
 and a script to replot the results.
 
 ## What is included
 
-The package wraps **EDGRN/EDCMP**, **QSEIS06 (deprecated)**, **QSEIS2025**, **SPGRN2012 (deprecated)**, **SPGRN2020** and **QSSP2020**. Python provides preprocessing, serial and parallel orchestration, library lookup, source synthesis, coordinate transforms and signal processing. TauP travel times run through Java subprocesses or an ObsPy fallback.
+Both 2027 solvers support multiple receiver depths in one run. Python provides preprocessing, serial and parallel orchestration, library lookup, source synthesis, coordinate transforms and signal processing. TauP travel times run through Java subprocesses or an ObsPy fallback.
 
 Python **3.9 or newer** is supported. Binary wheels cover the platforms listed in the [installation guide](installation.md). This site follows `main`; the package version appears in the header.
 
@@ -57,7 +61,7 @@ Python **3.9 or newer** is supported. Binary wheels cover the platforms listed i
 :caption: Getting started
 
 installation
-Quickstart <quickstart>
+QSEIS2025 example (Not recommended) <quickstart>
 ```
 
 ```{toctree}

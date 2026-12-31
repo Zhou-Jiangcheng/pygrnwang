@@ -1,12 +1,12 @@
 # QSEIS06 (deprecated): vector waveforms
 
-```{admonition} Deprecated
+```{admonition} Not recommended · Deprecated
 :class: warning
 
 The QSEIS06 backend is deprecated in pygrnwang. Use
-[QSEIS2025](qseis2025.md) for new calculations. This tutorial and its
+[QSEIS2027](qseis2027.md) for new calculations. This tutorial and its
 interfaces remain available for existing workflows. Migration requires
-building a QSEIS2025 library and validating the numerical settings, source
+building a QSEIS2027 library and validating the numerical settings, source
 time function and output conventions.
 ```
 

@@ -7,17 +7,16 @@ c
 c
 c     work space
 c
-      integer*4 i,ir,istp,iout,j,l,l1,lrs,lcut,n,ierr,iazi
-      integer*4 irlast,irnow,is,ns
+      integer*4 i,ir,istp,iout,j,l,lrs,n,ierr,iazi,id,nfull
       integer*4 ieqdis,kmordeg,iv0,flen0,nup,nlw
-      real*8 rr,z,pi,taunorm,rnow,rlast,tnow,tlast
-      real*8 v00,depth,hpmin,vsliquid
-      real*8 s1,s2,s,ds,smin,shead,twinmin
-      real*8 r1,r2,dr,dm,t1,rdis
+      real*8 rr,pi,taunorm,depth,vsliquid
+      real*8 r1,r2,dr,dm
       real*8 mis,mcl,mdc,st,di,ra,deg2rad
       real*8 suppress,ros,vps,vss,fcut
       real*8 rot(3,3),sm(3,3),swap(3,3)
-      real*8 resolut(3),t0(nrmax)
+      real*8 resolut(3)
+      character*8 keyword
+      logical grouped
       character*160 outfile0(7),comments*180
 c
 c     source parameters
@@ -33,8 +32,25 @@ c     receiver parameters
 c     ===================
 c
       call getdata(unit,comments)
-      read(comments,*)zr
-      zr=km2m*zr
+      comments=adjustl(comments)
+      read(comments,*)keyword
+      grouped=keyword.eq.'GROUPED'.or.keyword.eq.'grouped'
+      multir=grouped.or.keyword.eq.'MULTI'.or.keyword.eq.'multi'
+      nreq=1
+      if(multir)then
+        read(comments,*,iostat=ierr)keyword,nreq
+        if(ierr.ne.0.or.nreq.lt.1.or.nreq.gt.ndepmax)
+     &    error stop 'MULTI requires 1..500 receiver depths'
+        depthkm(1:nreq)=-1.d0
+        read(unit,*,iostat=ierr)depthkm(1:nreq)
+        if(ierr.ne.0)error stop 'Invalid MULTI receiver depth list'
+      else
+        read(comments,*)depthkm(1)
+      endif
+      zlist(1:nreq)=km2m*depthkm(1:nreq)
+      if(.not.all(zlist(1:nreq).ge.0.d0.and.zlist(1:nreq).lt.rr0))
+     &  error stop 'Invalid receiver depth'
+      zr=zlist(1)
       call getdata(unit,comments)
       read(comments,*)ieqdis,kmordeg
       call getdata(unit,comments)
@@ -42,32 +58,47 @@ c
       if(nr.gt.nrmax)then
         stop 'Error in input: nr > nrmax!'  
       endif
-      if(kmordeg.eq.1)then
-        dm=km2m
-      else
-        dm=(rr0-zr)*pi/180.d0
-      endif
-      if(ieqdis.eq.1.and.nr.gt.1)then
+      if(nr.lt.1)error stop 'No distances'
+      if(ieqdis.eq.2)then
+        if(.not.multir.or.kmordeg.ne.1)
+     &    error stop 'Use 2 1 only with MULTI or GROUPED depths'
+      else if(ieqdis.eq.1.and.nr.gt.1)then
         read(unit,*)r1,r2
-        if(nr.eq.1)then
-          dr=0.d0
-        else
-          dr=(r2-r1)/dble(nr-1)
-        endif
+        dr=(r2-r1)/dble(nr-1)
         do i=1,nr
-          r(i)=dm*(r1+dr*dble(i-1))
+          r(i)=r1+dr*dble(i-1)
         enddo
       else
-        read(unit,*)(r(i),i=1,nr)
-        do i=1,nr
-          r(i)=dm*r(i)
-        enddo
+        read(unit,*)r(1:nr)
       endif
+      do id=1,nreq
+        if(ieqdis.eq.2)then
+c         Read one complete pair per depth, including a single trace.
+          call getdata(unit,comments)
+          r1=-1.d0
+          r2=-1.d0
+          read(comments,*,iostat=ierr)r1,r2
+          if(ierr.ne.0.or..not.(r1.ge.0.d0.and.r2.ge.r1.and.
+     &       r2.le.huge(r2)/km2m))
+     &      error stop 'Expected increasing distance pair in km'
+          if(nr.eq.1.and.r1.ne.r2)
+     &      error stop 'Single trace requires equal endpoints'
+          dr=(r2-r1)/dble(max(1,nr-1))
+          do i=1,nr
+            r(i)=r1+dr*dble(i-1)
+          enddo
+        endif
+        dm=km2m
+        if(kmordeg.ne.1)dm=(rr0-zlist(id))*pi/180.d0
+        ranges(1:nr,id)=dm*r(1:nr)
+        if(zlist(id).eq.zs.and.any(ranges(1:nr,id).eq.0.d0))
+     &    error stop 'Receiver coincides with source'
+      enddo
 c
       call getdata(unit,comments)
       read(comments,*)tstart,twindow,nt
-      if(twindow.le.0.d0.or.nt.le.0)then
-        stop 'Error in input: time window or sampling no <= 0!'  
+      if(twindow.le.0.d0.or.nt.lt.2)then
+        error stop 'Need positive window and at least two samples'
       endif
 c
       call getdata(unit,comments)
@@ -127,12 +158,14 @@ c
       read(comments,*)isurf
       if(isurf.lt.0.or.isurf.gt.2)then
         stop 'Error: wrong switch for filtering surface reflection!'
-      else if(isurf.eq.2.and.zr.gt.0.d0)then
+      else if(isurf.eq.2.and.maxval(zlist(1:nreq)).gt.0.d0)then
         stop 'Error: filtering surface multiples for zr > 0!'
       endif
       call getdata(unit,comments)
       read(comments,*)ipath,pathdepth
       pathdepth=pathdepth*km2m
+      if(multir.and.ipath.eq.1.and.pathdepth.lt.maxval(zlist(1:nreq)))
+     &  error stop 'Path filter shallower than a receiver'
       if(ipath.eq.1.and.(pathdepth.lt.zs.or.pathdepth.lt.zr))then
         print *,'warning: condition for path filter is not satisfied,'
         print *,'==> path filter will not be selected!'
@@ -140,6 +173,7 @@ c
       endif
       call getdata(unit,comments)
       read(comments,*)npar
+      ipartial=0
       if(npar.ge.1)then
         ipartial=1
         do i=1,npar
@@ -230,6 +264,7 @@ c
       enddo
       call getdata(unit,comments)
       read(comments,*)ssel(7)
+      force=0.d0
       if(ssel(7).eq.1)then
         read(comments,*)ssel(7),(mtensor(i),i=1,6),outfile0(7)
       else if(ssel(7).eq.2)then
@@ -294,7 +329,11 @@ c
         mtensor(4)=sm(1,2)
         mtensor(5)=sm(2,3)
         mtensor(6)=sm(3,1)
+      else if(ssel(7).eq.3)then
+        read(comments,*)ssel(7),force,outfile0(7)
+        mtensor=0.d0
       else
+        outfile0(7)='none'
         do i=1,6
           mtensor(i)=0.d0
         enddo
@@ -310,16 +349,10 @@ c
       else
         read(unit,*)(azimuth(i),i=1,nr)
       endif
-      do flen0=160,1,-1
-        if(outfile0(7)(flen0:flen0).ne.' ')goto 200
-      enddo
-200   continue
-      outfile(1,7)=outfile0(7)(1:flen0)//'.tz'
-      outfile(2,7)=outfile0(7)(1:flen0)//'.tr'
-      outfile(3,7)=outfile0(7)(1:flen0)//'.tt'
-      outfile(4,7)=outfile0(7)(1:flen0)//'.tv'
-      do i=1,4
-        flen(i,7)=flen0+3
+      do i=1,19
+        j=index(outfile(i,1),'.',back=.true.)
+        outfile(i,7)=trim(outfile0(7))//outfile(i,1)(j:)
+        flen(i,7)=len_trim(outfile(i,7))
       enddo
 c
       nssel=0
@@ -397,6 +430,7 @@ c
         zs=rr0*dlog(rr0/(rr0-zs))
         zr=rr0*dlog(rr0/(rr0-zr))
         zrrs=rr0*dlog(rr0/(rr0-zrrs))
+        zlist(1:nreq)=rr0*dlog(rr0/(rr0-zlist(1:nreq)))
         if(ipartial.eq.1)then
           do i=1,npar
             zup(i)=rr0*dlog(rr0/(rr0-zup(i)))
@@ -433,7 +467,7 @@ c
       nf=nf/2
       if(nf.gt.nfmax)then
         print *,'Error in input: time sampling no > ',2*nfmax,'!'
-        stop
+        error stop
       endif
       df=1.d0/(dble(2*nf)*dt)
       fcut=0.5d0/dt
@@ -444,6 +478,8 @@ c
       comptxt(2)='r'
       comptxt(3)='t'
       comptxt(4)='v'
+      comptxt(5:19)=(/'z','r','t','t','r','t','z','r','t',
+     &                 't','r','t','z','r','t'/)
       do j=1,nr
         i=j/1000
         rcvtxt(j)(1:1)=char(ichar('0')+i)
@@ -578,7 +614,37 @@ c
         enddo
       endif
 c
-      call qslayer(ierr)
+c     Apply the original time-window cut on each unsplit profile.
+c     A batch must use the same half-space and wavenumber step.
+      nfull=n0
+      ndepth=1
+      do id=1,nreq
+        n0=nfull
+        r(1:nr)=ranges(1:nr,id)
+        zrrs=zlist(id)
+        if(lrs.eq.0)zr=zrrs
+        zrec(1)=zr
+        call qslayer(ierr)
+        call qscut
+        nbase(id)=n0
+        gridlen(id)=max(srate*r(nr),3.d0*sum(hp(1:lp-1)))
+        if(gridlen(id).le.0.d0)error stop 'Empty wavenumber grid'
+        marine(id)=.false.
+        if(lzr.lt.lp)then
+          nup=nno(lzr)
+          nlw=nno(lzr+1)
+          marine(id)=vs(nup).lt.vspmin*vp(nup).and.
+     &               vs(nlw).lt.vspmin*vp(nlw)
+        endif
+      enddo
+c     MULTI covers the union of all time windows. GROUPED retains
+c     the individual truncations for single-run reproducibility.
+      if(multir.and..not.grouped.and.kmordeg.eq.1.and.
+     &   ipath.eq.0.and.ipartial.eq.0.and.n0rs.eq.0.and.
+     &   isurf.ne.2.and.nssel.gt.ssel(7))then
+        nbase(1:nreq)=maxval(nbase(1:nreq))
+        gridlen(1:nreq)=maxval(gridlen(1:nreq))
+      endif
       n=nno(ls)
       ros=ro(n)
       vps=vp(n)
@@ -591,171 +657,22 @@ c
       endif
       call qssource(ros,vps,vss)
 c
-      if(v0.gt.0.d0)then
-        v00=1.d0/v0
+      if(ieqdis.eq.2)then
+        do id=1,nreq
+          write(*,'(a,i4.4,a,2f16.8)')' _z',id,' range (km): ',
+     &       ranges(1,id)/km2m,ranges(nr,id)/km2m
+        enddo
       else
-        v00=0.d0
+        write(*,'(a)')' The receiver distance profile:'
+        do j=1,nr
+          if(mod(j,8).eq.0)then
+            write(*,'(f10.3)')r(j)/km2m
+          else
+            write(*,'(f10.3,$)')r(j)/km2m
+          endif
+        enddo
+        write(*,'(a)')' km'
       endif
-      do ir=1,nr
-        t0(ir)=tstart+r(ir)*v00
-      enddo
-c
-      hpmin=hp(min0(ls,lzr))
-      smin=1.d0/vp(nno(min0(ls,lzr)))
-      do l=min0(ls,lzr),max0(ls,lzr)-1
-        if(smin.gt.1.d0/vp(nno(l)))then
-          smin=1.d0/vp(nno(l))
-          hpmin=hp(l)
-        endif
-      enddo
-c
-c     compare direct p, reflected p and head wave phase
-c
-      lcut=0
-      do l=max0(ls,lzr),lp
-c
-        twinmin=twindow
-c
-c       1. direct or reflected p wave
-c
-        irlast=0
-        rlast=0.d0
-        tlast=0.d0
-        do l1=min0(ls,lzr),max0(ls,lzr)-1
-          tlast=tlast+hp(l1)/vp(nno(l1))
-        enddo
-        do l1=max0(ls,lzr),l-1
-          tlast=tlast+2.d0*hp(l1)/vp(nno(l1))
-        enddo
-        s1=0.d0
-        s2=smin/dsqrt(1.d0+0.5d0*(hpmin/r(nr))**2)
-        ns=2*nr+10
-        ds=s2/dble(ns)
-        do is=1,ns
-          s=s1+dble(is)*ds
-          rnow=0.d0
-          tnow=0.d0
-          do l1=min0(ls,lzr),max0(ls,lzr)-1
-            rdis=hp(l1)*s/dsqrt(1.d0/vp(nno(l1))**2-s**2)
-            rnow=rnow+rdis
-            tnow=tnow+dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
-          enddo
-          do l1=max0(ls,lzr),l-1
-            rdis=hp(l1)*s/dsqrt(1.d0/vp(nno(l1))**2-s**2)
-            rnow=rnow+2.d0*rdis
-            tnow=tnow+2.d0*dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
-          enddo
-          irnow=irlast
-          do ir=irlast+1,nr
-            if(r(ir).gt.rnow)then
-              goto 400
-            else if(r(ir).ge.rlast)then
-              t1=(tlast*(rnow-r(ir))+tnow*(r(ir)-rlast))
-     &          /(rnow-rlast)
-              irnow=ir
-              twinmin=dmin1(twinmin,t1-t0(ir))
-            endif
-          enddo
-400       rlast=rnow
-          tlast=tnow
-          irlast=irnow
-        enddo
-c
-c       2. head wave
-c
-        shead=1.d0/vp(nno(l))
-        if(smin.gt.shead)then
-          rlast=0.d0
-          tlast=0.d0
-          do l1=min0(ls,lzr),max0(ls,lzr)-1
-            rdis=hp(l1)*shead/dsqrt(1.d0/vp(nno(l1))**2-shead**2)
-            rlast=rlast+rdis
-            tlast=tlast+dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
-          enddo
-          do l1=max0(ls,lzr),l-1
-            rdis=hp(l1)*shead/dsqrt(1.d0/vp(nno(l1))**2-shead**2)
-            rlast=rlast+2.d0*rdis
-            tlast=tlast+2.d0*dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
-          enddo
-          irlast=1
-          do ir=1,nr
-            if(r(ir).lt.rlast)irlast=ir+1
-          enddo
-          do ir=irlast,nr
-            t1=tlast+shead*(r(ir)-rlast)
-            twinmin=dmin1(twinmin,t1-t0(ir))
-          enddo
-          smin=shead
-          hpmin=hp(l)
-        endif
-c
-        if(twinmin.lt.twindow)lcut=l
-      enddo
-      if(lcut.lt.1)then
-        stop ' time window too small!'
-      else if(lcut.lt.lp)then
-        lp=lcut
-        hp(lp)=0.d0
-        n0=nno(lp)
-        write(*,'(a,i3)')' actually used number of layers: ',n0
-      endif
-c
-c     for partial solution only
-c
-      do i=1,lp
-        n=nno(i)
-        pup(i)=.true.
-        pdw(i)=.true.
-        if(vs(n).gt.vspmin*vp(n))then
-          svup(i)=.true.
-          svdw(i)=.true.
-          sh(i)=.true.
-        else
-          svup(i)=.false.
-          svdw(i)=.false.
-          sh(i)=.false.
-        endif
-      enddo
-      if(ipartial.eq.1)then
-        z=zr
-        do i=1,lp-1
-          z=z+0.5d0*hp(i)
-          do j=1,npar
-            if(z.ge.zup(j).and.z.le.zlow(j))then
-              if(ipsv(j).eq.1)pup(i)=.false.
-              if(ipsv(j).eq.2)pdw(i)=.false.
-              if(ipsv(j).eq.3)svup(i)=.false.
-              if(ipsv(j).eq.4)svdw(i)=.false.
-            endif
-          enddo
-          z=z+0.5d0*hp(i)
-        enddo
-      endif
-      if(ipath.eq.1)then
-        z=dmax1(zs,zr)
-        lpath=max0(ls,lzr)
-        do i=max0(ls,lzr)+1,lp
-          z=z+hp(i-1)
-          if(pathdepth.ge.z)lpath=i
-        enddo
-        if(lpath.eq.lp)then
-          print *,'the depth limit for path filter is too large!'
-          print *,'=> no signals in the given time window!'
-          stop
-        endif
-      else
-        lpath=0
-      endif
-c
-      write(*,'(a)')' The receiver distance profile:'
-      do j=1,nr
-        if(mod(j,8).eq.0)then
-          write(*,'(f10.3)')r(j)/km2m
-        else
-          write(*,'(f10.3,$)')r(j)/km2m
-        endif
-      enddo
-      write(*,'(a)')' km'
 c
       do istp=1,7
         do i=1,3
@@ -808,30 +725,17 @@ c
       enddo
 c
       calsh=ssel(2).eq.1.or.ssel(3).eq.1.or.ssel(6).eq.1
-c
-c     for marine seismic
-c
-      if(lzr.lt.lp)then
-        nup=nno(lzr)
-        nlw=nno(lzr+1)
-        if(vs(nup).lt.vspmin*vp(nup).and.
-     +     vs(nlw).lt.vspmin*vp(nlw))then
-          do istp=1,7
-            do i=1,3
-              fsel(i,istp)=0
-            enddo
-          enddo
-        endif
-      endif
+     &      .or.ssel(7).eq.1.or.ssel(7).eq.2
+     &      .or.(ssel(7).eq.3.and.any(force(1:2).ne.0.d0))
 1000  format(i5,f12.2,3f11.4,2f8.1)
 c
 c     output layered earth model for python
 c
-      open(unit=99, file='layered_model.dat', status='unknown', 
+      open(unit=99, file='layered_model.dat', status='unknown',
      &     action='write',form='formatted')
       do i = 1, lmax
          if (h(i).ne.0)then
-           write(99, '(6(E15.6,1X))') h(i), ro(i), vp(i), vs(i), qp(i), 
+           write(99, '(6(E15.6,1X))') h(i), ro(i), vp(i), vs(i), qp(i),
      &           qs(i)
          else
            goto 1001
@@ -840,4 +744,184 @@ c
       close(99)
 
       return
+      end
+c
+      subroutine qscut
+      implicit none
+      include 'qsglobal.h'
+      integer*4 ir,l,l1,lcut,irlast,irnow,is,ns
+      real*8 rnow,rlast,tnow,tlast,v00,hpmin,t0(nrmax)
+      real*8 s1,s2,s,ds,smin,shead,twinmin,t1,rdis
+      if(v0.gt.0.d0)then
+        v00=1.d0/v0
+      else
+        v00=0.d0
+      endif
+      do ir=1,nr
+        t0(ir)=tstart+r(ir)*v00
+      enddo
+c
+      hpmin=hp(min0(ls,lzr))
+      smin=1.d0/vp(nno(min0(ls,lzr)))
+      do l=min0(ls,lzr),max0(ls,lzr)-1
+        if(smin.gt.1.d0/vp(nno(l)))then
+          smin=1.d0/vp(nno(l))
+          hpmin=hp(l)
+        endif
+      enddo
+c
+c     compare direct p, reflected p and head wave phase
+c
+      lcut=0
+      do l=max0(ls,lzr),lp
+c
+        twinmin=twindow
+c       A same-depth direct ray has no vertical leg to sample.
+        if(l.eq.ls.and.lzr.eq.ls)then
+          do ir=1,nr
+            twinmin=min(twinmin,r(ir)/vp(nno(ls))-t0(ir))
+          enddo
+        endif
+c
+c       1. direct or reflected p wave
+c
+        irlast=0
+        rlast=0.d0
+        tlast=0.d0
+        do l1=min0(ls,lzr),max0(ls,lzr)-1
+          tlast=tlast+hp(l1)/vp(nno(l1))
+        enddo
+        do l1=max0(ls,lzr),l-1
+          tlast=tlast+2.d0*hp(l1)/vp(nno(l1))
+        enddo
+        s1=0.d0
+        s2=0.d0
+        if(r(nr).gt.0.d0)
+     &    s2=smin/dsqrt(1.d0+0.5d0*(hpmin/r(nr))**2)
+        ns=2*nr+10
+        ds=s2/dble(ns)
+        do is=1,ns
+          s=s1+dble(is)*ds
+          rnow=0.d0
+          tnow=0.d0
+          do l1=min0(ls,lzr),max0(ls,lzr)-1
+            rdis=hp(l1)*s/dsqrt(1.d0/vp(nno(l1))**2-s**2)
+            rnow=rnow+rdis
+            tnow=tnow+dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
+          enddo
+          do l1=max0(ls,lzr),l-1
+            rdis=hp(l1)*s/dsqrt(1.d0/vp(nno(l1))**2-s**2)
+            rnow=rnow+2.d0*rdis
+            tnow=tnow+2.d0*dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
+          enddo
+          irnow=irlast
+          do ir=irlast+1,nr
+            if(r(ir).gt.rnow)then
+              goto 400
+            else if(r(ir).ge.rlast)then
+              t1=tlast
+              if(rnow.gt.rlast)
+     &          t1=(tlast*(rnow-r(ir))+tnow*(r(ir)-rlast))
+     &             /(rnow-rlast)
+              irnow=ir
+              twinmin=dmin1(twinmin,t1-t0(ir))
+            endif
+          enddo
+400       rlast=rnow
+          tlast=tnow
+          irlast=irnow
+        enddo
+c
+c       2. head wave
+c
+        shead=1.d0/vp(nno(l))
+        if(smin.gt.shead)then
+          rlast=0.d0
+          tlast=0.d0
+          do l1=min0(ls,lzr),max0(ls,lzr)-1
+            rdis=hp(l1)*shead/dsqrt(1.d0/vp(nno(l1))**2-shead**2)
+            rlast=rlast+rdis
+            tlast=tlast+dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
+          enddo
+          do l1=max0(ls,lzr),l-1
+            rdis=hp(l1)*shead/dsqrt(1.d0/vp(nno(l1))**2-shead**2)
+            rlast=rlast+2.d0*rdis
+            tlast=tlast+2.d0*dsqrt(rdis**2+hp(l1)**2)/vp(nno(l1))
+          enddo
+          irlast=1
+          do ir=1,nr
+            if(r(ir).lt.rlast)irlast=ir+1
+          enddo
+          do ir=irlast,nr
+            t1=tlast+shead*(r(ir)-rlast)
+            twinmin=dmin1(twinmin,t1-t0(ir))
+          enddo
+          smin=shead
+          hpmin=hp(l)
+        endif
+c
+        if(twinmin.lt.twindow)lcut=l
+      enddo
+      if(lcut.lt.1)then
+        error stop ' time window too small!'
+      else if(lcut.lt.lp)then
+        lp=lcut
+        hp(lp)=0.d0
+        n0=nno(lp)
+        write(*,'(a,i3)')' actually used number of layers: ',n0
+      endif
+      end
+c
+      subroutine qsfilters
+      implicit none
+      include 'qsglobal.h'
+      integer*4 i,j,n
+      real*8 z
+c
+c     for partial solution only
+c
+      do i=1,lp
+        n=nno(i)
+        pup(i)=.true.
+        pdw(i)=.true.
+        if(vs(n).gt.vspmin*vp(n))then
+          svup(i)=.true.
+          svdw(i)=.true.
+          sh(i)=.true.
+        else
+          svup(i)=.false.
+          svdw(i)=.false.
+          sh(i)=.false.
+        endif
+      enddo
+      if(ipartial.eq.1)then
+        z=zr
+        do i=1,lp-1
+          z=z+0.5d0*hp(i)
+          do j=1,npar
+            if(z.ge.zup(j).and.z.le.zlow(j))then
+              if(ipsv(j).eq.1)pup(i)=.false.
+              if(ipsv(j).eq.2)pdw(i)=.false.
+              if(ipsv(j).eq.3)svup(i)=.false.
+              if(ipsv(j).eq.4)svdw(i)=.false.
+            endif
+          enddo
+          z=z+0.5d0*hp(i)
+        enddo
+      endif
+      if(ipath.eq.1)then
+        z=dmax1(zs,zr)
+        lpath=max0(ls,lzr)
+        do i=max0(ls,lzr)+1,lp
+          z=z+hp(i-1)
+          if(pathdepth.ge.z)lpath=i
+        enddo
+        if(lpath.eq.lp)then
+          print *,'the depth limit for path filter is too large!'
+          print *,'=> no signals in the given time window!'
+          stop
+        endif
+      else
+        lpath=0
+      endif
       end

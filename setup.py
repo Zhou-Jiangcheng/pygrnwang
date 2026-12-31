@@ -3,6 +3,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 from setuptools import setup, Distribution
 from setuptools.command.build_py import build_py as _build_py
 from setuptools.command.develop import develop as _develop
@@ -25,9 +26,17 @@ class BinaryDistribution(Distribution):
 
 
 def _compile_dir(src_dir: str, out_bin: str, extra_flags: list[str]) -> None:
-    cmd = "gfortran ./*.f -O3 %s -o %s" % (" ".join(extra_flags), out_bin)
-    print(cmd)
-    proc = subprocess.run(cmd, cwd=src_dir, shell=True, text=True, capture_output=True)
+    # Compile the module before its users and keep compiler-specific .mod
+    # files out of the source tree. Each backend has its own qpalloc layout.
+    sources = sorted(
+        (name for name in os.listdir(src_dir) if name.endswith(".f")),
+        key=lambda name: (name != "qpalloc.f", name),
+    )
+    cmd = ["gfortran", *(os.path.join(src_dir, name) for name in sources),
+           "-O3", *extra_flags, "-o", out_bin]
+    print(subprocess.list2cmdline(cmd))
+    with tempfile.TemporaryDirectory() as build_dir:
+        proc = subprocess.run(cmd, cwd=build_dir, text=True, capture_output=True)
     if proc.returncode != 0:
         raise RuntimeError(
             f"[pygrnwang] Fortran compile failed for {src_dir}\n"
@@ -71,10 +80,12 @@ def install_binaries(target_exec_dir, copy_to_system=True):
         "edgrn2.0_src": f"edgrn2.{platform_exec}",
         "edcmp2.0_src": f"edcmp2.{platform_exec}",
         "qssp2020_src": f"qssp2020.{platform_exec}",
+        "qssp2027_src": f"qssp2027.{platform_exec}",
         "spgrn2012_src": f"spgrn2012.{platform_exec}",
         "spgrn2020_src": f"spgrn2020.{platform_exec}",
         "qseis06_src": f"qseis06.{platform_exec}",
         "qseis2025_src": f"qseis2025.{platform_exec}",
+        "qseis2027_src": f"qseis2027.{platform_exec}",
     }
 
     for src_folder, bin_name in fortran_subdirs.items():
@@ -89,8 +100,10 @@ def install_binaries(target_exec_dir, copy_to_system=True):
         env_fflags = os.environ.get("PYGRNWANG_FFLAGS", "")
         if env_fflags:
             extra += env_fflags.split()
-        if src_folder == "qseis2025_src":
+        if src_folder in ("qseis2025_src", "qseis2027_src", "qssp2027_src"):
             extra += ["-ffixed-line-length-none"]
+        if src_folder in ("qseis2027_src", "qssp2027_src"):
+            extra += ["-std=legacy"]
 
         print(f"[pygrnwang] Compiling {src_folder} -> {output_binary}")
         _compile_dir(fortran_src_dir, output_binary, extra)
@@ -149,6 +162,14 @@ class CustomBuildPy(_build_py):
         # Standard install: compile into build/lib/pygrnwang/exec
         exec_dir = os.path.join(self.build_lib, "pygrnwang", "exec")
         install_binaries(exec_dir, copy_to_system=False)
+        # Ship the exact compilable 2027 source trees alongside the binaries.
+        for name in ("qseis2027_src", "qssp2027_src"):
+            source = os.path.join(project_root, "fortran_src_codes", name)
+            dest = os.path.join(self.build_lib, "pygrnwang", "fortran_src_codes", name)
+            self.mkpath(dest)
+            for filename in sorted(os.listdir(source)):
+                if filename in ("LICENSE", "Makefile") or filename.endswith((".f", ".h", ".inp")):
+                    self.copy_file(os.path.join(source, filename), os.path.join(dest, filename))
 
 
 class CustomDevelop(_develop):

@@ -49,7 +49,8 @@ python run_local.py examples/output/qseis2025/library
 
 | 后端 | 可分配的任务 |
 | --- | --- |
-| QSEIS06、QSEIS2025 | 震源深度、接收深度及距离分组。每组 `N_each_group` 最多 101 个距离 |
+| QSEIS06 | 震源深度、接收深度及距离分组。每组最多 101 个距离 |
+| QSEIS2025 | 震源深度、接收深度批次及距离分组。每组最多 101 个距离 |
 | SPGRN2012、SPGRN2020 | 每对震源与接收深度为一个任务，单一深度组合增加进程无益 |
 | QSSP2020 | 频谱按深度组合分配。时域阶段每个组合再拆为六个矩张量基底任务 |
 | EDGRN2、EDCMP2 | EDGRN2 按接收深度计算表格，EDCMP2 按深度组合和震源基底分配 |
@@ -65,10 +66,14 @@ python run_local.py examples/output/qseis2025/library
 | 后端 | 每进程参考用量 | 默认 `memory_per_job_gb` |
 | --- | ---: | ---: |
 | QSEIS06 | 约 0.7 GiB | 0.75 |
-| QSEIS2025 | 约 1.3 GiB | 1.4 |
+| QSEIS2025 | 随频率、距离、输出分量和批内深度数变化 | 1.4 |
 | EDCMP2 | 约 0.95 GiB | 1.0 |
 | EDGRN2 | 约 10 MiB | 0.05 |
 | SPGRN2012、SPGRN2020、QSSP2020 | 随输入动态分配 | `None` |
+
+[QSEIS2025](qseis2025.md) 动态分配主要数组。频谱缓存约按 1 GiB 分批，贝塞尔函数缓存最多 256 MiB。
+还需计入积分、逆变换和其他工作数组。1.4 GiB 是启动前的估算参考值，实际峰值可能更高。
+可减小 `receiver_depth_batch_size` 或 `N_each_group`，并根据代表性任务的实测峰值调整预警参数。
 
 当预计内存超过可用量时，程序发出 `RuntimeWarning`，提示目前可容纳的最大进程数。
 Linux 上还会考虑可识别的 Slurm 或容器 cgroup 限额。警告后计算继续，进程数不会自动调低。
@@ -90,7 +95,7 @@ Linux 上还会考虑可识别的 Slurm 或容器 cgroup 限额。警告后计�
 
 **启动 MPI 前只做一次预处理。** 使用 `create_grnlib_*_parallel_multi_nodes`，
 避免在每个 MPI 进程内再启动本地进程池。一般要求 MPI 进程总数与预处理后第一组的任务数一致。
-任务少时，这个数可能小于 `processes_num`。最后一组任务较少时，没有分配到任务的进程会跳过该组。
+任务少时，这个数可能小于 `processes_num`。QSEIS2025 合并接收深度后若任务数少于进程数，多余的进程会空闲。最后一组任务较少时，没有分配到任务的进程会跳过该组。
 
 下面的 `run_mpi.py` 适用于已预处理好的 QSEIS2025 库。假设第一组恰有 4 个任务，
 可按下方命令启动，实际提交方式以集群的 `mpiexec`、`srun` 和调度配置为准。

@@ -13,7 +13,8 @@ from .geo import rotate_rtz_to_enz
 from .signal_process import _shift_window, resample, filter_butter
 
 
-def synthesize_spgrn(az_in_deg, time_series, focal_mechanism):
+def _spgrn_weights(az_in_deg, focal_mechanism):
+    """Return the four even and two odd radiation coefficients in SPGRN order."""
     [M11, M12, M13, M22, M23, M33] = check_convert_fm(focal_mechanism=focal_mechanism)
     # expl.,strike-slip,dip-slip,clvd
     exp = (M11 + M22 + M33) / 3
@@ -29,6 +30,11 @@ def synthesize_spgrn(az_in_deg, time_series, focal_mechanism):
     sin_2az, cos_2az = np.sin(2 * az), np.cos(2 * az)
     m1 = [exp, ss1 * sin_2az + ss2 * cos_2az, ds1 * cos_az + ds2 * sin_az, clvd]
     m2 = [ss1 * cos_2az - ss2 * sin_2az, ds1 * sin_az - ds2 * cos_az]
+    return m1, m2
+
+
+def synthesize_spgrn(az_in_deg, time_series, focal_mechanism):
+    m1, m2 = _spgrn_weights(az_in_deg, focal_mechanism)
     z = (
         time_series[0] * m1[0]
         + time_series[2] * m1[1]

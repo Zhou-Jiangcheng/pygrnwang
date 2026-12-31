@@ -36,7 +36,7 @@ s = """# This is the input file of FORTRAN77 program "qseis06" for calculation o
 # 4. if equidistant, then start and end trace distance (> 0); else distance
 #    list (please order the receiver distances from small to large)
 # 5. (reduced) time begin [sec] & length of time window [sec], number of time
-#    samples (<= 2*nfmax in qsglobal.h)
+#    samples (QSEIS2025 <= 2*nfmax, QSEIS2027 uses dynamic FFT arrays)
 # 6. switch for unit of the following time reduction parameter: 1 = velocity
 #    [km/sec], 0 = slowness [sec/deg]; time reduction parameter
 #------------------------------------------------------------------------------

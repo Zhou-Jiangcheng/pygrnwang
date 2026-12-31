@@ -56,12 +56,13 @@ PAGE_PAIRS = {
 }
 PAGE_PAIRS.update({
     "backends/index": "backends",
+    "backends/qseis2025-multidepth": "qseis2025-multidepth",
     "backends/edgrn_edcmp": "edgrn-edcmp",
     "guides/index": "guides",
     "api/index": "api",
     "changelog": "changes",
 })
-for backend in ("qseis06", "qseis2025", "spgrn2012", "spgrn2020", "qssp2020"):
+for backend in ("qseis06", "qseis2025", "spgrn2012", "spgrn2020", "qssp2020", "qseis2027", "qssp2027"):
     PAGE_PAIRS[f"backends/{backend}"] = backend
 for guide in (
     "models", "parallel", "reading", "storage", "taup", "troubleshooting",
@@ -86,3 +87,20 @@ html_last_updated_fmt = None
 linkcheck_anchors = False
 linkcheck_timeout = 20
 linkcheck_retries = 2
+
+
+def _backend_guidance(app, what, name, obj, options, lines):
+    """Keep migration advice in the rendered API consistent with the manuals."""
+    replacements = {
+        "QSEIS06 is deprecated. Use QSEIS2025 for new calculations.":
+            "QSEIS06 is deprecated. Use QSEIS2027 for new calculations.",
+        "SPGRN2012 is deprecated. Use SPGRN2020 for new calculations.":
+            "SPGRN2012 is deprecated. Use QSSP2027 for new calculations.",
+    }
+    for i in range(len(lines)):
+        for old, new in replacements.items():
+            lines[i] = lines[i].replace(old, new)
+
+
+def setup(app):
+    app.connect("autodoc-process-docstring", _backend_guidance, priority=400)

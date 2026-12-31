@@ -1,5 +1,7 @@
 # SPGRN2020: windows referenced to P
 
+**Not recommended** for new calculations. Use [QSSP2027](qssp2027.md) for a spherical Earth. This SPGRN2020 guide remains available for reproducibility.
+
 SPGRN2020 builds spherical-Earth waveform libraries whose stored time
 windows begin a chosen interval before direct P. Its native arrival
 tables include onset, takeoff angle and slowness.

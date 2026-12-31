@@ -1,5 +1,44 @@
 # Changelog
 
+## 3.2.0
+
+### Building and reading Green's function libraries
+
+- For new calculations, use [QSEIS2027](backends/qseis2027.md) for a layered
+  half-space or [QSSP2027](backends/qssp2027.md) for a spherical Earth.
+  Both solvers share propagation across receiver depths. The package includes
+  their standalone Fortran sources, Makefiles, example inputs and licenses.
+  Run them with `qseis2027` or `qssp2027` and consult the bilingual manuals.
+- The [Python builders](api/builders.md) support sequential, multiprocessing
+  and MPI execution. Use [`read_syn`](api/readers.md) to synthesize waveforms
+  with either backend. Other backends are marked **not recommended** for new
+  work. Their interfaces remain available, and QSEIS2025 also gains
+  [multi-depth support](backends/qseis2025-multidepth.md).
+- QSEIS2027 allocates FFT arrays dynamically, removing the 8,192-sample limit.
+  The default `multi` mode shares a wavenumber grid. Use `grouped` to preserve
+  each depth's integration grid or `single` to run each depth separately.
+- QSSP2027 defaults to `basis_mode="spgrn"`. Each displacement, velocity
+  or acceleration field needs only 10 traces per source depth, receiver
+  depth and distance. All 11 observables together use 140 traces instead of
+  258. The `GreenSpec` and `GreenFunc` directories and record start times
+  are unchanged. Use `basis_mode="full"` for the full basis or
+  `GridGFCache` to reuse traces across moment tensors.
+
+### Precision and existing libraries
+
+- Both 2027 solvers write time and waveform values with nine significant
+  digits. Waveform storage, reading and synthesis use `float32`. Propagation
+  and gravity calculations retain double precision.
+- QSSP2027 now integrates linear density across each spherical shell using
+  both endpoint densities. The correction applies to solid and fluid layers,
+  degree zero and interfaces.
+- **Rebuild earlier 2027 libraries.** Recompute QSEIS2027 traces written with
+  four significant digits. Converting those files cannot recover lost digits.
+  For QSSP2027, regenerate spectra with `cal_spec=True` before rebuilding
+  waveforms. Changing only the waveform basis allows reuse of compatible
+  spectra computed with the corrected integral.
+  See the [rebuild instructions](api/builders.md#rebuilding-a-library-after-the-precision-update).
+
 ## 3.1.1
 
 - Fixed a NumPy 2.5 error in `mt2plane` that could interrupt EDCMP displacement
@@ -151,7 +190,7 @@
   Recorded that the remaining QSEIS/SPGRN2020 differences increased to about
   12.7–23.0%, ruling out the previous STF mismatch as their main explanation.
 
-- Marked QSEIS06 and SPGRN2012 as deprecated in pygrnwang. New calculations should use QSEIS2025 and SPGRN2020 respectively; existing interfaces and tutorials remain available. Migration requires rebuilding libraries and validating the replacement backend's settings and output conventions.
+- Marked QSEIS06 and SPGRN2012 as deprecated in pygrnwang. This release directed users to QSEIS2025 and SPGRN2020 respectively. See [backend selection](backends/index.md) for current guidance. Existing interfaces and tutorials remain available. Migration requires rebuilding libraries and validating the replacement backend's settings and output conventions.
 
 - Added an English user guide and API reference, with Chinese installation and QSEIS2025 quickstart pages.
 - Added small executable tutorials for QSEIS2025, QSEIS06, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP.
