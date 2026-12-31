@@ -64,10 +64,8 @@ c
       integer*4,allocatable:: lygrn(:),grnsel(:),ldegpsv(:),ldegsh(:)
       integer*4,allocatable:: nruku(:,:)
       integer*4,allocatable:: isg1(:),isg2(:),nsg(:)
-      integer*4,allocatable:: idr(:,:)
       integer*4,allocatable:: lylwp(:),lylws(:),lylwt(:),
      &                        lyupp(:),lyups(:),lyupt(:)
-      integer*4,allocatable:: ldegtap(:,:,:)
 c
       real*8,allocatable:: latr(:),lonr(:),tred(:),grndep(:),grnrr0(:)
       integer*4,allocatable:: istfsf(:)
@@ -97,7 +95,7 @@ c
      &                     vsup(:),vslw(:),roup(:),rolw(:),
      &                     qpup(:),qplw(:),qsup(:),qslw(:)
       real*8,allocatable:: xp(:),xs(:),xt(:)
-      real*8,allocatable:: tap(:),disk(:)
+      real*8,allocatable:: disk(:)
 c
       complex*16,allocatable:: ul0(:,:),vl0(:,:),wl0(:,:),
      &                         el0(:,:),fl0(:,:),gl0(:,:),

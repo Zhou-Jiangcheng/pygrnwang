@@ -229,11 +229,13 @@ Expect `basis.shape == (10, 32)`. Displacement is a `(3, 32) float32` array in m
 
 </details>
 
-### QSSP2027 at zero epicentral distance
+### QSSP2027 at zero distance and adaptive summation
 
 When the source and receiver differ in depth, both `spgrn` and `full` support `dist_km=0`. In a fixed east–north–up frame, changing the azimuth at zero distance should leave the synthesized waveforms unchanged to rounding precision. A point source and a receiver at the same physical location are singular.
 
-Rebuild older zero-distance and near-source waveforms with the corrected solver. If the radial spectra match the original model and depth batch, use `cal_spec=False, check_finished=False` to repeat only the waveform synthesis. See [the axial limits in Sections 9–10](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html).
+For full wavefields, QSSP2027 estimates truncation error at each frequency from two cutoffs and uses it to select the difference orders (0, 1 or 2). When a point-source reference passes a held-out spectral test, the solver sums it analytically and applies differencing to the residual. Both storage modes use this same algorithm and preserve the along-profile direction across 90° on the reference meridian. Check `Kummer fits` and the degrees actually computed in the solver log. Test convergence at the distances of interest by increasing the actual bandwidth.
+
+Use the updated solver to rebuild waveforms created before `kummer-v4`. If the radial spectra match the model and depth batch, set `cal_spec=False, check_finished=False` to repeat only waveform synthesis. See [Sections 9–10 and 16 of the derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html).
 
 ## Contact
 

@@ -229,11 +229,13 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 
 </details>
 
-### QSSP2027 的零震中距计算
+### QSSP2027 的零震中距计算与自适应求和
 
 震源与接收点深度不同时，`spgrn` 和 `full` 两种模式均支持 `dist_km=0`。在固定的东、北、上坐标系中，改变零距的方位角，合成波形应在舍入精度内保持一致。理想点源和接收点完全重合时存在物理奇异性。
 
-请用修正后的求解器重新合成旧库中的零距和近距波形。若径向频谱与原模型和深度批次匹配，可设置 `cal_spec=False, check_finished=False`，只重算波形。轴上极限见[数学推导第 9–10 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)。
+计算全波场时，QSSP2027 逐频率比较两个截断阶数下的谱，根据估计的截断误差选择差分阶数（0、1 或 2）。若点源的 Kummer 参考谱通过高阶留出检验，程序将解析求和参考项，并对残差做差分求和。两种存储模式采用同一算法，参考子午线剖面跨过 90° 时沿线方向保持连续。请查看日志中的 `Kummer fits` 和实际计算的球谐阶数。检查收敛性时，需提高实际阶数并在目标震中距比较结果。
+
+请用更新后的求解器重新合成 `kummer-v4` 之前的波形。若径向频谱与模型和深度批次匹配，可设置 `cal_spec=False, check_finished=False`，只重算波形。详见[数学推导第 9–10 节及第 16 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)。
 
 ## 联系与反馈
 

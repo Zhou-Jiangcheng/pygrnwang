@@ -26,7 +26,7 @@ from .utils import call_exe, check_ascii_table, check_file_size, read_failure_lo
 GRAVITY_INTEGRAL = "linear-density-shell-v2"
 
 # Updating the angular synthesis invalidates traces but leaves radial spectra usable.
-ANGULAR_SYNTHESIS = "axis-v2"
+ANGULAR_SYNTHESIS = "kummer-v4"
 
 
 def create_locs(points, time_reduction):

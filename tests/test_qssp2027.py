@@ -42,10 +42,11 @@ class Qssp2027Tests(unittest.TestCase):
         args.update(changes)
         with patch.object(bulk, "taup_create_npz_file"), patch.object(bulk, "create_tpts_table"):
             bulk.pre_process_qssp2027(**args)
+        nloc = len(backend.create_points(args["dist_range"], args["delta_dist"]))
         for depth in args["receiver_depth_list"]:
             folder = self.root / "GreenFunc" / "10.00" / f"{depth:.2f}"
             for phase in ("tp", "ts"):
-                np.zeros(2, np.float32).tofile(folder / f"{phase}_table.bin")
+                np.zeros(nloc, np.float32).tofile(folder / f"{phase}_table.bin")
 
     def fake_solver(self, path_inp, name, cwd, path_finished, binary=False):
         self.binary_modes.append(binary)
@@ -189,7 +190,7 @@ class Qssp2027Tests(unittest.TestCase):
     def test_axial_station_precision_and_waveform_restart(self):
         offset = 1e-5  # 1 cm in km
         self.prepare(dist_range=[0, offset], delta_dist=offset)
-        with patch.object(backend, "ANGULAR_SYNTHESIS", "previous"):
+        with patch.object(backend, "ANGULAR_SYNTHESIS", "continuous-v3"):
             self.run_library()
         rows = [row.split() for row in self.inputs[0] if "'Loc" in row]
         self.assertEqual(float(rows[0][0]), 0)
@@ -305,6 +306,67 @@ class Qssp2027Tests(unittest.TestCase):
                     scale = np.linalg.norm(tt[0] - pp[0])
                     self.assertGreater(scale, 0)
                     self.assertLess(np.linalg.norm(tp[1] - (tt[0] - pp[0])) / scale, 1e-5)
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_summation_switch_continuity(self):
+        # The source lies on its spectrum depth. With ndmax=2 the original
+        # switches were at alpha and sqrt(pi * alpha), in radians.
+        # Keep the slowness cutoff above the requested degree limit.
+        max_degree = 800
+        alpha = 2 * np.pi / (max_degree + 1 + 2)
+        for index, angle in enumerate((alpha, np.sqrt(np.pi * alpha))):
+            radius = 6371 * angle
+            # Compare the crossing with its two neighbours, 2 mm apart.
+            points = radius + np.array([-3, -1, 1, 3]) * 1e-6
+            for mode in ("full", "spgrn"):
+                self.prepare(
+                    basis_mode=mode, max_harmonic=max_degree, max_slowness=0.4,
+                    dist_range=[points[0], points[-1]], delta_dist=(points[-1] - points[0]) / 3,
+                    output_observables=[1] * 11, gravity_fc=0.012, gravity_harmonic=8,
+                )
+                bulk.create_grnlib_qssp2027_sequential(
+                    self.root, cal_spec=(index == 0 and mode == "full"), max_retries=0
+                )
+                for depth in (0, 3):
+                    for kind in backend.output_type_list:
+                        with self.subTest(radius=radius, mode=mode, depth=depth, kind=kind):
+                            waves = [
+                                read_syn("qssp2027", self.root, 10, depth, 37, r,
+                                         [1, 2, 3, 4, 5, 6], 0.25, output_type=kind).astype(np.float64)
+                                for r in points
+                            ]
+                            for left, right in zip(waves, waves[1:]):
+                                scale = max(np.linalg.norm(left), np.linalg.norm(right))
+                                self.assertGreater(scale, 0)
+                                self.assertLess(np.linalg.norm(right - left) / scale, 1e-4)
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_unused_degree_limit_does_not_change_synthesis(self):
+        import hashlib
+
+        def calculate(limit):
+            # The slowness cutoff keeps the spectrum below either ceiling.
+            # At 40 and 800 km a ceiling-based rule changed the summation order.
+            self.prepare(basis_mode="spgrn", max_harmonic=limit, dist_range=[40, 800],
+                         delta_dist=760, output_observables=[1] * 11,
+                         gravity_fc=0.012, gravity_harmonic=8)
+            bulk.create_grnlib_qssp2027_sequential(self.root, max_retries=0)
+            spectra = [
+                hashlib.sha256(path.read_bytes()).digest()
+                for depth in ("0.00", "3.00")
+                for path in backend._spectra(self.root / "GreenSpec" / "10.00" / depth, 10)
+            ]
+            stress = [
+                read_syn("qssp2027", self.root, 10, 3, 37, r, [1, 2, 3, 4, 5, 6], 0.25,
+                         output_type="stress")
+                for r in (40, 800)
+            ]
+            return spectra, stress
+
+        spectra, stress = calculate(800)
+        other_spectra, other_stress = calculate(1600)
+        self.assertEqual(spectra, other_spectra)
+        np.testing.assert_array_equal(stress, other_stress)
 
     def test_invalid_decks(self):
         for bad in (dict(time_window=260), dict(max_frequency=1e-6), dict(max_frequency=0.2),
