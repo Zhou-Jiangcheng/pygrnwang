@@ -19,7 +19,7 @@ QSEIS2027 和 QSSP2027 可在一次传播计算中求取多个接收深度的结
 
 ## 从 GitHub 安装
 
-建议使用独立的 Python 3.9 或更高版本环境，并确保命令行可以运行 Git 和 GNU Fortran（`gfortran`）。[构建平台](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/publish.yml)包括 Windows x64、Linux x86_64 和搭载 Apple 芯片的 macOS。
+建议使用独立的 Python 3.9 或更高版本环境，并确保命令行可以运行 Git 和 GNU Fortran（`gfortran`）。[构建平台](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml)包括 Windows x64、Linux x86_64 和搭载 Apple 芯片的 macOS。
 
 ```bash
 git clone https://github.com/Zhou-Jiangcheng/pygrnwz.git
@@ -79,8 +79,8 @@ python examples/finite_fault.py examples/output/qseis2027/library --output-type 
 
 ## 引用与许可
 
-本项目源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)，以汪荣江博士的数值程序为基础。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。使用 QSEIS2027 计算动态库仑破裂应力时，可参考以下论文。
+本项目源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)，以汪荣江博士的数值程序为基础。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。QSEIS2027 所用的动态应力计算方法见以下 DynCFS 论文的附录 A。
 
 Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
-[包许可证](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [第三方声明](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)
+[包许可证](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [EDSTAT2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/edstat2027_src/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [第三方声明](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)

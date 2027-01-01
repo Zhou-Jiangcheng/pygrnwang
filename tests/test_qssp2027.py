@@ -52,7 +52,8 @@ class Qssp2027Tests(unittest.TestCase):
     def fake_solver(self, path_inp, name, cwd, path_finished, binary=False):
         self.binary_modes.append(binary)
         self.assertEqual(name, "qssp2027")
-        self.assertEqual(Path(cwd), self.root)
+        # macOS symlinks and Windows short paths can alias the temporary directory.
+        self.assertTrue(Path(cwd).samefile(self.root), (cwd, self.root))
         self.assertFalse(Path(path_inp).is_absolute())
         lines = (self.root / path_inp).read_text().splitlines()
         self.inputs.append(lines)

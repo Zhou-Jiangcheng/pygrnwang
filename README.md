@@ -19,7 +19,7 @@ QSEIS2027 and QSSP2027 share propagation calculations across receiver depths and
 
 ## Install from GitHub
 
-Use a dedicated Python 3.9+ environment with Git and GNU Fortran (`gfortran`) on your path. The [builds](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/publish.yml) target Windows x64, Linux x86_64 and macOS on Apple silicon.
+Use a dedicated Python 3.9+ environment with Git and GNU Fortran (`gfortran`) on your path. The [builds](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml) target Windows x64, Linux x86_64 and macOS on Apple silicon.
 
 ```bash
 git clone https://github.com/Zhou-Jiangcheng/pygrnwz.git
@@ -79,8 +79,8 @@ Replace `pygrnwang` with `pygrnwz` in imports of the 2027 modules. Existing 2027
 
 ## Citation and licenses
 
-Derived from [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0) and based on Rongjiang Wang’s numerical programs. Cite the [method used](https://zhou-jiangcheng.github.io/pygrnwz/references.html) and record the package version. The following paper describes dynamic Coulomb stress calculations with QSEIS2027.
+Derived from [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0) and based on Rongjiang Wang’s numerical programs. Cite the [method used](https://zhou-jiangcheng.github.io/pygrnwz/references.html) and record the package version. For the stress calculation used in QSEIS2027, see Appendix A of the DynCFS paper.
 
 Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
-[Package license](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [Third-party notices](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)
+[Package license](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [EDSTAT2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/edstat2027_src/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [Third-party notices](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)
