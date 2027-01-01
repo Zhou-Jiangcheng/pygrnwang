@@ -6,7 +6,7 @@
 :width: 52%
 :target: https://github.com/Zhou-Jiangcheng/pygrnwang
 
-用 Python 建立地震格林函数库，合成地震记录与应力时程
+用 Python 建立地震格林函数库，计算静态形变、地震记录与应力时程
 ```
 
 ::::{grid} 1 1 2 3
@@ -19,6 +19,7 @@
 - [建立和读取格林函数库](first-library.md)
 - [QSEIS2027 分层半空间](qseis2027.md) · [推导](qseis2027-derivation.md)
 - [QSSP2027 球形地球](qssp2027.md) · [推导](qssp2027-derivation.md)
+- [EDGRN/EDCMP 静态形变](edgrn-edcmp.md)
 - [地球模型](models.md)
 :::
 
@@ -36,16 +37,18 @@
 
 - [Python 接口](api.md)
 - [算例验证](validation.md)
-- [开发与测试](development.md)
+- [检查安装环境](development.md)
 - [版本变化](changes.md)
 - [参考文献](references.md)
 - [GitHub 源码](https://github.com/Zhou-Jiangcheng/pygrnwang)
 :::
 ::::
 
-新建库时，分层半空间模型推荐使用 [QSEIS2027](qseis2027.md)，球形地球模型推荐使用 [QSSP2027](qssp2027.md)。两个后端均可一次计算多个接收深度，并直接写入 `float32` 二进制波形。
+**静态计算**推荐使用 [EDGRN/EDCMP](edgrn-edcmp.md)，计算分层弹性半空间中位错引起的位移、应变、应力和倾斜。
 
-**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 或 EDGRN/EDCMP 开展新计算。复现旧结果时可查阅[后端对比](backend-comparison.md)和[静态形变算例](edgrn-edcmp.md)。
+**动态计算**推荐在分层半空间中使用 [QSEIS2027](qseis2027.md)，在球形地球模型中使用 [QSSP2027](qssp2027.md)。两者均可一次计算多个接收深度，并直接写入 `float32` 二进制波形。
+
+**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 或 QSSP2020 开展新的动态计算。复现旧结果时可查阅[后端对比](backend-comparison.md)。
 
 ```{toctree}
 :caption: 入门
@@ -57,6 +60,7 @@
 建立和读取格林函数库 <first-library>
 QSEIS2027 <qseis2027>
 QSSP2027 <qssp2027>
+EDGRN/EDCMP <edgrn-edcmp>
 ```
 
 ```{toctree}
@@ -85,7 +89,7 @@ QSSP2027 <qssp2027-derivation>
 
 Python 接口 <api>
 算例验证 <validation>
-开发与测试 <development>
+检查安装环境 <development>
 版本变化 <changes>
 参考文献 <references>
 ```

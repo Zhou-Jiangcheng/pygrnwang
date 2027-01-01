@@ -6,7 +6,7 @@
 :width: 52%
 :target: https://github.com/Zhou-Jiangcheng/pygrnwang
 
-Build seismic Green’s function libraries and synthesize seismograms and stress histories in Python.
+Build Green’s function libraries in Python for static deformation, synthetic seismograms and stress histories.
 ```
 
 ::::{grid} 1 1 2 3
@@ -19,6 +19,7 @@ Build seismic Green’s function libraries and synthesize seismograms and stress
 - [Build and read a library](first-library.md)
 - [QSEIS2027 · Half-space](backends/qseis2027.md) · [Theory](backends/qseis2027-derivation.md)
 - [QSSP2027 · Spherical Earth](backends/qssp2027.md) · [Theory](backends/qssp2027-derivation.md)
+- [EDGRN/EDCMP · Static deformation](backends/edgrn_edcmp.md)
 - [Earth models](guides/models.md)
 :::
 
@@ -36,16 +37,18 @@ Build seismic Green’s function libraries and synthesize seismograms and stress
 
 - [Python API](api/index.md)
 - [Validation](validation.md)
-- [Development](development.md)
+- [Check your installation](development.md)
 - [Release notes](changelog.md)
 - [References](references.md)
 - [Source on GitHub](https://github.com/Zhou-Jiangcheng/pygrnwang)
 :::
 ::::
 
-For new libraries, use [QSEIS2027](backends/qseis2027.md) for a layered half-space or [QSSP2027](backends/qssp2027.md) for a spherical Earth. Both compute multiple receiver depths together and write `float32` binary waveforms directly.
+**Static calculations.** We recommend [EDGRN/EDCMP](backends/edgrn_edcmp.md) for displacement, strain, stress and tilt due to fault slip in a layered elastic half-space.
 
-**Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. To reproduce earlier results, see the [backend comparison](guides/backend-comparison.md) and the [static deformation example](backends/edgrn_edcmp.md).
+**Dynamic calculations.** We recommend [QSEIS2027](backends/qseis2027.md) for a layered half-space and [QSSP2027](backends/qssp2027.md) for a spherical Earth. Both compute multiple receiver depths together and write `float32` binary waveforms directly.
+
+QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. See the [backend comparison](guides/backend-comparison.md) to reproduce earlier results.
 
 ```{toctree}
 :caption: Getting started
@@ -57,6 +60,7 @@ Choose a backend <backends/index>
 Build and read a library <first-library>
 QSEIS2027 <backends/qseis2027>
 QSSP2027 <backends/qssp2027>
+EDGRN/EDCMP <backends/edgrn_edcmp>
 ```
 
 ```{toctree}
@@ -85,7 +89,7 @@ Command line <cli>
 
 Python API <api/index>
 Validation <validation>
-Development <development>
+Check your installation <development>
 Release notes <changelog>
 References <references>
 ```

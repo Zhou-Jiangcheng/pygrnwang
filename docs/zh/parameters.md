@@ -1,6 +1,8 @@
 # 参数、单位与取值
 
-新计算仅推荐 [QSEIS2027](qseis2027.md)（分层半空间）和 [QSSP2027](qssp2027.md)（球形地球）。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。以下旧接口保留用于复现。
+分层弹性半空间的静态计算推荐使用 [EDGRN 与 EDCMP](edgrn-edcmp.md)。动态计算按地球模型选择，分层半空间推荐使用 [QSEIS2027](qseis2027.md)，球形地球推荐使用 [QSSP2027](qssp2027.md)。
+
+**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 或 QSSP2020 开展新的动态计算。这五个后端的接口保留用于读取旧库和复现已有结果。
 
 在调用函数前，先确认参数属于建库还是读取。比如，`sampling_interval` 是建库时的
 秒数，`srate` 是读取时的 Hz。它们可以不同。下表按用途归类，函数的参数顺序、
@@ -10,7 +12,7 @@
 
 | 参数 | 含义与用法 |
 | --- | --- |
-| `method` | `read_syn` 的后端名称，新库使用 `qseis2027` 或 `qssp2027`。旧库可选 qseis06、qseis2025、spgrn2012、spgrn2020 或 qssp2020。静态计算单独读取 |
+| `method` | `read_syn` 的动态后端名称。新建动态库使用 `qseis2027` 或 `qssp2027`，旧库可选 qseis06、qseis2025、spgrn2012、spgrn2020 或 qssp2020。静态库单独使用 `seek_edcmp2` 或 `seek_edcmp2_bulk` 读取 |
 | `path_green` | 通常为包含 green_lib_info.json 的绝对库路径。直接调用走时表工具时按其约定传 GreenFunc 目录 |
 | `green_info` | 预先读入的库元数据字典。重复读取同一套库时可复用 |
 | `path_greenfunc`、`green_depth` | 原生波形或元数据目录、GreenInfo 文件名对应的震源深度（km） |

@@ -10,7 +10,7 @@
 </p>
 
 <h2 align="center">
-  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; Seismic Green’s functions in Python<br />for synthetic seismograms and stress histories
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; Seismic Green’s functions in Python<br />for static deformation, seismograms and stress histories
 </h2>
 
 <p align="center">
@@ -22,18 +22,20 @@
 
 ## Features
 
-Compute a library once for a given Earth model, source depth and receiver grid. Change the focal mechanism or azimuth in Python to synthesize a new waveform from the same library.
+Use **EDGRN/EDCMP for static deformation** and **QSEIS2027 or QSSP2027 for dynamic calculations**. For a given Earth model, source depth and receiver grid, reuse the library to change the focal mechanism or azimuth.
 
 | Recommended solver | Earth model | Worked example | Standalone Fortran |
 | --- | --- | --- | --- |
+| [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html) | Layered elastic half-space | [Static displacement at three stations](examples/edgrn_edcmp.py) | [EDGRN](fortran_src_codes/edgrn2.0_src/) · [EDCMP](fortran_src_codes/edcmp2.0_src/) |
 | [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-en.pdf) |
 | [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-en.pdf) |
 
-- **Multiple receiver depths.** Both solvers share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](https://zhou-jiangcheng.github.io/pygrnwang/guides/parallel.html).
+- **Static deformation.** EDGRN computes static Green’s functions. EDCMP uses them to calculate displacement, strain, stress and tilt from fault slip.
+- **Multiple receiver depths.** QSEIS2027 and QSSP2027 share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](https://zhou-jiangcheng.github.io/pygrnwang/guides/parallel.html).
 - **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/guides/reading.html). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.
-- **Binary libraries.** Fortran writes `float32` waveforms directly. Readers and synthesis return `float32` arrays. Propagation and gravity integration use double precision.
+- **Binary libraries.** QSEIS2027 and QSSP2027 write `float32` waveforms directly. Readers and synthesis return `float32` arrays. Propagation and gravity integration use double precision.
 
-Both solvers build on Rongjiang Wang’s Fortran programs. **Not recommended for new calculations** — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020 and EDGRN/EDCMP. The [archived examples](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples) include EDGRN/EDCMP for static deformation.
+These backends build on Rongjiang Wang’s Fortran programs. QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. See the [earlier examples](examples/README.md) to reproduce existing results.
 
 ## Quick install
 

@@ -29,7 +29,7 @@ The Python dependencies are NumPy, SciPy, pandas, ObsPy and tqdm. Matplotlib is 
 ```{important}
 On Linux and macOS, QSEIS2027, QSSP2027 and QSEIS2025 builders look for
 `<solver>.bin` in the active environment's `bin` directory first, then in
-`pygrnwang/exec` inside the package. If a legacy backend cannot find its
+`pygrnwang/exec` inside the package. If a backend cannot find its
 executable, see [troubleshooting](guides/troubleshooting.md).
 ```
 

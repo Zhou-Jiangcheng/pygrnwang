@@ -1,12 +1,12 @@
 # Advanced implementation reference
 
-For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered half-space or [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
+For static calculations in a layered elastic half-space, we recommend [EDGRN and EDCMP](../backends/edgrn_edcmp.md). For dynamic calculations, we recommend [QSEIS2027](../backends/qseis2027.md) for a layered half-space and [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
 
-**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
+QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended** for new dynamic calculations. Their interfaces remain available for existing libraries.
 
-See the [2027 builder signatures](builders.md) and [2027 readers](readers.md) for new libraries. This page lists low-level function signatures for inspecting file formats, preparing native inputs and reading earlier libraries. Each signature shows argument names and defaults. Supply values for the required arguments when calling the function.
+Start with the [library builders](builders.md) and [readers](readers.md) for your chosen backend. This page lists low-level function signatures for inspecting file formats, preparing native inputs and reading earlier libraries. Each signature shows argument names and defaults. Supply values for the required arguments when calling the function.
 
-Start with the backend tutorials and supported builders/readers. Low-level calls require the exact directory structure and binary layout produced by the corresponding program version. A helper from one backend must not be substituted into another backend solely because its arguments look similar.
+Low-level calls require the exact directory structure and binary layout produced by the corresponding program version. A helper from one backend must not be substituted into another backend solely because its arguments look similar.
 
 See the [command-line guide](../cli.md) to run an installed solver. The legacy names `create_rotate_z_mat` and `rotate_symmetric_tensor_series` refer to the corresponding functions in `pygrnwang.geo`.
 

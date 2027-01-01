@@ -5,10 +5,10 @@ The package registers the following commands during installation:
 | Command | Behavior |
 |---|---|
 | `pygrnwang` | Print an installation-success message |
-| [`qseis2027`](backends/qseis2027.md) **Recommended** | Layered half-space calculations |
-| [`qssp2027`](backends/qssp2027.md) **Recommended** | Spherical Earth calculations |
-| `edgrn2` **Not recommended** | Launch the packaged EDGRN 2 executable |
-| `edcmp2` **Not recommended** | Launch the packaged EDCMP 2 executable |
+| [`qseis2027`](backends/qseis2027.md) **Recommended** | Dynamic response in a layered half-space |
+| [`qssp2027`](backends/qssp2027.md) **Recommended** | Dynamic response in a spherical Earth |
+| [`edgrn2`](backends/edgrn_edcmp.md) **Recommended** | Build static Green’s functions in a layered elastic half-space |
+| [`edcmp2`](backends/edgrn_edcmp.md) **Recommended** | Compute static dislocation responses using the EDGRN tables |
 | `qseis06` **(deprecated)** **Not recommended** | Launch the packaged QSEIS06 executable |
 | `qseis2025` **Not recommended** | Launch the packaged QSEIS2025 executable |
 | `spgrn2012` **(deprecated)** **Not recommended** | Launch the packaged SPGRN2012 executable |
@@ -23,7 +23,15 @@ On Windows the wrappers add the active environment's `Library/bin` to PATH if pr
 
 The `qseis2027` and `qssp2027` commands read the input path from standard input. Add `--binary` to write headerless float32 waveforms or `--text` for the default text tables. QSEIS2027 requires text for arbitrary-source synthesis and replay. The [Python builders](api/builders.md) default to binary.
 
-## Reproducing earlier examples
+## Static deformation
+
+To run the [EDGRN/EDCMP example](backends/edgrn_edcmp.md) from the repository root, use
+
+```bash
+python examples/edgrn_edcmp.py
+```
+
+## Reproducing earlier dynamic examples
 
 The example scripts expose their own documented options:
 
@@ -33,4 +41,4 @@ python examples/qseis2025.py --output-dir examples/output/qseis2025
 python examples/qseis2025.py --observables all --output-dir examples/output/qseis2025-all
 ```
 
-All six backend scripts accept `--output-dir` and `--reuse`. `--observables` belongs to the QSEIS2025 tutorial. For new libraries, see the [Python API](api/index.md) and the 2027 manuals.
+All six backend scripts accept `--output-dir` and `--reuse`. `--observables` belongs to the QSEIS2025 tutorial. For new dynamic libraries, see the [Python API](api/index.md) and the 2027 manuals.

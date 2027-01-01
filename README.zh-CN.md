@@ -10,7 +10,7 @@
 </p>
 
 <h2 align="center">
-  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; 用 Python 建立地震格林函数库<br />合成地震记录和应力时程
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang">pygrnwang</a> &mdash; 用 Python 建立地震格林函数库<br />计算静态形变、地震记录和应力时程
 </h2>
 
 <p align="center">
@@ -22,18 +22,20 @@
 
 ## 主要功能
 
-给定地球模型、震源深度和接收网格，建立一次格林函数库。之后在 Python 中改变震源机制或方位角，即可复用同一套库合成新的波形。
+**静态计算**推荐 EDGRN/EDCMP。**动态计算**推荐 QSEIS2027 和 QSSP2027。给定地球模型、震源深度和接收网格后，可复用同一套格林函数库，改变震源机制或方位角进行合成。
 
-| 推荐后端 | 地球模型 | 本文算例 | 独立 Fortran 程序 |
+| 推荐后端 | 地球模型 | 算例 | 独立 Fortran 程序 |
 | --- | --- | --- | --- |
+| [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/zh/edgrn-edcmp.html) | 分层弹性半空间 | [三个台站的静态位移](examples/edgrn_edcmp.py) | [EDGRN](fortran_src_codes/edgrn2.0_src/) · [EDCMP](fortran_src_codes/edcmp2.0_src/) |
 | [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027.html) · [数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027-derivation.html) | 分层半空间 | 30 km 处的六分量应力 | [仓库](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-zh.pdf) |
 | [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html) · [数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html) | 球形地球 | 300 km 处的三分量位移 | [仓库](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-zh.pdf) |
 
-- **多接收深度计算**。两个后端均可在多个接收深度间共用传播计算。可串行建库，也可用[多进程或 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwang/zh/parallel.html)。
+- **静态形变**。EDGRN 计算静态格林函数，EDCMP 计算位错响应，可合成位移、应变、应力和倾斜。
+- **多接收深度计算**。QSEIS2027 和 QSSP2027均可在多个接收深度间共用传播计算。可串行建库，也可用[多进程或 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwang/zh/parallel.html)。
 - **波形合成**。向 [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/zh/reading.html) 传入矩张量或双力偶震源参数。QSSP2027 支持 11 类物理量，采用精简基响应时，位移存储 10 条记录，应力存储 20 条。
-- **二进制存储**。Fortran 直接写入 `float32` 波形，读库和合成结果均为 `float32` 数组。内部传播和重力积分保留双精度。
+- **二进制存储**。QSEIS2027 和 QSSP2027 直接写入 `float32` 波形，读库和合成结果均为 `float32` 数组。内部传播和重力积分保留双精度。
 
-两个求解器均基于汪荣江博士的 Fortran 程序开发。**不推荐**在新计算中使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020 和 EDGRN/EDCMP。[历史算例](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/examples)中保留了这些后端的用法，其中 EDGRN/EDCMP 用于计算静态形变。
+这些后端基于汪荣江博士的 Fortran 程序。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 和 QSSP2020 开展新的动态计算。复现旧结果时可参考[历史算例](examples/README.md)。
 
 ## 快速安装
 

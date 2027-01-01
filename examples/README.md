@@ -1,14 +1,17 @@
 # Executable tutorials
 
-For new calculations, follow the [QSEIS2027 and QSSP2027 tutorial](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html)
+For **static deformation**, use [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html).
+Run `python examples/edgrn_edcmp.py` from the repository root to compute static displacement at three stations.
+
+For **dynamic calculations**, follow the [QSEIS2027 and QSSP2027 tutorial](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html)
 for layered half-space and spherical Earth models, respectively.
 In the QSSP2027 example, set `max_slowness=0`, `min_harmonic=0` and
 `max_harmonic=0` to estimate the spectral bounds and refine the cutoff
 at each frequency. With any automatic bound, `harmonic_tolerance` defaults
 to `1e-4`. The tutorial's positive bounds keep the original fixed schedule.
 
-The scripts in this directory reproduce earlier calculations. These older
-backends are **not recommended for new calculations**. QSEIS06 and SPGRN2012
+The five older dynamic backends are **not recommended for new calculations**.
+Their scripts reproduce earlier results. QSEIS06 and SPGRN2012
 are deprecated. When migrating, rebuild the library and verify the solver
 settings and time origin.
 

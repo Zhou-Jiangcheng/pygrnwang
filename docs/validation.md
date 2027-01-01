@@ -1,7 +1,8 @@
 # Tutorial validation record
 
-The September 2026 results below cover six earlier backend workflows.
-For current calculations, follow the convergence checks for
+The September 2026 examples cover static deformation and five older dynamic
+backends. For static calculations, use [EDGRN/EDCMP](backends/edgrn_edcmp.md).
+For new dynamic calculations, follow the convergence checks for
 [QSEIS2027](backends/qseis2027.md) or [QSSP2027](backends/qssp2027.md).
 
 The tutorial figures use Windows calculations from 14 September 2026.
@@ -51,7 +52,7 @@ include each result directory's retained data and exclude later website
 assets. The 2 Hz comparison was tested on Windows only.
 
 The {download}`portable plotting script <../examples/plot_documented_comparison.py>`
-replots the committed comparison arrays with NumPy and Matplotlib. It does
+replots the bundled comparison arrays with NumPy and Matplotlib. It does
 not recompute a native Green's library.
 
 ## Environment and results for the lightweight tutorials
@@ -81,21 +82,16 @@ They are measurements for these small examples, not performance guarantees.
 The dynamic array axes are distance, component and sample. The static axes are
 distance and component. The default displacement-only QSEIS2025 command was also
 executed independently in a fresh output directory.
+For the QSEIS06 introduction and the two regional QSEIS examples,
+directly reading the observables and explicitly integrating their rates
+gave differences below `6e-16` of each peak. The SPGRN2012 displacement
+difference was `2.3e-7` in relative L2 norm. Its source-matched Green’s
+functions are stored as float32.
 
-On 15–16 September 2026, the QSEIS06 introduction, both regional QSEIS rows and
-SPGRN2012 were rerun in fresh directories after the examples switched to
-requesting displacement, strain and stress directly from the readers. The
-QSEIS arrays matched the earlier explicit rate integration to within
-`6e-16` of each peak. The SPGRN2012 displacement differed by relative L2
-`2.3e-7`, because the source-matched Green functions are stored as float32.
-
-The QSEIS2025 run and figures were refreshed after cropping every exported
-observable to 0–100 s inclusive. At 0.5 s spacing, the NPZ arrays contain
-201 samples; each was checked against the first 201 samples of the previous
-full waveform. Its native library still contains 256 samples over 127.5 s.
-The JSON records the exported interval in `output_time_range_s` separately
-from the native `time_window_s`. The refreshed displacement-only run took
-11.4 s.
+The QSEIS2025 introduction exports 201 samples from 0 to 100 s at 0.5 s
+intervals. The native library contains 256 samples over 127.5 s. In the JSON
+summary, compare `output_time_range_s` with `time_window_s` to distinguish
+the exported interval from the native window.
 
 ## Matched frequency band, mechanism and temporal source
 
@@ -139,25 +135,20 @@ from 0.05 to zero; its model and temporal source samples are unchanged. That
 additional Windows run took 615.795 s and retained 1,005,168 bytes in 27 files;
 its `(3,3,256)` displacement was finite. See the
 [point-source record](_static/examples/qseis2025-point-source.json).
-It reduces only part of the residual and was not added to every CI calculation.
-QSEIS06 has the ratio fixed at 0.05 in the solver. No Fortran algorithm was changed.
+Removing Gaussian smoothing explains only part of the discrepancy.
+QSEIS06 uses a fixed ratio of 0.05.
 
-The fresh runtimes and output sizes above are preserved separately from the
-short compatible rereads used to check the final scripts and metadata. Archived
-JSON records identify those post-run checks explicitly. Older frequency-cutoff,
-harmonic and STF comparisons remain in the
-[historical audit](guides/backend-comparison-history.md).
+The reported times cover fresh calculations and exclude subsequent reads
+of the same libraries. For additional comparisons of bandwidth, harmonic
+cutoff and source time function, see the
+[earlier calculations](guides/backend-comparison-history.md).
 
 ## Initial cross-platform installation and execution
 
-The September 2026 GitHub Actions tests predate the QSEIS2025 100 s crop.
-The archived runs exported 256 samples per trace. The Windows tutorial above
-uses the updated 201-sample output. Each CI job installed the source in a
-fresh Conda environment using Python
-3.12.14 on Linux x86-64, Windows x86-64 and macOS arm64. All six workflows
-passed on every platform. The Windows job used
-`gfortran=15.2.0=hf1b5d6d_19`; the installation guide records why that exact
-compiler build is selected.
+The cross-platform comparison used editable source installations with
+Python 3.12.14 on Linux x86-64, Windows x86-64 and macOS arm64. Windows
+used `gfortran=15.2.0=hf1b5d6d_19`. The QSEIS2025 results here contain
+256 samples per trace, while the 0–100 s tutorial above exports 201.
 
 Each cell below gives calculation time / retained output size. The timing
 boundary matches the Windows tutorial table and excludes compiler installation
@@ -172,21 +163,10 @@ and compilation. QSEIS2025 includes displacement, strain and stress.
 | QSSP2020 | 25.4 s / 63.72 MiB | 27.9 s / 63.73 MiB | 19.1 s / 63.72 MiB |
 | EDGRN2 → EDCMP2 | 0.3 s / 0.16 MiB | 1.6 s / 0.17 MiB | 0.3 s / 0.16 MiB |
 
-The [preserved CI records](_static/examples/ci-validation.json) include all
-18 run summaries, exact platform/Python/dependency versions, dimensions,
-component names, units, amplitudes and output sizes. The 24 uploaded NPZ
-arrays were reopened and checked for finite values, matching shapes,
-component labels and units. The workflow also retains plots and selected
-native inputs as downloadable artifacts for 14 days; the JSON records here
-remain part of the documentation after those artifacts expire.
-
-These checks exercise editable source installation. They do not claim a
-standard-wheel validation, multi-node MPI validation or scientific convergence
-for arbitrary models. They also do not exercise every Python version in the
-package support range.
-
-The September 2026 TauP tests passed 12 checks in the source environment.
-One test required an installed wheel and was skipped.
+The [cross-platform results](_static/examples/ci-validation.json) give
+the platform, dependency versions, array shapes, component names, units,
+amplitudes and file sizes for all 18 runs. These timings apply to the
+listed configurations. Check convergence separately for your own model.
 
 ## What was checked
 
@@ -205,8 +185,7 @@ One test required an installed wheel and was skipped.
 - The static material lookup uses four-column `noQ.nd`, avoiding an invalid
   six-column material reshape. Its result is explicitly multiplied by seismic
   moment after EDCMP's unit-moment normalization.
-- Figures were inspected for readable axes, legends, component labels and layout.
-  The spherical examples use a longer spectral window than output window to
+- The spherical examples use a longer spectral window than output window to
   reduce periodic end-of-window contamination.
 
 ## Reproduce and interpret the record
@@ -216,12 +195,11 @@ its own `summary.json`, with the environment, elapsed time, array dimensions,
 maximum absolute value and output size. `--reuse` repeats the reader/plot checks
 without native recomputation and writes `summary-reuse.json`.
 
-The base runs check installation and workflow; the additional comparison records verified frequency grids, temporal sources and specific numerical checks. The tutorial model uses the bundled
-AK135 elastic structure with explicit constant Qp = 600 and Qs = 300. Regional
-examples truncate it at 809.5 km; spherical examples retain the full structure.
-The figures are not a claim that these different discretizations, source time
-functions and solver approximations produce interchangeable research results.
-Check convergence in spectral window, bandwidth, spatial sampling, harmonic or
+The tutorial model uses the bundled AK135 elastic structure with constant
+Qp = 600 and Qs = 300. Regional examples truncate it at 809.5 km. Spherical
+examples retain the full structure. Differences in discretization, source
+time function and solver approximations can affect the results. Check
+convergence in spectral window, bandwidth, spatial sampling, harmonic or
 wavenumber settings and model resolution for the scientific problem of interest.
 
 EDGRN requires two source depths. Static queries are kept within the distance

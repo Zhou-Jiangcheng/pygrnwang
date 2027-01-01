@@ -1,6 +1,6 @@
 # EDGRN → EDCMP: static deformation
 
-**Not recommended** for new projects. EDGRN and EDCMP remain available for reproducing static dislocation calculations. The 2027 dynamic solvers do not replace this static workflow.
+**Recommended for static calculations in a layered elastic half-space.** The EDGRN and EDCMP workflow returns the deformation caused by a prescribed dislocation, without a time axis.
 
 EDGRN computes static Green's tables in a layered elastic half-space.
 EDCMP combines those tables for dislocation sources. The Python library

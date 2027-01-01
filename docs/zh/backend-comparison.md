@@ -78,7 +78,7 @@ QSEIS06 使用关闭高斯平滑的隔离控制构建。
 并非未经处理的原生直接位移/应力文件。具体公式及验证见
 [处理说明](../guides/backend-comparison.md#matching-the-effective-source-time-function)。
 
-从仓库根目录可使用已提交的数组重画，不必再次建库：
+从仓库根目录可使用随附的数组重画，不必再次建库：
 
 ```console
 python examples/plot_documented_comparison.py --output-dir examples/output/documented-comparison

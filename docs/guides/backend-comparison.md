@@ -287,7 +287,7 @@ changes do not alter package defaults. See the
 ## Replot the documented result
 
 The {download}`portable plotting script <../../examples/plot_documented_comparison.py>`
-reads the committed comparison arrays. From the repository root:
+reads the bundled comparison arrays. From the repository root:
 
 ```console
 python examples/plot_documented_comparison.py --output-dir examples/output/documented-comparison

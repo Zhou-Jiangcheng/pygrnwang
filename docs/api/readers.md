@@ -1,8 +1,8 @@
 # Reading, synthesis and caching
 
-For new calculations, use [QSEIS2027](../backends/qseis2027.md) for a layered half-space or [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
+For static calculations in a layered elastic half-space, we recommend [EDGRN and EDCMP](../backends/edgrn_edcmp.md). For dynamic calculations, we recommend [QSEIS2027](../backends/qseis2027.md) for a layered half-space and [QSSP2027](../backends/qssp2027.md) for a spherical Earth.
 
-**Not recommended** for new calculations — QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020, QSSP2020, EDGRN and EDCMP. The earlier interfaces remain available for existing libraries.
+QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended** for new dynamic calculations. Their interfaces remain available for existing libraries.
 
 Most dynamic readers share geometry, sampling, filtering and time-window arguments. Their tensor layouts and native time origins differ. Read each function's Notes before combining results.
 
@@ -42,6 +42,16 @@ The [reading guide](../guides/reading.md) demonstrates a single query and an int
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.read_syn.read_syn
+```
+
+## read_edcmp
+
+```{eval-rst}
+.. autofunction:: pygrnwang.read_edcmp.seek_edcmp2
+```
+
+```{eval-rst}
+.. autofunction:: pygrnwang.read_edcmp.seek_edcmp2_bulk
 ```
 
 ## read_qseis2025
@@ -123,16 +133,6 @@ The QSEIS2027 manual describes directly computed strain and stress.
 
 ```{eval-rst}
 .. autofunction:: pygrnwang.read_by_qssp.read_by_qssp
-```
-
-## read_edcmp
-
-```{eval-rst}
-.. autofunction:: pygrnwang.read_edcmp.seek_edcmp2
-```
-
-```{eval-rst}
-.. autofunction:: pygrnwang.read_edcmp.seek_edcmp2_bulk
 ```
 
 ## read_green_info_spgrn

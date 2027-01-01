@@ -35,15 +35,18 @@
 
 ### Building and reading Green's function libraries
 
-- For new calculations, use [QSEIS2027](backends/qseis2027.md) for a layered
+- For static deformation, use [EDGRN/EDCMP](backends/edgrn_edcmp.md) in a layered elastic half-space.
+- For dynamic calculations, use [QSEIS2027](backends/qseis2027.md) for a layered
   half-space or [QSSP2027](backends/qssp2027.md) for a spherical Earth.
   Both solvers share propagation across receiver depths. The package includes
   their standalone Fortran sources, Makefiles, example inputs and licenses.
   Run them with `qseis2027` or `qssp2027` and consult the bilingual manuals.
 - The [Python builders](api/builders.md) support sequential, multiprocessing
   and MPI execution. Use [`read_syn`](api/readers.md) to synthesize waveforms
-  with either backend. Other backends are marked **not recommended** for new
-  work. Their interfaces remain available, and QSEIS2025 also gains
+  with either dynamic backend.
+- QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended**
+  for new dynamic calculations. Their interfaces remain available for
+  reproducibility. QSEIS2025 also gains
   [multi-depth support](backends/qseis2025-multidepth.md).
 - QSEIS2027 allocates FFT arrays dynamically, removing the 8,192-sample limit.
   The default `multi` mode shares a wavenumber grid. Use `grouped` to preserve
@@ -217,8 +220,7 @@ include `TauP.jar` in the package and in the environment scripts directory.
   source-origin time axis.
 - Added QSEIS06/QSEIS2025 `--regional` calculations at 300/600/900 km, with a
   4092 s native window and 0–1020 s exports. The default QSEIS2025 introduction
-  retains its 0–100 s crop. Added a reproducible five-backend comparison and
-  included the regional calculations in tutorial CI.
+  retains its 0–100 s crop. Added a reproducible five-backend comparison.
 - Matched regional QSEIS's effective source time function to SPGRN2020 using
   1024 custom moment-rate nodes with numerical damping precompensated. Kept
   the source's unit area and 32 s centroid, read rate kernels explicitly, and

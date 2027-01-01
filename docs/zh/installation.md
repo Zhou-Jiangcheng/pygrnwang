@@ -26,7 +26,7 @@ Python 最低版本为 **3.9**。常用平台包括 Linux x86-64、Windows x86-6
 ```{important}
 在 Linux 和 macOS 上，QSEIS2027、QSSP2027 和 QSEIS2025 建库时先在当前环境的
 `bin` 目录查找 `<solver>.bin`，找不到时再查找包内的 `pygrnwang/exec` 目录。
-其他旧后端若找不到程序，请参阅[故障排查](troubleshooting.md)。
+若找不到求解器的可执行文件，请参阅[故障排查](troubleshooting.md)。
 ```
 
 ## 准备教程环境

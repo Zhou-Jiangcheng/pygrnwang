@@ -1,6 +1,8 @@
 # Python 接口速查
 
-新计算仅推荐 [QSEIS2027](qseis2027.md)（分层半空间）和 [QSSP2027](qssp2027.md)（球形地球）。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020、QSSP2020、EDGRN 或 EDCMP 开展新计算。以下旧接口保留用于复现。
+分层弹性半空间的静态计算推荐使用 [EDGRN 与 EDCMP](edgrn-edcmp.md)。动态计算按地球模型选择，分层半空间推荐使用 [QSEIS2027](qseis2027.md)，球形地球推荐使用 [QSSP2027](qssp2027.md)。
+
+**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 或 QSSP2020 开展新的动态计算。这五个后端的接口保留用于读取旧库和复现已有结果。
 
 本页按建库、读取、合成和走时计算等步骤列出常用接口。请从对应模块导入所需函数。可先运行[入门示例](first-library.md)，建立 QSEIS2027 和 QSSP2027 格林函数库。
 各项输入的物理意义和单位见[参数表](parameters.md)。点击接口名可以查询参数顺序、默认值和返回类型。
@@ -191,7 +193,14 @@ QSSP2027 提供以下接口，便于重复使用同一套基响应。
 
 | 接口 | 用途与注意事项 |
 | --- | --- |
-| {py:obj}`read_syn <pygrnwang.read_syn.read_syn>` | 按 method 选择动力学库。静态计算另用 seek_edcmp2。 |
+| {py:obj}`read_syn <pygrnwang.read_syn.read_syn>` | 按 `method` 选择动态库。静态库使用 `seek_edcmp2` 或 `seek_edcmp2_bulk`。 |
+
+### `pygrnwang.read_edcmp`
+
+| 接口 | 用途与注意事项 |
+| --- | --- |
+| {py:obj}`seek_edcmp2 <pygrnwang.read_edcmp.seek_edcmp2>` | 查询一个静态源的分量向量。核对位错面积与滑移量。 |
+| {py:obj}`seek_edcmp2_bulk <pygrnwang.read_edcmp.seek_edcmp2_bulk>` | 按最近网格批量读汇总二进制文件。每行对应一次查询。 |
 
 ### `pygrnwang.read_qseis2025`
 
@@ -241,13 +250,6 @@ QSSP2027 提供以下接口，便于重复使用同一套基响应。
 | 接口 | 用途与注意事项 |
 | --- | --- |
 | {py:obj}`read_by_qssp <pygrnwang.read_by_qssp.read_by_qssp>` | 用现有 QSSP 频谱直接算一个台站。保留原始时标时设 center_source=False。 |
-
-### `pygrnwang.read_edcmp`
-
-| 接口 | 用途与注意事项 |
-| --- | --- |
-| {py:obj}`seek_edcmp2 <pygrnwang.read_edcmp.seek_edcmp2>` | 查询一个静态源的分量向量。核对位错面积与滑移量。 |
-| {py:obj}`seek_edcmp2_bulk <pygrnwang.read_edcmp.seek_edcmp2_bulk>` | 按最近网格批量读汇总二进制文件。每行对应一次查询。 |
 
 ### `pygrnwang.read_green_info_spgrn`
 
