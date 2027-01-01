@@ -18,10 +18,8 @@ Use `java -version` and `javac -version` in the same environment where
 Python will run. After changing `PATH`, start a new Python process because
 backend selection occurs at module import.
 
-Resource lookup checks the package's `exec/TauP.jar` first, then
-`sys.exec_prefix/Scripts/TauP.jar` on Windows or
-`sys.exec_prefix/bin/TauP.jar` elsewhere. Standard wheels contain the package
-copy and install the environment copy.
+The Java bridge reads `pygrnwz/exec/TauP.jar` from the installed package.
+Copies of the archive in a separate `Scripts` or `bin` directory are ignored.
 
 The bridge is compiled lazily into a temporary directory once per Python
 process. Each individual query starts a Java subprocess. Java compilation,

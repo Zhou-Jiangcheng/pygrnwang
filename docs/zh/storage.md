@@ -44,7 +44,7 @@ qseis-demo/
 | --- | --- |
 | QSEIS2027 | `<zs>/<zr>/<组号>_<偏移号>/` 内有 `grn.inp` 和各基震源的响应。 |
 | QSSP2027 | `GreenSpec/<zs>/<zr>/` 保存频谱。每批首个接收深度的目录还保存 `qssp2027.inp` 和任务日志。`GreenFunc/<zs>/<zr>/<矩张量基>/` 保存波形。库根目录中的 `green_lib_info.json` 记录接收深度批次，`qssp2027_model.dat` 保存传播模型。 |
-| [EDSTAT2027](edstat2027.md) | 每个 FULL 库对应一个固定接收深度，包含 `edstat2027.json`、六个 `edgrn.*.npy` 文件和六张文本表。 |
+| [EDSTAT2027](edstat2027.md) | 每个 FULL 库对应一个固定接收深度，包含 `edstat2027.json`、六张文本表以及 `mss.npy`、`mds.npy`、`mcl.npy`、`iso.npy`、`fz.npy`、`fx.npy` 六个数组。 |
 
 规则距离网格的区间若不能被步长整除，最后一点可能超出请求上限。请按元数据中的实际网格读取。直接按请求上下限调用 `linspace` 可能将整组文件映射到错误的距离。
 

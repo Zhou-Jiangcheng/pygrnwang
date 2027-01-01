@@ -13,7 +13,7 @@ java -version
 javac -version
 ```
 
-程序先查找包内的 `exec/TauP.jar`，再查找 Windows 环境的 `sys.exec_prefix/Scripts/TauP.jar` 或其他系统的 `sys.exec_prefix/bin/TauP.jar`。标准 wheel 包含这两处安装所需的资源。随包版本为 TauP 2.6.1，使用时以本包的 Python 接口为准。修改 `PATH` 后启动新的 Python 进程以重新选择后端。
+程序只读取安装包内的 `pygrnwz/exec/TauP.jar`，不会在环境的 `Scripts` 或 `bin` 目录查找其他副本。随包版本为 TauP 2.6.1。修改 `PATH` 后启动新的 Python 进程以重新选择后端。
 
 每个 Python 进程首次查询时会在临时目录编译桥接程序，此后复用编译结果。每次独立查询仍会启动一个 Java 子进程。若已选中 Java，编译失败、模型加载失败或查询出错会抛出异常，请根据错误信息处理。此类运行时错误不会自动触发 ObsPy 重试。
 

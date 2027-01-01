@@ -1,5 +1,7 @@
 # pygrnwz
 
+[Source code](https://github.com/Zhou-Jiangcheng/pygrnwz) · [Examples](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/examples) · [Report an issue](https://github.com/Zhou-Jiangcheng/pygrnwz/issues)
+
 Use **EDSTAT2027** to compute permanent deformation in an elastic half-space. For time histories, choose **QSEIS2027** for a layered half-space or **QSSP2027** for a spherical Earth with self-gravity. All three solvers support Green's function libraries and finite-fault synthesis.
 
 [Install from source](installation.md) and try a [static calculation](backends/edstat2027.md) or [build your first waveform library](first-library.md). To compare the dynamic solvers on the same source and stations, use the [regional example](quickstart.md).

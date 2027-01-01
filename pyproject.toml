@@ -8,9 +8,11 @@ version = "4.0.0"
 description = "Static and dynamic Green's functions with EDSTAT2027, QSEIS2027 and QSSP2027."
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MIT"
 license-files = [
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "pygrnwz/java/LICENSE.TauP",
+    "fortran_src_codes/edstat2027_src/LICENSE",
     "fortran_src_codes/qseis2027_src/LICENSE",
     "fortran_src_codes/qssp2027_src/LICENSE",
 ]
@@ -27,6 +29,13 @@ dependencies = [
 plot = ["matplotlib>=3.9.2"]
 mpi = ["mpi4py>=3.1"]
 
+[project.urls]
+Homepage = "https://github.com/Zhou-Jiangcheng/pygrnwz"
+Documentation = "https://zhou-jiangcheng.github.io/pygrnwz/"
+Source = "https://github.com/Zhou-Jiangcheng/pygrnwz"
+Issues = "https://github.com/Zhou-Jiangcheng/pygrnwz/issues"
+Changelog = "https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md"
+
 [project.scripts]
 pygrnwz = "pygrnwz.main:main"
 edstat2027 = "pygrnwz.wrappers:run_edstat2027"
@@ -38,4 +47,4 @@ packages = ["pygrnwz"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-pygrnwz = ["exec/TauP.jar", "java/PygrnwzTauPBatch.java"]
+pygrnwz = ["exec/TauP.jar", "java/PygrnwzTauPBatch.java", "java/LICENSE.TauP"]

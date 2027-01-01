@@ -1,5 +1,7 @@
 # pygrnwz 中文手册
 
+[项目源码](https://github.com/Zhou-Jiangcheng/pygrnwz) · [示例程序](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/examples) · [反馈问题](https://github.com/Zhou-Jiangcheng/pygrnwz/issues)
+
 计算弹性半空间中的静态形变，可选 **EDSTAT2027**。计算动态波场，分层半空间用 **QSEIS2027**，自引力球形地球用 **QSSP2027**。三个后端均支持格林函数建库、读取和有限断层合成。
 
 按[安装指南](installation.md)完成本地安装后，可先算[静态形变](edstat2027.md)，或[建立第一个波形库](first-library.md)。要在相同震源和台站下比较两个动态后端，可运行[区域波形算例](quickstart.md)。

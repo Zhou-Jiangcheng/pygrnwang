@@ -1,36 +1,52 @@
 # pygrnwz
 
-[English](README.md) · 简体中文
+[![4.0.0](https://img.shields.io/badge/version-4.0.0-006E80)](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)](https://zhou-jiangcheng.github.io/pygrnwz/zh/installation.html)
+[![测试](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml)
+[![文档](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/docs.yml)
 
-在分层地球模型中计算静态形变、合成地震记录和应力时程。可建立格林函数库，在不同震源机制和接收点上读取结果，也可叠加有限断层各单元的贡献。
+[English](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/README.md) · **简体中文** · [使用手册](https://zhou-jiangcheng.github.io/pygrnwz/zh/) · [算例](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/examples/README.md) · [更新记录](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md) · [问题反馈](https://github.com/Zhou-Jiangcheng/pygrnwz/issues)
 
-| 求解器 | 模型和用途 | 示例 | 源码 |
+在分层地球模型中建立格林函数库，计算静态形变、合成地震记录和应力时程。同一个库可用于不同的震源机制和方位角，也可叠加有限断层各单元的贡献。
+
+| 求解器 | 模型与用途 | 算例 | 源码 |
 | --- | --- | --- | --- |
-| EDSTAT2027 | 弹性半空间，静态矩张量、单力与断层滑动 | [静态建库和读取](examples/edstat2027.py) | [Fortran](fortran_src_codes/edstat2027_src) |
-| QSEIS2027 | 分层半空间，动态波场 | [区域地震记录和应力](examples/qseis2027.py) | [Fortran](fortran_src_codes/qseis2027_src) |
-| QSSP2027 | 球形地球，动态波场及重力变化 | [球形模型合成](examples/qssp2027.py) | [Fortran](fortran_src_codes/qssp2027_src) |
+| [EDSTAT2027](https://zhou-jiangcheng.github.io/pygrnwz/zh/edstat2027.html) | 分层弹性半空间，静态矩张量、单力与断层滑动 | [静态建库和读取](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/examples/edstat2027.py) | [Fortran](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/fortran_src_codes/edstat2027_src) |
+| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwz/zh/qseis2027.html) | 分层半空间，动态波场 | [区域地震记录和应力](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/examples/qseis2027.py) | [Fortran](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/fortran_src_codes/qseis2027_src) |
+| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwz/zh/qssp2027.html) | 自引力球形地球，动态波场及重力变化 | [球形模型合成](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/examples/qssp2027.py) | [Fortran](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/fortran_src_codes/qssp2027_src) |
 
-## 从本地仓库安装
+QSEIS2027 和 QSSP2027 可在一次传播计算中求取多个接收深度的结果，直接写出 `float32` 二进制波形，并支持[多进程和 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwz/zh/parallel.html)。
 
-需要 Python 3.9 或更高版本及可用的 GNU Fortran 编译器（`gfortran`）。三个求解器命令可能与其他发行包同名，建议使用独立环境。在仓库根目录运行以下命令。
+## 从 GitHub 安装
+
+建议使用独立的 Python 3.9 或更高版本环境，并确保命令行可以运行 Git 和 GNU Fortran（`gfortran`）。[构建平台](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/publish.yml)包括 Windows x64、Linux x86_64 和搭载 Apple 芯片的 macOS。
 
 ```bash
+git clone https://github.com/Zhou-Jiangcheng/pygrnwz.git
+cd pygrnwz
 python -m pip install -e ".[plot]"
 pygrnwz --list
 ```
 
-常规安装可运行 `python -m pip install .`。修改 Fortran 源码后需要重新安装。Python 接口使用 `pygrnwz/exec` 内的求解器。走时计算优先使用 Java TauP，未安装 JDK 时使用 ObsPy。
+以上命令安装绘图依赖并编译三个求解器。修改 Fortran 源码后需重新安装。走时计算优先使用 Java TauP，未安装 JDK 时使用 ObsPy。待 PyPI 发布后，可运行 `python -m pip install pygrnwz`，有匹配的 wheel 时无需本地编译。
 
 ## 建库与读取
 
+可先从仓库根目录运行静态示例。程序在 `edstat-example/` 生成六张格林函数表，比较 `seek_edstat2027` 的读取结果和直接解，再输出有限断层产生的应力，单位为 Pa。
+
 ```bash
 python examples/edstat2027.py
+```
+
+动态计算可先试用[小型多接收深度库](https://zhou-jiangcheng.github.io/pygrnwz/zh/first-library.html)，或运行下方区域对比算例。后者将结果写入 `examples/output/`，球形模型的频谱需要数 GB 磁盘空间。
+
+```bash
 python examples/qseis2027.py
 python examples/qssp2027.py
 python examples/compare_backends.py
 ```
 
-静态示例在 `edstat-example/` 中建立 FULL 库，并将 `seek_edstat2027` 的读取结果与直接计算对比。两个动态示例分别在 `examples/output/` 下建库。球形模型的频谱需要预留数 GB 空间。在仓库根目录执行以下代码，可读取未经裁剪的应力时程。
+建好两个区域库后，即可读取震中距 300 km 处未经裁剪的应力时程。
 
 ```python
 from pathlib import Path
@@ -47,24 +63,24 @@ for backend in ("qseis2027", "qssp2027"):
     print(backend, stress.shape, stress.dtype)
 ```
 
-两个数组均包含 6 个分量、512 个时间采样点，单位为 Pa，分量顺序为 EE、EN、EU、NN、NU、UU。如需匹配震源脉冲并采用相同的 256 点时间窗，请使用[区域算例](examples/README.md)生成的处理后数组。
+两个数组均含 6 个分量、512 个时间采样点，单位为 Pa，分量顺序为 EE、EN、EU、NN、NU、UU。若需在相同震源脉冲下对比波形，请使用[区域算例](https://zhou-jiangcheng.github.io/pygrnwz/zh/backend-comparison.html)中处理后的 256 点记录。
 
 ## 有限断层合成
 
-三个后端共用 `pygrnwz.finite_fault.synthesize_finite_fault`。静态合成返回 `(None, values)`，动态合成返回 `(time_s, waveforms)`。以下命令使用 QSEIS2027 库合成两个子断层产生的应力时程。
+三个后端共用 [`synthesize_finite_fault`](https://zhou-jiangcheng.github.io/pygrnwz/zh/finite-fault.html)。静态合成返回 `(None, values)`，动态合成返回 `(time_s, waveforms)`。以下命令使用上述 QSEIS2027 区域库合成两个子断层产生的应力时程。
 
 ```bash
 python examples/finite_fault.py examples/output/qseis2027/library --output-type stress
 ```
 
-## 迁移已有的 2027 计算
+## 从 pygrnwang 迁移
 
-将 2027 模块的导入名从 `pygrnwang` 改为 `pygrnwz`，保留已有的 2027 格林函数库目录、元数据及二进制格式。QSSP2027 支持紧凑基底（`basis_mode="spgrn"`）与完整基底。紧凑基底仅指定 QSSP2027 的存储方式。三个求解器也可使用各自 Fortran 源码目录中的输入示例独立运行。
+在 2027 模块的导入语句中将 `pygrnwang` 改为 `pygrnwz`。原有 2027 格林函数库的路径、元数据和二进制格式保持不变，可直接读取。QSSP2027 支持紧凑基底（`basis_mode="spgrn"`）和完整基底，紧凑模式只需 QSSP2027。两个包的求解器命令同名，建议分环境安装。
 
-[中文手册](docs/zh/index.md) · [English manual](docs/index.md) · [示例](examples/README.md)
+## 引用与许可
 
-## 来源与许可
+本项目源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)，以汪荣江博士的数值程序为基础。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。使用 QSEIS2027 计算动态库仑破裂应力时，可参考以下论文。
 
-本项目源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)，数值程序以汪荣江博士的工作为基础。动态应力计算可参考 Zhou, J., Wang, R., & Zhang, Y. (2026), [DynCFS](https://doi.org/10.1093/gji/ggaf534), *Geophysical Journal International*, 244(3), ggaf534。
+Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
-[包许可证](LICENSE) · [QSEIS2027 许可证](fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027 许可证](fortran_src_codes/qssp2027_src/LICENSE)
+[包许可证](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [第三方声明](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)

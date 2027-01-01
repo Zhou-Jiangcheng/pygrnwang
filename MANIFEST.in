@@ -1,6 +1,6 @@
-include LICENSE README.md README.zh-CN.md
-include pygrnwz/exec/TauP.jar pygrnwz/java/PygrnwzTauPBatch.java
-recursive-include fortran_src_codes/edstat2027_src *.f *.h *.inp Makefile
+include LICENSE README.md README.zh-CN.md CHANGELOG.md THIRD_PARTY_NOTICES.md
+include pygrnwz/exec/TauP.jar pygrnwz/java/PygrnwzTauPBatch.java pygrnwz/java/LICENSE.TauP
+recursive-include fortran_src_codes/edstat2027_src *.f *.h *.inp Makefile LICENSE
 recursive-include fortran_src_codes/qseis2027_src *.f *.h *.inp Makefile LICENSE
 recursive-include fortran_src_codes/qssp2027_src *.f *.inp Makefile LICENSE
 include tests/*.py examples/*.py examples/README.md

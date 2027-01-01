@@ -24,7 +24,7 @@ For each polar vector the four directories mrr, mtt, mpp and mrt contain N and Z
 | --- | --- |
 | QSEIS2027 | `<source:.2f>/<receiver:.2f>/<group>_<offset>/grn.inp` and basis output files |
 | QSSP2027 | `GreenSpec/<source:.2f>/<receiver:.2f>/` contains the spectra. The first receiver folder of each batch holds `qssp2027.inp` and the job log. `GreenFunc/<source:.2f>/<receiver:.2f>/<tensor-source>/` contains waveforms. |
-| [EDSTAT2027](../backends/edstat2027.md) | Each FULL library contains `edstat2027.json` and six `edgrn.*.npy` files alongside the six text tables. Each library has one fixed receiver depth. |
+| [EDSTAT2027](../backends/edstat2027.md) | A FULL library at one receiver depth contains `edstat2027.json`, six text tables and six arrays named `mss.npy`, `mds.npy`, `mcl.npy`, `iso.npy`, `fz.npy` and `fx.npy`. |
 | Library metadata | `green_lib_info.json` describes the grid. QSEIS2027 also writes `group_list.pkl`. QSSP2027 stores the receiver batches in the JSON file and writes `qssp2027_model.dat`. Both retain `noQ.nd` for travel times. |
 
 Depth directory names have two decimal places. Choose depths that remain

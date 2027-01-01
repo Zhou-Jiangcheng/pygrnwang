@@ -20,6 +20,7 @@ myst_enable_extensions = ["colon_fence", "dollarmath", "amsmath", "deflist"]
 myst_heading_anchors = 3
 exclude_patterns = ["_build", "zh", "requirements*.txt", "requirements.in", "README.md"]
 html_theme = "sphinx_rtd_theme"
+html_baseurl = "https://zhou-jiangcheng.github.io/pygrnwz/"
 html_title = f"pygrnwz {release}"
 html_short_title = "pygrnwz"
 templates_path = [str(ROOT / "docs" / "_templates")]
