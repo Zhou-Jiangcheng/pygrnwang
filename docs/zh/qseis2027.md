@@ -424,7 +424,7 @@ $$
 2J_m'(x)=J_{m-1}(x)-J_{m+1}(x),\qquad 2mJ_m(x)/x=J_{m-1}(x)+J_{m+1}(x).\tag{33}
 $$
 
-`qswvint.f` 在接收点采用实数 $\mu_r=\rho v_S^2,\ \lambda_r=\rho v_P^2-2\mu_r,\ \xi_r=\lambda_r+2\mu_r$。由 $Z=\xi_r U'-\lambda_r kV$ 消去 $U'$，得到体应变核。定义九个核与阶数。
+`qswvint.f` 在接收点采用实数 $\mu_r=\rho v_S^2$、$\lambda_r=\rho v_P^2-2\mu_r$ 和 $\xi_r=\lambda_r+2\mu_r$。由 $Z=\xi_r U'-\lambda_r kV$ 消去 $U'$，得到体应变核。定义九个核与阶数。
 
 $$
 \begin{aligned}a_{1:5}&=(U,(V+cW)/2,(V-cW)/2,(Z-2\mu_r kV)/\xi_r,Z),\\a_{6:9}&=((X+cS)/2,(X-cS)/2,kV,kW),\\ \nu&=(m,m-1,m+1,m,m,m-1,m+1,m,m).\end{aligned}\tag{34}

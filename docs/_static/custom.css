@@ -32,6 +32,8 @@
   overflow: auto;
 }
 .rst-content .highlight pre { background: transparent; }
+/* Keep hidden MathML within the width of its visible inline formula. */
+.rst-content span.math mjx-assistive-mml { max-width: 100%; }
 /* Let the outer box scroll wide equations, including their numbers. */
 .rst-content div.math {
   max-width: 100%;
@@ -45,6 +47,7 @@
 .rst-content .wy-table-responsive table td,
 .rst-content .wy-table-responsive table th { white-space: normal; }
 .rst-content :is(p, li, dt, dd, th, td, h1, h2, h3) { overflow-wrap: anywhere; }
+.rst-content code.xref { overflow-wrap: anywhere; }
 .rst-content dl dt { font-weight: normal; }
 /* Override the theme's 80% minimum column width for API descriptions. */
 html.writer-html5 .rst-content dl.field-list { grid-template-columns: max-content minmax(0, 1fr); }

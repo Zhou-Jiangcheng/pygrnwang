@@ -424,7 +424,7 @@ $$
 2J_m'(x)=J_{m-1}(x)-J_{m+1}(x),\qquad 2mJ_m(x)/x=J_{m-1}(x)+J_{m+1}(x).\tag{33}
 $$
 
-At a receiver `qswvint.f` uses real $\mu_r=\rho v_S^2,\ \lambda_r=\rho v_P^2-2\mu_r,\ \xi_r=\lambda_r+2\mu_r$. Eliminating $U'$ from $Z=\xi_r U'-\lambda_r kV$ gives the volumetric kernel. Define nine kernels and orders.
+At a receiver `qswvint.f` uses real $\mu_r=\rho v_S^2$, $\lambda_r=\rho v_P^2-2\mu_r$ and $\xi_r=\lambda_r+2\mu_r$. Eliminating $U'$ from $Z=\xi_r U'-\lambda_r kV$ gives the volumetric kernel. Define nine kernels and orders.
 
 $$
 \begin{aligned}a_{1:5}&=(U,(V+cW)/2,(V-cW)/2,(Z-2\mu_r kV)/\xi_r,Z),\\a_{6:9}&=((X+cS)/2,(X-cS)/2,kV,kW),\\ \nu&=(m,m-1,m+1,m,m,m-1,m+1,m,m).\end{aligned}\tag{34}
