@@ -283,7 +283,7 @@ P=\frac{x_h^2 s_h}{1+\eta},\qquad
 H_{14}=\frac{P}{2\mu k},\quad H_{23}=2\mu kP .
 $$
 
-This also follows at leading order from $H_{14}=h^2(\mathsf A^2)_{14}/2+O(h^4)=h^2 kK/(2\mu L)+O(h^4)$.
+Expanding the matrix exponential gives $H_{14}=h^2(\mathsf A^2)_{14}/2+O(h^4)$. Since $(\mathsf A^2)_{14}=kK/(\mu L)$, we recover $H_{14}=h^2 kK/(2\mu L)+O(h^4)$.
 
 **Implementation limit.** In the small-$|kh|$ P–SV branch the [bundled `edghask.f`](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/edgrn2.0_src/edghask.f#L56-L73) sets `hk(1,4)` to $P$ and `hk(2,3)` to $2\mu kP$. The former lacks the factor $1/(2\mu k)$ needed to convert traction to displacement. For thin layers or closely spaced depth nodes, check the solution against an independent reference. This discrepancy alone gives no bound on the final field error.
 

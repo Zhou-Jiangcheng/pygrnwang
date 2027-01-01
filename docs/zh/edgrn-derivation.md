@@ -283,7 +283,7 @@ P=\frac{x_h^2 s_h}{1+\eta},\qquad
 H_{14}=\frac{P}{2\mu k},\quad H_{23}=2\mu kP .
 $$
 
-由矩阵指数的展开也可得首项 $H_{14}=h^2(\mathsf A^2)_{14}/2+O(h^4)=h^2 kK/(2\mu L)+O(h^4)$。
+展开矩阵指数可得 $H_{14}=h^2(\mathsf A^2)_{14}/2+O(h^4)$。代入 $(\mathsf A^2)_{14}=kK/(\mu L)$，得到相同的首项 $H_{14}=h^2 kK/(2\mu L)+O(h^4)$。
 
 **实现限制。** 随软件提供的 [`edghask.f`](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/edgrn2.0_src/edghask.f#L56-L73) 在小 $|kh|$ 的 P–SV 分支中令 `hk(1,4)` 等于 $P$、`hk(2,3)` 等于 $2\mu kP$。前者缺少将牵引力转换为位移所需的因子 $1/(2\mu k)$。存在薄层或相邻深度节点很近时，宜用独立参考解核验。仅凭该矩阵元的差异无法确定最终场量的误差大小。
 
