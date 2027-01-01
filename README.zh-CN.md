@@ -9,6 +9,8 @@
 
 在分层地球模型中建立格林函数库，计算静态形变、合成地震记录和应力时程。同一个库可用于不同的震源机制和方位角，也可叠加有限断层各单元的贡献。
 
+三个 Fortran 后端均修改自汪荣江（Rongjiang Wang）及其合作者开发的程序。**EDSTAT2027** 合并并扩展了 **EDGRN** 和 **EDCMP**，**QSEIS2027** 与 **QSSP2027** 分别在 **QSEIS** 与 **QSSP** 的基础上修改而成。
+
 | 求解器 | 模型与用途 | 算例 | 源码 |
 | --- | --- | --- | --- |
 | [EDSTAT2027](https://zhou-jiangcheng.github.io/pygrnwz/zh/edstat2027.html) | 分层弹性半空间，静态矩张量、单力与断层滑动 | [静态建库和读取](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/examples/edstat2027.py) | [Fortran](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/fortran_src_codes/edstat2027_src) |
@@ -28,7 +30,7 @@ python -m pip install -e ".[plot]"
 pygrnwz --list
 ```
 
-以上命令安装绘图依赖并编译三个求解器。修改 Fortran 源码后需重新安装。走时计算优先使用 Java TauP，未安装 JDK 时使用 ObsPy。待 PyPI 发布后，可运行 `python -m pip install pygrnwz`，有匹配的 wheel 时无需本地编译。
+以上命令安装绘图依赖并编译三个求解器。修改 Fortran 源码后需重新安装。走时计算优先使用 Java TauP，未安装 JDK 时使用 ObsPy。从 PyPI 安装已发布版本可运行 `python -m pip install pygrnwz`。若有匹配的 wheel，安装时无需本地编译。
 
 ## 建库与读取
 
@@ -79,8 +81,12 @@ python examples/finite_fault.py examples/output/qseis2027/library --output-type 
 
 ## 引用与许可
 
-本项目源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)，以汪荣江博士的数值程序为基础。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。QSEIS2027 所用的动态应力计算方法见以下 DynCFS 论文的附录 A。
+Python 接口源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。QSEIS2027、EDSTAT2027 和 QSSP2027 的基础方法分别见 Wang（1999）、Wang 等（2003）和 Wang 等（2017）。球谐与柱谐展开的求和方法见 Wang 和 Wang（2007）。QSEIS2027 所用的动态应力计算方法见 Zhou 等（2026）的附录 A。
 
-Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
+- Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
+- Wang, R., Lorenzo Martín, F., & Roth, F. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.
+- Wang, R., & Wang, H. (2007). [A fast converging and anti-aliasing algorithm for Green’s functions in terms of spherical or cylindrical harmonics](https://doi.org/10.1111/j.1365-246X.2007.03385.x). *Geophysical Journal International*, 170(1), 239–248.
+- Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating Earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
+- Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
 [包许可证](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [EDSTAT2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/edstat2027_src/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [第三方声明](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)

@@ -9,6 +9,8 @@
 
 Build Green’s function libraries for static deformation, synthetic seismograms and stress histories. Reuse a library to change the focal mechanism or azimuth, or sum the contributions of a finite fault.
 
+All three Fortran backends are modified versions of programs developed by Rongjiang Wang and collaborators. **EDSTAT2027** combines and extends **EDGRN** and **EDCMP**. **QSEIS2027** and **QSSP2027** extend **QSEIS** and **QSSP**, respectively.
+
 | Solver | Model and application | Example | Source |
 | --- | --- | --- | --- |
 | [EDSTAT2027](https://zhou-jiangcheng.github.io/pygrnwz/backends/edstat2027.html) | Layered elastic half-space, static moments, forces and fault slip | [Static tables](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/examples/edstat2027.py) | [Fortran](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/fortran_src_codes/edstat2027_src) |
@@ -28,7 +30,7 @@ python -m pip install -e ".[plot]"
 pygrnwz --list
 ```
 
-This installs the plotting tools and compiles all three solvers. Reinstall after editing Fortran. Travel times use Java TauP with a JDK or fall back to ObsPy. Once a release is on PyPI, `python -m pip install pygrnwz` can install it without a compiler if a compatible wheel is available.
+This installs the plotting tools and compiles all three solvers. Reinstall after editing Fortran. Travel times use Java TauP with a JDK or fall back to ObsPy. To install a published release from PyPI, run `python -m pip install pygrnwz`. A compatible wheel includes the compiled solvers.
 
 ## Build and read libraries
 
@@ -79,8 +81,12 @@ Replace `pygrnwang` with `pygrnwz` in imports of the 2027 modules. Existing 2027
 
 ## Citation and licenses
 
-Derived from [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0) and based on Rongjiang Wang’s numerical programs. Cite the [method used](https://zhou-jiangcheng.github.io/pygrnwz/references.html) and record the package version. For the stress calculation used in QSEIS2027, see Appendix A of the DynCFS paper.
+The Python interface derives from [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0). Report the package version and cite the [methods you used](https://zhou-jiangcheng.github.io/pygrnwz/references.html). For QSEIS2027, see Wang (1999). For EDSTAT2027, see Wang et al. (2003). For QSSP2027, see Wang et al. (2017). Wang & Wang (2007) describe the harmonic summation method. Appendix A of Zhou et al. (2026) derives the stress calculation used in QSEIS2027.
 
-Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
+- Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
+- Wang, R., Lorenzo Martín, F., & Roth, F. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.
+- Wang, R., & Wang, H. (2007). [A fast converging and anti-aliasing algorithm for Green’s functions in terms of spherical or cylindrical harmonics](https://doi.org/10.1111/j.1365-246X.2007.03385.x). *Geophysical Journal International*, 170(1), 239–248.
+- Wang, R., Heimann, S., Zhang, Y., Wang, H., & Dahm, T. (2017). [Complete synthetic seismograms based on a spherical self-gravitating Earth model with an atmosphere–ocean–mantle–core structure](https://doi.org/10.1093/gji/ggx259). *Geophysical Journal International*, 210(3), 1739–1764.
+- Zhou, J., Wang, R., & Zhang, Y. (2026). [DynCFS: a program for modelling dynamic Coulomb failure stress changes in layered elastic media](https://doi.org/10.1093/gji/ggaf534). *Geophysical Journal International*, 244(3), ggaf534.
 
 [Package license](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/LICENSE) · [EDSTAT2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/edstat2027_src/LICENSE) · [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qseis2027_src/LICENSE) · [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/fortran_src_codes/qssp2027_src/LICENSE) · [Third-party notices](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/THIRD_PARTY_NOTICES.md)
