@@ -32,9 +32,15 @@
   overflow: auto;
 }
 .rst-content .highlight pre { background: transparent; }
-.rst-content div.math, .rst-content mjx-container[display="true"] {
+/* Let the outer box scroll wide equations, including their numbers. */
+.rst-content div.math {
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+}
+.rst-content div.math mjx-container[display="true"] {
+  overflow: visible;
+  min-width: min-content;
 }
 .rst-content .wy-table-responsive table td,
 .rst-content .wy-table-responsive table th { white-space: normal; }
