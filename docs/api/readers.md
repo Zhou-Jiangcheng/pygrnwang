@@ -16,6 +16,26 @@ The 2027 readers return `numpy.float32` waveforms, including raw records, interp
 
 The [reading guide](../guides/reading.md) demonstrates a single query and an interpolated query. Single-query readers default to the nearest node. The QSSP2027 cache helper `synthesize_from_cache` defaults to trilinear interpolation. Set `interpolate_type` explicitly when comparing the two.
 
+### Compare two focal mechanisms
+
+After building the [QSSP2027 first library](../first-library.md), vary the
+strike from 30° to 60° at the same receiver. Using the same cache lets both
+mechanisms share the basis traces. The result has two mechanisms, three
+ENU displacement components in metres and 32 samples per component.
+
+```python
+from pathlib import Path
+from pygrnwang.read_qssp2027 import GridGFCache, synthesize_from_cache
+
+cache = GridGFCache(str(Path("qssp-demo").resolve()), max_blocks=4)
+waveforms, arrivals = synthesize_from_cache(
+    cache, event_depth_km=10, receiver_depth_km=3, az_deg=37, dist_km=300,
+    focal_mechanisms=[[1e15, 30, 45, 90], [1e15, 60, 45, 90]],
+    srate=0.25, output_type="disp", rotate=True, interpolate_type=0,
+)
+assert waveforms.shape == (2, 3, 32)
+```
+
 ### QSEIS2027
 
 ```{eval-rst}

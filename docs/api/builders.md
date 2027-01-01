@@ -10,11 +10,23 @@ Resolve library paths before starting a build. Inspect the result files and solv
 
 ## 2027 builders
 
-Use `pygrnwang.create_qseis2027_bulk` or `pygrnwang.create_qssp2027_bulk`. Replace `BACKEND` by `qseis2027` or `qssp2027` in the sequence below.
+Import the QSEIS2027 functions from `pygrnwang.create_qseis2027_bulk`
+and the QSSP2027 functions from `pygrnwang.create_qssp2027_bulk`.
 
-1. `pre_process_BACKEND` prepares source and receiver grids. Select QSEIS `receiver_depth_mode` from `multi`, `grouped` and `single`. QSSP `basis_mode` accepts `spgrn` and `full`.
-2. Choose `create_grnlib_BACKEND_sequential`, `create_grnlib_BACKEND_parallel` or `create_grnlib_BACKEND_parallel_multi_nodes`. QSSP also supports a separate spectrum stage and waveform stage.
-3. `check_grnlib_BACKEND(path_green, check_values=True)` returns a list of problems. Keep the prepared metadata and check results before reuse.
+| Step | QSEIS2027 | QSSP2027 |
+| --- | --- | --- |
+| Prepare the grid | `pre_process_qseis2027` | `pre_process_qssp2027` |
+| Build sequentially | `create_grnlib_qseis2027_sequential` | `create_grnlib_qssp2027_sequential` |
+| Build with local workers | `create_grnlib_qseis2027_parallel` | `create_grnlib_qssp2027_parallel` |
+| Build with MPI | `create_grnlib_qseis2027_parallel_multi_nodes` | `create_grnlib_qssp2027_parallel_multi_nodes` |
+| Check the result | `check_grnlib_qseis2027` | `check_grnlib_qssp2027` |
+
+Choose one build method per library. The [first library](../first-library.md)
+uses `receiver_depth_mode="multi"` for QSEIS2027 and `basis_mode="spgrn"`
+for QSSP2027. The [regional comparison](../guides/backend-comparison.md)
+uses the same stations in both solvers. Pass `check_values=True` to the
+checker to scan binary samples for non-finite values. An empty list means
+all file and sample checks passed.
 
 | Builder options | Waveform files |
 | --- | --- |

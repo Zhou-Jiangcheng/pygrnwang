@@ -8,12 +8,27 @@
 秒数，`srate` 是读取时的 Hz。它们可以不同。下表按用途归类，函数的参数顺序、
 必填项和默认值见[接口速查](api.md)。同名参数在不同后端的差别在表内单独列出。
 
+## 从两套 2027 示例选择参数
+
+[入门示例](first-library.md)分别演示多接收深度的建库与读取。[区域对比](backend-comparison.md)统一震源、台站、有效矩率脉冲和采样网格，用于比较波形。以下采样率均对应原生时间间隔。
+
+| 设置 | QSEIS2027 入门 | QSSP2027 入门 | 两后端区域对比 |
+| --- | --- | --- | --- |
+| `receiver_depth_list`（km） | `[0, 3, 7]` | `[0, 3, 10, 15]` | `[3]` |
+| 震中距（km） | 15、30、45 | 300、600、900 | 300、600、900 |
+| `sampling_interval`（s） | 0.5 | 4 | 2 |
+| `srate`（Hz） | 2 | 0.25 | 0.5 |
+| `time_window`（s） | 31.5 | 124 | 1022 |
+| 原生点数 | 64 | 32 | 512 |
+
+区域对比在完整记录上匹配震源后，再保留 0–510 s 的 256 点。QSEIS2027 的 `wavelet_duration=2` 表示两个采样间隔。将原生脉冲替换为与 QSSP2027 的 `source_duration=32` 相同的 32 s 矩率脉冲，详见[震源时间函数](conventions.md)。
+
 ## 目录、文件和任务
 
 | 参数 | 含义与用法 |
 | --- | --- |
 | `method` | `read_syn` 的动态后端名称。新建动态库使用 `qseis2027` 或 `qssp2027`，旧库可选 qseis06、qseis2025、spgrn2012、spgrn2020 或 qssp2020。静态库单独使用 `seek_edcmp2` 或 `seek_edcmp2_bulk` 读取 |
-| `path_green` | 通常为包含 green_lib_info.json 的绝对库路径。直接调用走时表工具时按其约定传 GreenFunc 目录 |
+| `path_green` | 建库、读库时使用含 `green_lib_info.json` 的库根目录。单独调用 `create_tpts_table` 时，QSEIS2027 传入库根目录，QSSP2027 传入其 `GreenFunc/` 子目录 |
 | `green_info` | 预先读入的库元数据字典。重复读取同一套库时可复用 |
 | `path_greenfunc`、`green_depth` | 原生波形或元数据目录、GreenInfo 文件名对应的震源深度（km） |
 | `path_nd`、`nd_file` | 传播模型或走时模型的 ND 路径。先确认调用方要求四列还是六列 |

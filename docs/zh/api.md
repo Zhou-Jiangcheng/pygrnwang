@@ -21,8 +21,8 @@ def vertical_displacement(library):
     enu = read_syn(
         method="qssp2027", path_green=str(library),
         event_depth_km=10.0, receiver_depth_km=3.0,
-        az_deg=20.0, dist_km=300.0,
-        focal_mechanism=[3.112616e16, 223.0, 47.0, 131.0],
+        az_deg=37.0, dist_km=300.0,
+        focal_mechanism=[1e15, 30.0, 45.0, 90.0],
         srate=0.25, output_type="disp", rotate=True,
         pad_zeros=False, shift=False,
     )
@@ -88,6 +88,21 @@ QSSP2027 提供以下接口，便于重复使用同一套基响应。
 - {py:obj}`synthesize_qssp2027 <pygrnwang.read_qssp2027.synthesize_qssp2027>` 用独立基响应合成一组波形。
 - {py:obj}`GridGFCache <pygrnwang.read_qssp2027.GridGFCache>` 缓存格点响应，{py:obj}`synthesize_from_cache <pygrnwang.read_qssp2027.synthesize_from_cache>` 可一次处理多个震源机制，默认使用三线性插值。与单点读取对比时应设置相同的 `interpolate_type`。
 
+例如，在入门示例的同一接收点将走向从 30° 改为 60°，两组震源机制共用缓存中的基响应。返回数组依次按震源机制、东、北、向上三分量位移和时间排列，位移单位为米。
+
+```python
+from pathlib import Path
+from pygrnwang.read_qssp2027 import GridGFCache, synthesize_from_cache
+
+cache = GridGFCache(str(Path("qssp-demo").resolve()), max_blocks=4)
+waveforms, arrivals = synthesize_from_cache(
+    cache, event_depth_km=10, receiver_depth_km=3, az_deg=37, dist_km=300,
+    focal_mechanisms=[[1e15, 30, 45, 90], [1e15, 60, 45, 90]],
+    srate=0.25, output_type="disp", rotate=True, interpolate_type=0,
+)
+assert waveforms.shape == (2, 3, 32)
+```
+
 | 常用参数 | 怎样设置 |
 | --- | --- |
 | `path_green` | 库根目录绝对路径。部分执行器会改变当前工作目录 |
@@ -96,7 +111,7 @@ QSSP2027 提供以下接口，便于重复使用同一套基响应。
 | `max_retries` | 失败后的额外尝试次数，0 表示只运行一次 |
 | `convert_pd2bin`、`remove_pd` | 两个 2027 后端默认直接写二进制。若需要同时保留文本，设 `convert_pd2bin=True, remove_pd=False` |
 
-详细参数按后端查阅[建库教程](backends.md)，并发与重试见[并行计算](parallel.md)。
+[入门示例](first-library.md)使用不同的距离与采样间隔演示两种建库方法。需要同一组台站的波形时，请使用[区域对比](backend-comparison.md)的设置。并发和重试见[并行计算](parallel.md)。
 
 ### `pygrnwang.create_edgrn_bulk`
 

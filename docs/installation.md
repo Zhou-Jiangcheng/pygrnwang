@@ -8,7 +8,6 @@ The QSEIS2027 and QSSP2027 tutorials require pygrnwang 4.0.0 or later. To use th
 |---|---|---|---|---|
 | Install a matching wheel | 3.9+ | Not needed for pygrnwang | Optional JDK for TauP | Optional, for multi-node workflows |
 | Build from source | 3.9+ | `gfortran` on PATH | Optional JDK for TauP | Optional |
-| Build this documentation | 3.12 | Not needed | Not needed | Not needed |
 
 Check for a wheel matching your Python version and platform. The main platforms are Linux x86-64, Windows x86-64 and macOS Apple Silicon. If no wheel matches, use the source installation below.
 
@@ -27,7 +26,7 @@ To require a wheel for pygrnwang and fail immediately if none is available, add 
 The Python dependencies are NumPy, SciPy, pandas, ObsPy and tqdm. Matplotlib is used by the example plots. MPI needs both `mpi4py` and a working MPI runtime.
 
 ```{important}
-On Linux and macOS, QSEIS2027, QSSP2027 and QSEIS2025 builders look for
+On Linux and macOS, the QSEIS2027 and QSSP2027 builders look for
 `<solver>.bin` in the active environment's `bin` directory first, then in
 `pygrnwang/exec` inside the package. If a backend cannot find its
 executable, see [troubleshooting](guides/troubleshooting.md).
@@ -104,4 +103,15 @@ For multi-node work, install `mpi4py` against your cluster's MPI implementation.
 
 ## Confirm the installation
 
-The `pygrnwang` command prints an installation message. Build and read the [first library](first-library.md) to verify the installed solver and consult [troubleshooting](guides/troubleshooting.md) when a binary, compiler or model is missing.
+The `pygrnwang` command checks the console entry point. To verify the
+solvers, run either example from the repository root after installing the
+checkout.
+
+```bash
+python examples/qseis2027.py
+python examples/qssp2027.py
+```
+
+See the [command-line guide](cli.md) for output directories and reuse, or
+build the [first library](first-library.md) step by step. If a solver,
+compiler or model is missing, see [troubleshooting](guides/troubleshooting.md).

@@ -7,6 +7,8 @@ EDCMP combines those tables for dislocation sources. The Python library
 workflow builds five basis dislocations and synthesizes static
 displacement, strain, stress or tilt at a query point.
 
+The mathematical derivation covers [EDGRN and the layered Green’s functions](edgrn-derivation.md) and [EDCMP and the displacement and stress from a finite fault](edcmp-derivation.md).
+
 ## Complete layered calculation
 
 ```console

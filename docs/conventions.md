@@ -138,7 +138,7 @@ calculation, use the [QSEIS2027 stress example](first-library.md).
 
 | Backend | Parameter and unit | Interpretation |
 | --- | --- | --- |
-| QSEIS06/2025/2027 | `wavelet_duration`, **number of samples** | Integer duration; multiply by `sampling_interval` to interpret in seconds |
+| QSEIS06/2025/2027 | `wavelet_duration`, **number of sampling intervals** | Integer duration; multiply by `sampling_interval` to interpret in seconds |
 | SPGRN2012/2020 | `source_duration`, seconds | Squared half-sinusoid duration |
 | QSSP2020/2027 | `source_duration`, seconds | Squared half-sinusoid moment-rate duration |
 | EDGRN/EDCMP | None | Static response |
@@ -154,74 +154,76 @@ rotation kernels in QSEIS2027 and QSEIS2025. A nonpositive duration requests the
 default of two samples, not an infinitely short physical source. The writer
 formats duration as an integer.
 
-SPGRN stores velocity kernels and its reader integrates displacement or
-differentiates acceleration. QSSP writes each selected observable directly.
-All five regional examples target the same normalized squared half-sinusoid
-moment-rate pulse on 0 to `T=64` s, with unit area and centroid 32 s.
-They do not apply a separate centroid shift. SPGRN2020 and QSSP2020
-apply this pulse natively at the complex frequency used for numerical damping.
+For `wavelet_type=0`, supply the custom samples in the native input file.
+The high-level preprocessor has no custom-array argument. The reader assumes
+a moment-rate function and integrates the stored response once using
+`cumsum * dt` for `disp`, `strain`, `stress`, `volume` or `rota`.
+If the custom samples describe the moment itself, request the corresponding
+rate (for example `velo`) to obtain the stored response without integrating
+it again. Check the normalization of the supplied samples.
 
-For a **positive native** `source_duration`, SPGRN2012's older wavelet
-routine evaluates the pulse at real frequency and omits the imaginary
-frequency. With a 64 s duration, 4096 s FFT period and 0.01 anti-aliasing
-factor, its effective area after damping correction is about 1.0367.
-That native API behavior remains unchanged; the factor depends on the
-source duration and damping and is not a universal amplitude conversion.
-The current SPGRN2012 example avoids that source bias: it sets native
-`source_duration=0`, requests the complete 4092 s / 1024-sample impulse
-velocity, and applies the analytic 64 s pulse to every Green function in the
-damped frequency domain. It writes these to a sibling source-matched library;
-reading that library with `output_type="disp"` integrates the matched velocity
-once, and only then does the script retain 256 samples.
-This forward convolution uses neither source-spectrum division nor fitted
-amplitudes or time shifts. The physical source therefore matches the other
-regional examples. See the [SPGRN2012 tutorial](backends/spgrn2012.md) for
-its native-header, source-sample and archive-hash checks.
+### Matching the regional source
 
-The QSEIS regional examples use `wavelet_type=0` with 1024 custom
-moment-rate nodes spanning 64 s. For target rate
-`r(t) = (2/64) * sin(pi*t/64)**2` on 0–64 s, the written samples are
-`r(t) * exp(2*pi*fi*t)`, where
-`fi = log(0.01) / (2*pi*4092)`. This compensates for the solver's
-real-frequency wavelet transform and subsequent damping correction.
-The input samples have area about 0.9647094 and must not be renormalized:
-the effective physical pulse has unit area and centroid 32 s.
-The verified time-domain and spectral relative L2 errors are below
-`1e-5` against the target. See the
-[STF construction and checks](guides/backend-comparison.md#matching-the-effective-source-time-function).
+The [regional comparison](guides/backend-comparison.md) uses a point source
+at 10 km depth and receivers at 3 km depth. The scalar moment is
+$10^{15}$ N·m. Strike, dip and rake are 30°, 45° and 90°, respectively.
+The receivers lie at azimuth 30° and epicentral distances of 300, 600 and
+900 km. For $T=32$ s the normalized moment rate is
 
-Custom QSEIS wavelets require a sample block in the low-level input;
-the high-level preprocessor has no custom-array parameter. The regional
-example helper installs this block after preprocessing. The readers do not
-infer the normalization of type 0; they assume a moment-rate function and
-integrate once with `cumsum * dt` for `disp`, `strain`, `stress`, `volume`
-or `rota`. The regional examples therefore request those observables
-directly. For a custom wavelet shaped as a moment function rather than its
-rate, request the rate output (for example `velo`) to receive the stored
-kernels unchanged. The default near-distance
-tutorials retain their built-in type-2 pulse.
+$$
+r_T(t)=\frac{2}{T}\sin^2\!\left(\frac{\pi t}{T}\right),\qquad 0\leq t\leq T,
+$$
+
+and zero elsewhere. Its area is one and its centroid is 16 s. Both scripts
+keep the earthquake origin as time zero. With the Fourier convention
+$e^{-2\pi i f t}$, define the pulse spectrum at complex frequency $\nu$ by
+
+$$
+R_T(\nu)=\int_0^T r_T(t)e^{-2\pi i\nu t}\,dt
+=\frac{i\,[e^{-2\pi i x}-1]}{2\pi x(1-x^2)},\qquad x=T\nu .
+$$
+
+At $x=0$ and $x=\pm1$ use the continuous limits $1$ and $-1/2$,
+respectively. A negative imaginary frequency $f_i$ damps the time series
+by $d(t)=e^{2\pi f_i t}$. Each solver uses its own damping convention.
+
+- **QSSP2027** evaluates the pulse with `source_duration=32` at
+  $\nu=f+i f_i$, with $f_i=\ln(0.01)/(2\pi\,1024\,\mathrm{s})$.
+  The script reads displacement, strain and stress directly.
+- **QSEIS2027** uses `wavelet_type=1` and `wavelet_duration=2`.
+  The native pulse lasts two sampling intervals, or 4 s, and its spectrum
+  is evaluated at real frequency. Read `velo`, `strain_rate` and
+  `stress_rate` over all 512 samples. Multiply each record by $d(t)$
+  with $f_i=\ln(0.01)/(2\pi\,1022\,\mathrm{s})$. Transform to the
+  frequency domain and multiply each retained bin by
+  $R_{32}(f+i f_i)/R_4(f)$, where subscripts denote seconds.
+  Set the Nyquist bin to zero. Invert the transform and divide by $d(t)$.
+
+Let $v_j$ denote the resulting QSEIS2027 rate samples. To match the
+QSSP2027 integration convention, set
+
+$$
+u_0=0,\qquad u_n=\Delta t\sum_{j=1}^{n}v_j .
+$$
+
+Crop the integrated series only after source matching. The comparison
+keeps samples 0–255, spanning 0–510 s. This processing is specific to
+the regional scripts. The QSEIS2027 [first library](first-library.md)
+uses a built-in type-2 pulse and a shorter time window.
 
 ### Sampling band and spatial source
 
-All five regional calculations use `dt=4` s and a requested maximum
-frequency of `0.125` Hz, equal to Nyquist. Their 1024-point FFT grid has
-spacing `1/4096` Hz; the native inverse transforms zero the Nyquist bin,
-so the highest computed frequency is `511/4096 = 0.124755859375` Hz.
-These frequency settings are distinct from the source duration or pulse
-shape: the 64 s pulse has a characteristic scale `1/64` Hz but is not a
-hard frequency cutoff. Frequency `f` is in Hz; angular frequency is
-`omega=2*pi*f` in radians per second. The default near-distance QSEIS
-introductions retain their 0.5 s sampling and original short windows.
+Both regional scripts use $N=512$ samples and $\Delta t=2$ s. The first
+and last samples are 1022 s apart. The FFT period is 1024 s, so the
+frequency spacing is $1/1024$ Hz. The Nyquist frequency is 0.25 Hz and
+the highest retained frequency is $255/1024$ Hz. The pulse scale $1/T$
+is independent of this numerical cutoff. Convert frequency in Hz to
+angular frequency in rad/s using $\omega=2\pi f$.
 
-The standard QSEIS06/QSEIS2025 pair uses Gaussian spatial source smoothing
-with dimensionless `source_radius_ratio=0.05`; the spherical examples use
-point sources with `source_radius=0` km. The QSEIS2025 regional
-`--point-source` control sets its ratio to zero while retaining the same
-mechanism, effective temporal pulse and frequency band. It reduces part
-of the measured residual but does not make the half-space and full-Earth
-calculations equivalent. See the
-[controlled comparison](guides/backend-comparison.md) for the measured
-source-radius effect and remaining differences.
+To model a point source, the scripts set `source_radius_ratio=0` in
+QSEIS2027 and `source_radius=0` km in QSSP2027. Earth flattening and the
+depth of the half-space boundary still affect QSEIS2027. The spherical
+calculation retains the deeper layers and Earth's curvature.
 
 ## Time origin, reduction and arrivals
 
@@ -288,12 +290,8 @@ spectra. Check convergence of the actual waveforms at the distances of
 interest, especially for a point source at the receiver depth. At zero
 distance and equal depth the point-source response is singular.
 
-For spherical backends, equal positive slowness limits do not guarantee
-equal low-frequency harmonic content. In SPGRN2020, `max_slowness=0`
-selects a separate full-wavefield branch with automatic slowness selection.
-In QSSP2020, `min_harmonic` controls the low-frequency baseline of an
-upper cutoff, while `max_harmonic` also affects spatial differential
-transformation. Neither parameter describes a band that drops all lower
-degrees. The [controlled example comparison](guides/backend-comparison.md)
-shows why file, shape and finite-value checks alone cannot establish
-waveform accuracy.
+Compare both displacement and stress after tightening the QSSP2027
+harmonic tolerance or refining the QSEIS2027 wavenumber sampling.
+Use the same physical time grid, bandwidth and component order as in the
+[regional comparison](guides/backend-comparison.md). A finite array of
+the expected shape can still contain truncation error.

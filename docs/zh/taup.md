@@ -63,15 +63,18 @@ for phase, time_s, p_rad in zip(
 
 ## 准备自定义模型
 
-预处理程序会从六列传播模型去掉 Qp、Qs，生成含深度、P 波速度、S 波速度和密度的 `noQ.nd`。详见[地球模型](models.md)。先在主进程中准备模型，再启动并行任务。以下示例使用[快速入门](quickstart.md)生成的文件。
+预处理程序会从六列传播模型去掉 Qp、Qs，生成含深度、P 波速度、S 波速度和密度的 `noQ.nd`。详见[地球模型](models.md)。先在主进程中准备模型，再启动并行任务。按[入门示例](first-library.md)建立 QSSP2027 库后，可用库内的模型查询接收深度为 3 km、震中距为 300 km 处的 P、S 初至。
 
 ```python
 from pathlib import Path
 from pygrnwang.pytaup import cal_first_p_s, taup_create_npz_file
 
-nd = Path("examples/output/qseis2025-regional/library/noQ.nd").resolve()
+nd = Path("qssp-demo/noQ.nd").resolve()
 model = taup_create_npz_file(str(nd))
-print(model, cal_first_p_s(10.0, 300.0, model_name=model))
+tp, ts = cal_first_p_s(
+    event_depth_km=10.0, dist_km=300.0, receiver_depth_km=3.0, model_name=model,
+)
+print(model, tp, ts)
 ```
 
 脚本应直接使用 `taup_create_npz_file` 的返回值。
@@ -123,6 +126,6 @@ Java 用一个子进程加载一次模型并计算整张表，通常比循环调
 
 `check_finished=True` 只要发现两个输出文件都存在就跳过计算，不校验文件长度、距离顺序或模型是否相同。任一输入改变时，使用新目录或设为 `False` 重算。完整后端示例已包含相应的走时准备步骤。
 
-## 与 SPGRN2020 原生走时表的区别
+## 在 2027 版库中定位走时表
 
-[SPGRN2020](spgrn2020.md) 的 Fortran 程序另写 `tptable.dat` 和 `tstable.dat`，包含相对发震时刻的到时（s）、离源角（°）及慢度（s/m）。慢度乘以 1000 才得到 s/km。可通过 `GridGFCache.tpts_table` 获取最近网格节点的这些量，即使波形做了插值，到时元数据仍取最近节点。原生表与上面的两个 `.bin` 文件格式不同，请使用各自的读取接口。
+以[入门示例](first-library.md)中 10 km 震源、3 km 接收深度为例，QSEIS2027 将两张表存入 `qseis-demo/10.00/3.00/`，QSSP2027 则存入 `qssp-demo/GreenFunc/10.00/3.00/`。每个文件含三个走时，分别对应 15、30、45 km 与 300、600、900 km 两组距离。旧 SPGRN2020 库内的 Fortran 记录格式另见[库文件说明](storage.md)。

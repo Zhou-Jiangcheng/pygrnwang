@@ -42,16 +42,34 @@ source origin. The rows are east, north and up displacement in metres.
 
 ## Choose an observable
 
-Enable a quantity while building the library before requesting it from a
-reader. QSEIS06/SPGRN vector readers can derive displacement, velocity and
-acceleration from the stored vector kernels. QSEIS2027 and QSEIS2025 can also derive
-rate/non-rate versions of an enabled tensor/rotation family. QSSP writes
-separate observable files, so an unselected output is not synthesized by
-the reader.
-
 [QSEIS2027](../backends/qseis2027.md) uses five flags for motion, volume
-change, strain, stress and rotation. [QSSP2027](../backends/qssp2027.md)
-uses eleven flags, including separate entries for stress and stress rate.
+change, strain, stress and rotation. The reader can derive displacement,
+velocity and acceleration from motion and compute rates for enabled
+strain, stress and rotation outputs. [QSSP2027](../backends/qssp2027.md)
+uses eleven flags and stores each selected quantity separately. Enable
+stress and stress rate independently if you need both.
+
+The QSSP2027 [first library](../first-library.md) includes both displacement
+and stress. Here the six stress components are in Pa. The 32 samples run
+from −8 to 116 s relative to the earthquake origin.
+
+```python
+from pathlib import Path
+
+import numpy as np
+from pygrnwang.read_qssp2027 import seek_qssp2027
+
+stress = seek_qssp2027(
+    path_green=str(Path("qssp-demo").resolve()),
+    event_depth_km=10.0, receiver_depth_km=3.0, dist_km=300.0, az_deg=37.0,
+    focal_mechanism=[1e15, 30.0, 45.0, 90.0],
+    srate=0.25, output_type="stress", rotate=True,
+)
+assert stress.shape == (6, 32) and stress.dtype == np.float32
+assert np.isfinite(stress).all()
+time_s = -8.0 + np.arange(stress.shape[-1]) / 0.25
+print(time_s[[0, -1]])
+```
 
 The dynamic readers' default `only_seismograms=True` returns an array.
 Use `False` to obtain the seven-element tuple described in
@@ -62,11 +80,10 @@ EDCMP returns static component vectors and has no time samples.
 ## Select a grid point
 
 The single-query readers default to nearest-neighbor selection
-(`interpolate_type=0`). QSEIS2027, QSSP2027, QSEIS2025, SPGRN2012,
-SPGRN2020 and QSSP2020 accept
+(`interpolate_type=0`). QSEIS2027 and QSSP2027 accept
 `interpolate_type=1` for linear interpolation across source depth, receiver
 depth and distance. A one-element depth dimension simply contributes that
-one node. The QSEIS06 main reader does not expose this argument.
+one node.
 
 For a point halfway between 15 and 30 km in the example above, use
 
@@ -85,9 +102,8 @@ Some interpolation branches clamp endpoints, but this is not uniform
 validation across all readers and nearest-distance lookup can attempt to read
 beyond the last file. Do not rely on out-of-range extrapolation.
 
-The interpolation blends basis waveforms before source synthesis. SPGRN
-uses the start time of each record to put the samples on a common time
-grid before blending. Phase arrivals can still differ. Wide grid spacing
+The interpolation blends basis waveforms before source synthesis.
+Phase arrivals can still differ. Wide grid spacing
 can smear arrivals or create artifacts, especially across interfaces or
 phase-branch changes. Compare an interpolated waveform with an explicitly
 calculated intermediate point to select a useful grid spacing.
@@ -121,7 +137,11 @@ treating its six entries as independent vector channels.
 
 For an unshifted trace, construct the time axis from its native start time
 and requested `srate`. `np.arange(n_samples) / srate` alone is time since
-the array start, not necessarily time since source origin.
+the array start. For QSEIS2027, a positive `time_reduction_velo` sets the
+start to the solver distance divided by that speed. Otherwise the start
+is zero. QSSP2027 uses `time_reduction` in seconds. The two examples use
+different distances and bandwidths. See [backend comparison](backend-comparison.md)
+for the conditions needed to compare the same station.
 
 With `before_p=20`, the library P onset is approximately 20 s from array
 start, subject to integer-sample rounding. For a plot relative to library P,
@@ -160,8 +180,8 @@ trace long enough for padding.
 
 Readers filter at the library sampling rate, then perform optional time
 adjustments and resample to `srate`. Integer old/new rates use polyphase
-resampling; other rates use the signal-processing helper. QSEIS/SPGRN
-integration or differentiation for the output type occurs after resampling.
+resampling; other rates use the signal-processing helper. QSEIS2027
+integrates or differentiates the selected quantity after resampling.
 Do not manually differentiate velocity a second time when requesting
 `output_type="acce"`.
 

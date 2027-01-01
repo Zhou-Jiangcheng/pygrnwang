@@ -14,8 +14,8 @@ process has its own working arrays and can be memory-intensive.
 
 ### Memory
 
-QSEIS06 and EDCMP2 use about 0.7 and 0.95 GiB per process respectively.
-QSEIS2027 and QSEIS2025 dynamically size the main arrays by frequencies, distances,
+EDCMP2 uses about 0.95 GiB per process.
+QSEIS2027 dynamically sizes the main arrays by frequencies, distances,
 selected components and receiver depths. The packed spectrum uses batches
 of about 1 GiB at most, and the Bessel cache holds up to 256 MiB. Other
 working arrays add to this total. Adjust `memory_per_job_gb` to a measured
@@ -23,15 +23,15 @@ peak or reduce `receiver_depth_batch_size` or `N_each_group` when needed.
 
 Parallel builds issue a `RuntimeWarning` when the estimated memory for
 all active workers exceeds available memory. The default `memory_per_job_gb`
-is 1.4 GiB for QSEIS2027 and QSEIS2025, 0.75 GiB for QSEIS06 and 1.0 GiB for
+is 1.4 GiB for QSEIS2027 and 1.0 GiB for
 EDCMP2. On Linux the estimate accounts for detected Slurm or container cgroup limits.
 The warning gives the largest worker count that fits. The run goes on: jobs
 that run out of memory fail and are computed again after the others (see
 below). To avoid those retries, reduce `processes_num` in the preprocessor.
 `memory_per_job_gb=None` skips the warning. EDGRN2 needs about 10 MiB per
-process. QSSP2027, QSSP2020, SPGRN2020 and SPGRN2012 allocate their arrays from the
-input, so their warning is off by default; pass the peak memory of one job
-as `memory_per_job_gb` to enable it.
+process. QSSP2027 allocates its arrays from the input. Its warning is
+off by default. Pass the peak memory of one job as `memory_per_job_gb`
+to enable it.
 
 ### Failed jobs, retries and Ctrl+C
 
@@ -69,7 +69,7 @@ absolute model and output paths because low-level calls can change working
 directories. Do not share one job directory between simultaneous independent
 runs.
 
-For [QSEIS2027](../backends/qseis2027.md) and QSEIS2025 each task handles
+For [QSEIS2027](../backends/qseis2027.md), each task handles
 one source depth, one distance group and one receiver-depth batch.
 For [QSSP2027](../backends/qssp2027.md) each task handles one source depth,
 one receiver-depth batch and the entire distance grid. The solver evaluates
@@ -77,14 +77,15 @@ all moment bases together. With one source and all receivers in a single batch,
 QSSP2027 has only one job. Smaller batches reduce memory use and increase the
 number of jobs, but repeat some propagation work.
 
-SPGRN distributes source/receiver depth pairs. QSSP2020 distributes depth
-pairs for spectra and six separate moment jobs per pair for waveforms.
+Both [first-library examples](../first-library.md) use one source depth,
+one receiver batch and one distance group. Increasing `processes_num`
+alone cannot speed up these single-job runs.
 
 ## Multi-node MPI
 
 MPI is optional. Install `mpi4py` and an MPI runtime compatible with the
-cluster, and launch a dedicated driver with the site's launcher, for example
-`mpiexec -n 4 python run_mpi.py`. A scheduler may require `srun` or other
+cluster, and launch a dedicated driver with the site’s launcher.
+A scheduler may require `srun` or other
 site-specific allocation flags.
 
 Use the `create_grnlib_*_parallel_multi_nodes` API, not the multiprocessing
@@ -97,20 +98,42 @@ the number of ranks to the size of the first group, which may be smaller
 than requested `processes_num` when there are few jobs. Do not independently
 rerun preprocessing on every rank.
 
+For a preprocessed QSEIS2027 library with four jobs in the first group,
+save this driver as `run_mpi.py` and substitute the shared library path.
+
+```python
+from pathlib import Path
+import sys
+
+from pygrnwang.create_qseis2027_bulk import (
+    create_grnlib_qseis2027_parallel_multi_nodes,
+)
+
+
+if __name__ == "__main__":
+    create_grnlib_qseis2027_parallel_multi_nodes(
+        str(Path(sys.argv[1]).resolve()), check_finished=True
+    )
+```
+
+```console
+mpiexec -n 4 python run_mpi.py /shared/project/library
+```
+
 QSSP2027 supports a single `create_grnlib_qssp2027_parallel_multi_nodes` run
 or separate spectrum and waveform stages. For separate stages, finish
 `create_grnlib_qssp2027_spec_parallel_multi_nodes` before starting
 `create_grnlib_qssp2027_func_parallel_multi_nodes`. Both 2027 solvers write
-binary waveforms directly by default. QSSP2020 requires separate MPI stages.
-For QSSP2020 or EDCMP, run the binary converter once after all ranks finish.
+binary waveforms directly by default. For bulk EDCMP queries, run
+`convert_pd2bin_edcmp2_all` once after all ranks finish.
 
 Every rank runs one backend process at a time. Before any job starts, one
 rank per node warns when the ranks of its node may need more than the
 available memory (`memory_per_job_gb`); the run goes on. A failed job does not stop the
 others; after all ranks finish, the jobs that did not complete are shared
-among the ranks and computed again, up to `max_retries` times. Rank 0 then
-records SPGRN metadata, writes SPGRN2012 travel-time tables, checks the
-library and raises `RuntimeError` if it is incomplete. QSSP MPI functions
+among the ranks and computed again, up to `max_retries` times. Rank 0
+checks the library and raises `RuntimeError` if it is incomplete.
+QSSP2027 MPI functions
 accept more ranks than the group width; the extra ranks help with retries.
 Multi-node MPI is not validated by the local tutorial runs or ordinary
 documentation builds.
@@ -142,10 +165,9 @@ function, enabled observables and solver settings. After changing any of
 these, use a new output directory or deliberately rebuild the affected
 stages. Do not preserve stale metadata with newly generated Green's files.
 
-QSSP `cal_spec=False` is valid only when compatible spectral files already
-exist. The first calculation must use `cal_spec=True`. SPGRN `cal_gf=1`
-computes/updates spectra, while `0` requests compatible existing spectra.
-Changes to spectral model/sampling settings require rebuilding spectra.
+For QSSP2027, use `cal_spec=True` for the first build and after changing
+the spectral model or sampling. Set `cal_spec=False` only when compatible
+spectra are already available.
 
 Travel-time tables have a separate `check_finished_tpts_table` setting
 where exposed. QSSP2027 also compares the velocity model and grid before

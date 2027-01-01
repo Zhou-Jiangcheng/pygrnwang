@@ -64,6 +64,8 @@ PAGE_PAIRS.update({
     "backends/qseis2027-derivation": "qseis2027-derivation",
     "backends/qssp2027-derivation": "qssp2027-derivation",
     "backends/edgrn_edcmp": "edgrn-edcmp",
+    "backends/edgrn-derivation": "edgrn-derivation",
+    "backends/edcmp-derivation": "edcmp-derivation",
     "guides/index": "guides",
     "api/index": "api",
     "changelog": "changes",
@@ -82,8 +84,6 @@ html_context = {
         **{f"api/{page}": "api" for page in (
             "advanced", "builders", "readers", "science", "traveltimes"
         )},
-        "guides/backend-comparison-64s": "backend-comparison",
-        "guides/backend-comparison-history": "backend-comparison",
     },
 }
 html_show_sourcelink = False

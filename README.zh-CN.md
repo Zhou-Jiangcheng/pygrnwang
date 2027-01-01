@@ -35,7 +35,7 @@
 - **波形合成**。向 [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/zh/reading.html) 传入矩张量或双力偶震源参数。QSSP2027 支持 11 类物理量，采用精简基响应时，位移存储 10 条记录，应力存储 20 条。
 - **二进制存储**。QSEIS2027 和 QSSP2027 直接写入 `float32` 波形，读库和合成结果均为 `float32` 数组。内部传播和重力积分保留双精度。
 
-这些后端基于汪荣江博士的 Fortran 程序。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 和 QSSP2020 开展新的动态计算。复现旧结果时可参考[历史算例](examples/README.md)。
+这些后端基于汪荣江博士的 Fortran 程序。**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 和 QSSP2020 开展新的动态计算。[区域算例](examples/README.md)使用同一组台站[对比 QSEIS2027 与 QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/backend-comparison.html)。
 
 ## 快速安装
 
@@ -268,4 +268,6 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 
 ### EDGRN / EDCMP
 
-- Wang, R. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.
+数学推导见 [EDGRN](https://zhou-jiangcheng.github.io/pygrnwang/zh/edgrn-derivation.html) 和 [EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/zh/edcmp-derivation.html)。
+
+- Wang, R., Lorenzo-Martín, F., & Roth, F. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.

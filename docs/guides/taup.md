@@ -71,6 +71,21 @@ ObsPy. If the `.nd` file is newer than the compiled model, opening the
 `.nd` through ObsPy triggers a rebuild. Both paths share one cache entry.
 After replacing a model, regenerate any saved travel-time tables too.
 
+Use the model from the [QSSP2027 first library](../first-library.md) to
+calculate the P and S arrivals at 300 km for a receiver at 3 km depth.
+
+```python
+from pathlib import Path
+from pygrnwang.pytaup import cal_first_p_s, taup_create_npz_file
+
+nd = Path("qssp-demo/noQ.nd").resolve()
+model = taup_create_npz_file(str(nd))
+tp, ts = cal_first_p_s(
+    event_depth_km=10.0, dist_km=300.0, receiver_depth_km=3.0, model_name=model,
+)
+print(model, tp, ts)
+```
+
 ## Distance tables
 
 `create_tpts_table` writes `tp_table.bin` and `ts_table.bin` in
@@ -88,7 +103,9 @@ It does not validate their length, distances or model identity. Reuse only
 when all inputs match and verify the stored grid. The supplied tutorials
 perform the relevant table preparation as part of a complete calculation.
 
-SPGRN2020 also writes native Fortran `tptable.dat` and `tstable.dat`
-including takeoff angles in degrees and slowness in s/m. Multiply this
-native slowness by 1000 for s/km. Those files have their own reader and
-are not interchangeable with the Python `tp_table.bin`/`ts_table.bin` arrays.
+The [first library](../first-library.md) puts these two files in
+`qseis-demo/10.00/3.00/` for QSEIS2027 and in
+`qssp-demo/GreenFunc/10.00/3.00/` for QSSP2027. Each file contains
+three times. The respective distance grids are 15, 30, 45 km and
+300, 600, 900 km. Older SPGRN2020 libraries use a different Fortran
+record format, described in [library storage](storage.md).

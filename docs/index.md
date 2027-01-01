@@ -19,12 +19,13 @@ Build Green’s function libraries in Python for static deformation, synthetic s
 - [Build and read a library](first-library.md)
 - [QSEIS2027 · Half-space](backends/qseis2027.md) · [Theory](backends/qseis2027-derivation.md)
 - [QSSP2027 · Spherical Earth](backends/qssp2027.md) · [Theory](backends/qssp2027-derivation.md)
-- [EDGRN/EDCMP · Static deformation](backends/edgrn_edcmp.md)
+- [Static deformation](backends/edgrn_edcmp.md) · [EDGRN](backends/edgrn-derivation.md) · [EDCMP](backends/edcmp-derivation.md)
 - [Earth models](guides/models.md)
 :::
 
 :::{grid-item-card} User guide
 
+- [Compare QSEIS2027 and QSSP2027](guides/backend-comparison.md)
 - [Components, units and time](conventions.md)
 - [Parallel builds](guides/parallel.md)
 - [Storage formats](guides/storage.md)
@@ -48,7 +49,7 @@ Build Green’s function libraries in Python for static deformation, synthetic s
 
 **Dynamic calculations.** We recommend [QSEIS2027](backends/qseis2027.md) for a layered half-space and [QSSP2027](backends/qssp2027.md) for a spherical Earth. Both compute multiple receiver depths together and write `float32` binary waveforms directly.
 
-QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. See the [backend comparison](guides/backend-comparison.md) to reproduce earlier results.
+QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. See [migration notes](backends/index.md) for existing libraries.
 
 ```{toctree}
 :caption: Getting started
@@ -58,6 +59,7 @@ QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for 
 Installation <installation>
 Choose a backend <backends/index>
 Build and read a library <first-library>
+Regional examples <quickstart>
 QSEIS2027 <backends/qseis2027>
 QSSP2027 <backends/qssp2027>
 EDGRN/EDCMP <backends/edgrn_edcmp>
@@ -70,6 +72,8 @@ EDGRN/EDCMP <backends/edgrn_edcmp>
 
 QSEIS2027 <backends/qseis2027-derivation>
 QSSP2027 <backends/qssp2027-derivation>
+EDGRN <backends/edgrn-derivation>
+EDCMP <backends/edcmp-derivation>
 ```
 
 ```{toctree}

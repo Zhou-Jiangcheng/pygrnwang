@@ -19,8 +19,11 @@ from pygrnwang.create_qssp2027_bulk import pre_process_qssp2027
 from pygrnwang.read_qssp2027 import seek_qssp2027
 ```
 
-Use the [builder guide](builders.md) to prepare a library and the
-[reader guide](readers.md) to obtain static responses, synthesize waveforms or inspect basis traces.
+The [first library](../first-library.md) gives the complete QSEIS2027 and
+QSSP2027 calls for small grids. For the same source and receivers in both
+solvers, use the [regional comparison](../guides/backend-comparison.md).
+See the [builder guide](builders.md) for solver options and the
+[reader guide](readers.md) for synthesis and caching.
 The following utilities work across backends.
 
 ```{eval-rst}

@@ -17,7 +17,12 @@ The package registers the following commands during installation:
 
 The solver commands are thin wrappers. They pass command-line arguments through, inherit the current working directory and standard input/output, and return the solver's exit status. They do not provide a common argparse interface or generate input files. Do not assume all of them implement `--help` or accept an input filename as a positional argument.
 
-The Fortran programs prompt for their input filename on standard input. From the directory containing a prepared input file, launch the relevant command and enter that filename at its prompt. Relative paths inside the input file are interpreted by the solver from its working directory. The Python preprocessing and execution functions manage these paths for the supported workflows.
+When prompted, enter the path to the input file. For a QSEIS2027 task,
+start `qseis2027` in the directory containing `grn.inp` and enter that
+filename. For QSSP2027, start `qssp2027` at the library root and enter
+the path to `qssp2027.inp` under `GreenSpec`. The solver resolves relative
+paths from its working directory. Check the output paths before rerunning
+a task to avoid overwriting existing results.
 
 On Windows the wrappers add the active environment's `Library/bin` to PATH if present. On Unix they ensure the packaged binary is executable. A missing binary produces an error and exit status 1; verify a matching wheel or successful source compilation.
 
@@ -31,14 +36,25 @@ To run the [EDGRN/EDCMP example](backends/edgrn_edcmp.md) from the repository ro
 python examples/edgrn_edcmp.py
 ```
 
-## Reproducing earlier dynamic examples
+## Dynamic libraries
 
-The example scripts expose their own documented options:
+Run either tutorial from the repository root in the environment used for
+[installation](installation.md). The scripts build a library, read it and
+save displacement, strain and stress under the selected directory. Both
+use the same regional stations. See the [waveform comparison](guides/backend-comparison.md)
+for the source, time window and processing.
 
 ```bash
-python examples/qseis2025.py --help
-python examples/qseis2025.py --output-dir examples/output/qseis2025
-python examples/qseis2025.py --observables all --output-dir examples/output/qseis2025-all
+python examples/qseis2027.py --output-dir examples/output/qseis2027
+python examples/qssp2027.py --output-dir examples/output/qssp2027
 ```
 
-All six backend scripts accept `--output-dir` and `--reuse`. `--observables` belongs to the QSEIS2025 tutorial. For new dynamic libraries, see the [Python API](api/index.md) and the 2027 manuals.
+To read a completed library again, keep the same directory and settings.
+
+```bash
+python examples/qseis2027.py --output-dir examples/output/qseis2027 --reuse
+python examples/qssp2027.py --output-dir examples/output/qssp2027 --reuse
+```
+
+For an interrupted run, see [resuming a calculation](guides/parallel.md#resuming-a-calculation).
+The [first library](first-library.md) shows the underlying Python calls.

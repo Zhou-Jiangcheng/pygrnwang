@@ -16,50 +16,31 @@
 QSSP2027 新库默认采用 `basis_mode="spgrn"`，保留 QSSP 的目录、时间窗和全部 11 类物理量。五个旧动态后端仍可用于复现已有结果。
 更换动态后端时需重新建库，逐项核对模型、采样、震源时间函数和记录起点。
 
-## 运行静态算例
+## 运行示例
 
-按照[安装指南](installation.md)准备环境。使用源码安装时需有 `gfortran`。
-在仓库根目录、已激活的 Python 环境内运行以下命令。
+按照[安装指南](installation.md)准备环境并安装 Matplotlib。在仓库根目录运行以下命令。
 
 ```console
-python -m pip install -e .
-python -m pip install matplotlib
+python examples/qseis2027.py
+python examples/qssp2027.py
+python examples/compare_backends.py
 python examples/edgrn_edcmp.py
 ```
 
-教程脚本会调用相应的 Fortran 可执行文件。换用其他后端时，请运行对应指南中的脚本。
-Windows 非交互调用可将 `python` 换成 `conda run -n pygrnwang python`，并按实际环境修改名称。
-生成的任务路径受 Fortran 长度限制，建议用 `--output-dir` 指定较短的路径。
+[区域波形算例](quickstart.md)采用 10 km 震源深度和 3 km 接收深度，可在 300、600 和 900 km 处[对比两种模型的位移、应变和应力](backend-comparison.md)。多接收深度的具体操作见[建立和读取格林函数库](first-library.md)。
 
-- 默认目录为 `examples/output/<backend>`。首次建库请选择新目录，避免旧结果混入。
-- 脚本保存 `library/`、`disp.npz`、`disp.png` 与 `summary.json`。启用 QSEIS2025 张量输出时还会保存应变和应力文件。
-- 模型和参数相同时，可在原命令末尾加 `--reuse`，从已建好的库重新合成结果并写入 `summary-reuse.json`。中断续算见[并行与续算](parallel.md)。
+[静态算例](edgrn-edcmp.md)计算 10 km 深的震源在地表产生的位移。它使用单独的断层几何和空间采样参数。
 
-## 静态算例与旧动态算例的共同设置
-
-| 参数 | 取值 |
-| --- | --- |
-| 震源深度、接收深度 | 10 km、0 km。EDCMP 示例请求 10、11 km 两个震源深度，EDGRN 表额外计算 12 km 节点供深度插值，最终读取 10 km 处的响应 |
-| 方位角 | 从震源指向接收点，自北顺时针 30° |
-| 走向、倾角、滑动角 | 30°、45°、90° |
-| 标量地震矩 | $10^{15}$ N·m |
-| 弹性参数 | 随包提供的 AK135 波速和密度。球形后端保留完整地球，QSEIS 与 EDGRN 示例取前 24 个数值行，到 809.5 km 深度 |
-| 衰减设置 | 教程模型使用常数 `Qp=600`、`Qs=300`。复现 AK135-F 的深度相关衰减需单独准备相应模型 |
-
-脚本检查数组形状、数值是否有限，以及每个距离是否存在非零响应。
-这些检查只能确认示例产生了可读结果。研究中还应分别检验频带、空间采样和数值收敛性。
-对比不同后端时，先统一物理震源、分量方向、单位及时间坐标，再比较到时与振幅。
-可继续阅读[模型准备](models.md)、[科学约定](conventions.md)、[读取与后处理](reading.md)和[五后端对比](backend-comparison.md)。
+各求解器默认写入 `examples/output/<后端名>/`。可用 `--output-dir PATH` 指定目录。仅在输入相同时使用 `--reuse` 复用已有库。
 
 ```{toctree}
 :maxdepth: 1
-:caption: 旧动态后端教程（不推荐用于新计算）
+:caption: 旧库迁移
 
-QSEIS2025 旧算例（不推荐） <quickstart>
 qseis2025
 qseis2025-multidepth
-spgrn2020
-qssp2020
 qseis06
 spgrn2012
+spgrn2020
+qssp2020
 ```

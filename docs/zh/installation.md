@@ -24,7 +24,7 @@ python -c "import pygrnwang; print(pygrnwang.__version__)"
 Python 最低版本为 **3.9**。常用平台包括 Linux x86-64、Windows x86-64 和 macOS Apple Silicon。安装前核对 Python 版本与处理器架构。没有匹配 wheel 时，pip 可能转为源码编译，需要 `gfortran`。可用 `--only-binary=pygrnwang` 要求仅安装本库的 wheel。
 
 ```{important}
-在 Linux 和 macOS 上，QSEIS2027、QSSP2027 和 QSEIS2025 建库时先在当前环境的
+在 Linux 和 macOS 上，QSEIS2027 和 QSSP2027 建库时先在当前环境的
 `bin` 目录查找 `<solver>.bin`，找不到时再查找包内的 `pygrnwang/exec` 目录。
 若找不到求解器的可执行文件，请参阅[故障排查](troubleshooting.md)。
 ```
@@ -76,4 +76,13 @@ conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, c
 - **TauP.jar：**wheel 包内保留副本，并将另一份安装到环境的 `Scripts`（Windows）或 `bin`（Unix）；程序优先读取包内副本。
 - **MPI：**仅多节点计算需要 `mpi4py` 和匹配的 MPI 运行时。默认串行教程无需 MPI。
 
-运行 `pygrnwang` 命令只检查入口能否启动。请使用[入门示例](first-library.md)建立并读取格林函数库，验证求解器可以运行。更多平台说明见[英文安装指南](../installation.md)。
+## 验证安装
+
+运行 `pygrnwang` 命令可以检查入口能否启动。安装仓库中的源码后，在仓库根目录按需运行以下示例，验证求解器能否建库并读取结果。
+
+```bash
+python examples/qseis2027.py
+python examples/qssp2027.py
+```
+
+指定输出目录或复用结果请见[命令行指南](cli.md)。也可按[入门示例](first-library.md)逐步建库和读取。若求解器、编译器或模型缺失，请参阅[故障排查](troubleshooting.md)。

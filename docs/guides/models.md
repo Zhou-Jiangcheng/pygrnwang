@@ -17,16 +17,27 @@ on each side. Preserve depth order and named boundaries such as `mantle`,
 arbitrary prose, extra columns or headings: the conversion helpers distinguish
 numeric rows from one-word boundary labels.
 
-The examples use AK135 elastic velocities/density included in the package and
-append illustrative constant `Qp=600` and `Qs=300`. This is **not** the
-original AK135-F attenuation model. The QSEIS and EDGRN examples use the
-first 24 numeric rows (ending at 809.5 km); spherical examples retain the
-full Earth. The package includes the model file.
-Their shared helper is:
+The [first library](../first-library.md) uses the AK135-FC velocities and
+densities distributed with the package. The example sets `Qp=600` and
+`Qs=300` throughout the model. Use the original depth-dependent Q values
+when you need to reproduce AK135-F attenuation.
 
-```{literalinclude} ../../examples/common.py
-:language: python
-:caption: Shared model, plotting and verification helpers
+After preparing `ak135-demo.nd`, verify the six columns and depth order
+before passing this file to either QSEIS2027 or QSSP2027.
+
+```python
+from pathlib import Path
+
+import numpy as np
+from pygrnwang.utils import read_nd
+
+path_nd = str(Path("ak135-demo.nd").resolve())
+model = read_nd(path_nd, with_Q=True)
+if not len(model) or not np.isfinite(model).all():
+    raise ValueError("Empty model or non-finite material values")
+if np.any(np.diff(model[:, 0]) < 0):
+    raise ValueError("Depths must be nondecreasing")
+print(model.shape, model[0], model[-1])
 ```
 
 Resolve `path_nd` and `path_green` to absolute paths before launching a
@@ -35,15 +46,16 @@ relative paths can fail after the first job starts.
 
 ## Extent and row selection
 
-QSEIS uses a layered half-space with optional flat-Earth transformation.
-Spherical SPGRN/QSSP require an appropriate radially layered Earth model.
-A shallow crustal table is not automatically a full spherical model. Keep
-the complete model in the spherical tutorials.
+QSEIS2027 models a layered half-space with optional Earth flattening.
+Its first-library example and the EDGRN tutorial use the first 24 numeric
+rows, ending at 809.5 km. QSSP2027 models a radially layered sphere and
+uses the full Earth model in the example.
 
-`earth_model_layer_num` controls the number of numeric model rows, not the
-number of distinct geological layers. Leave it `None` for the supplied
-model. If changed, inspect the generated input and confirm its declared
-row count and final model boundary.
+`earth_model_layer_num` counts numeric rows, including both sides of a
+discontinuity. Leave it at `None` to use all rows. To check the lower
+boundary and row count, inspect `grn.inp` for QSEIS2027 or
+`qssp2027_model.dat` for QSSP2027. Selecting fewer rows for propagation
+does not truncate the separate `noQ.nd` travel-time model.
 
 Zero shear velocity represents fluid. EDCMP moment normalization divides by
 shear modulus and therefore requires a suitable solid source layer.
@@ -76,15 +88,16 @@ this model directly; ObsPy builds an adjacent `.npz`, requiring a writable
 model directory. `taup_create_npz_file` returns a path usable by the active
 backend: `.nd` for Java, `.npz` for ObsPy.
 
-Prepare a custom model before starting workers. Changing the propagation
-model requires rebuilding travel-time tables as well; reuse flags do not
-compare model contents. See [TauP](taup.md) and [resuming](parallel.md#resuming-a-calculation).
+Prepare the model before starting workers. Regenerate travel-time tables
+when the velocity model or distance grid changes. QSSP2027 checks these
+inputs before reusing tables. The low-level `create_tpts_table` helper
+checks only that both files exist. See [TauP](taup.md) and [resuming](parallel.md#resuming-a-calculation).
 
 ## Before scaling up
 
-1. Run the original backend tutorial and retain its summary.
-2. Substitute your model in a new output directory and inspect `grn.inp` or
-   `spec.inp`.
+1. Build the [first library](../first-library.md) and record the grid and settings.
+2. Substitute your model in a new directory and inspect `grn.inp` or
+   `qssp2027.inp` and `qssp2027_model.dat`.
 3. Calculate a few P/S times at the intended depths and distances; check
    finite arrivals for the phases the reader will use.
 4. Build one source/receiver pair and check units, shape and a known arrival

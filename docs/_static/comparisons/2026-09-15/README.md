@@ -1,6 +1,6 @@
 # Published comparison data: 2026-09-15
 
-These files contain results from the single-depth AK135-FC calculation in the [backend comparison guide](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html). The downloads allow redrawing the documented waveforms and independently recomputing the reported metrics without solving Green functions again. They do not include the multi-gigabyte Green-function libraries.
+These files contain results from the single-depth AK135-FC calculation in the [backend comparison guide](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/0cdb7b8b27ab2739993a2ef5eb542c7a46cf75f8/docs/guides/backend-comparison.md). The downloads allow redrawing the documented waveforms and independently recomputing the reported metrics without solving Green functions again. They do not include the multi-gigabyte Green-function libraries.
 
 ## Files
 

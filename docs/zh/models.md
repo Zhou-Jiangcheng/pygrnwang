@@ -27,17 +27,17 @@ mantle
 
 深度从浅到深排列。20 km 出现两次，第一行是界面上侧的材料，第二行是界面下侧的材料。保留这两行及其顺序。TauP 使用的 `mantle`、`outer-core`、`inner-core` 等界面标记各占一行。转换程序按字段数区分数值行和单词标签，请勿添加表头、行尾注释或其他列。
 
-教程直接使用包内 AK135 的弹性波速和密度，另加固定的 `Qp=600`、`Qs=300`，无需下载模型。固定 Q 值是教程设置，与原始 AK135-F 的衰减参数不同。EDGRN 会自行转换为国际单位制，不需要预先把深度、速度和密度改为 m、m/s 和 kg/m³。
+[入门示例](first-library.md)使用包内 AK135-FC 的弹性波速和密度，另加固定的 `Qp=600`、`Qs=300`，无需下载模型。固定 Q 值是教程设置，与原始 AK135-F 的衰减参数不同。EDGRN 会自行转换为国际单位制，不需要预先把深度、速度和密度改为 m、m/s 和 kg/m³。
 
 ## 检查模型范围与数值行数
 
-- QSEIS 使用分层半空间，可选地球展平变换。QSEIS 和 EDGRN 教程取前 24 个数值行，末行深度为 809.5 km。
-- SPGRN 和 QSSP 采用径向分层的球形地球。相应教程保留完整地球模型。只含浅部地壳的片段不能直接代替全球模型。
-- `earth_model_layer_num` 按**数值行数**计数。它包括界面两侧重复深度的行，跳过单词标签。使用文件的全部数值行时保留 `None`。如果截取模型，要核对生成的 `grn.inp` 或 `spec.inp` 中声明的行数、实际行数和底界深度。不要据此假定 `noQ.nd` 也被截短。
+- QSEIS2027 使用分层半空间，可选地球展平变换。QSEIS2027 和 EDGRN 示例取前 24 个数值行，末行深度为 809.5 km。
+- QSSP2027 采用径向分层的球形地球。入门示例保留完整地球模型。只含浅部地壳的片段不能直接代替全球模型。
+- `earth_model_layer_num` 按**数值行数**计数。它包括界面两侧重复深度的行，跳过单词标签。使用文件的全部数值行时保留 `None`。截取模型后，核对 QSEIS2027 的 `grn.inp` 或 QSSP2027 的 `qssp2027_model.dat` 中声明的行数、实际行数和底界深度。走时模型 `noQ.nd` 保留完整深度范围。
 
 在启动求解器之前，把 `path_nd` 和 `path_green` 解析为绝对路径。有些底层调用会改变工作目录，相对路径可能在第二个任务开始时失效。
 
-以下代码检查[快速入门](quickstart.md)区域示例生成的模型。若使用其他输出目录，修改 `root` 即可。
+按[入门示例](first-library.md)准备 `ak135-demo.nd` 后，在同一目录中运行以下代码，检查传给 QSEIS2027 或 QSSP2027 的六列模型和深度顺序。
 
 ```python
 from pathlib import Path
@@ -45,9 +45,7 @@ from pathlib import Path
 import numpy as np
 from pygrnwang.utils import read_nd
 
-root = Path("examples/output/qseis2025-regional").resolve()
-path_nd = str(root / "ak135_tutorial.nd")
-path_green = str(root / "library")
+path_nd = str(Path("ak135-demo.nd").resolve())
 model = read_nd(path_nd, with_Q=True)
 if not len(model) or not np.isfinite(model).all():
     raise ValueError("Empty model or non-finite material values")
@@ -89,18 +87,7 @@ print(depth_row, mu, lam)
 
 扩大网格前，先按下列顺序检查。
 
-1. 运行原始后端示例并保留摘要，作为安装与流程的基准。
+1. 按[入门示例](first-library.md)建库，记录网格与计算参数。
 2. 换用自定义模型和新的输出目录，核对生成的输入文件。
 3. 选择实际使用的深度和距离，检查需要的震相是否有有限走时。
 4. 先计算一组震源与接收深度，检查结果形状、单位及已知到时或极限情况，再扩大计算范围。
-
-## 教程如何生成模型
-
-各示例共用以下函数设置路径、写入模型并记录计算条件。复用已有示例时，函数会核对模型文件内容。
-
-```{literalinclude} ../../examples/common.py
-:language: python
-:start-at: def prepare(
-:end-before: def require_library_settings(
-:linenos:
-```

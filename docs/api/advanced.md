@@ -10,6 +10,21 @@ Low-level calls require the exact directory structure and binary layout produced
 
 See the [command-line guide](../cli.md) to run an installed solver. The legacy names `create_rotate_z_mat` and `rotate_symmetric_tensor_series` refer to the corresponding functions in `pygrnwang.geo`.
 
+## Inspect the 2027 basis traces
+
+The [first library](../first-library.md) demonstrates both calls below.
+Keep the original metadata with each library. These functions return basis
+responses before application of the focal mechanism.
+
+| Library | Function | Selection |
+| --- | --- | --- |
+| QSEIS2027 | `pygrnwang.read_qseis2027.read_time_series_qseis2027_bin` | Pass the distance-group directory and a zero-based `start_count`. In the first group, `1` selects 30 km. Supply the native `sampling_num=64`. |
+| QSSP2027 | `pygrnwang.read_qssp2027.seek_basis_qssp2027` | Pass the library root and `event_depth=10`, `receiver_depth=3`, `dist=300` in km. With `output_type="disp"`, the ten independent rows each have 32 samples. |
+
+Use the [2027 readers](readers.md) for interpolation, coordinate rotation
+and synthesis. The signatures below also cover the static programs and
+older binary layouts.
+
 ## pygrnwang.create_edcmp
 
 [Read the implementation](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/pygrnwang/create_edcmp.py).

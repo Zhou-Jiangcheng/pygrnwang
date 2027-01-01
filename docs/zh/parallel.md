@@ -45,15 +45,12 @@ python run_local.py qseis-demo
 ```
 
 新目录需先有预处理生成的输入及任务列表。若沿用入门脚本的 `processes_num=1`，本例仍只开一个工作进程。
-应根据任务类型评估可并行数量。
+两个入门示例都只有一个震源深度、一批接收深度和一组距离，每个示例仅有一个任务。单独增大 `processes_num` 无法加速这样的任务。
 
 | 后端 | 可分配的任务 |
 | --- | --- |
-| QSEIS06 | 震源深度、接收深度及距离分组。每组最多 101 个距离 |
-| QSEIS2027、QSEIS2025 | 震源深度、接收深度批次及距离分组。每组最多 101 个距离 |
+| QSEIS2027 | 震源深度、接收深度批次及距离分组。每组最多 101 个距离 |
 | QSSP2027 | 每个震源深度和接收深度批次构成一个任务，同一次求解覆盖全部距离及矩张量基。减小批次可降低单个任务的内存用量并增加可并行任务数，但会重复部分传播计算 |
-| SPGRN2012、SPGRN2020 | 每对震源与接收深度为一个任务，单一深度组合增加进程无益 |
-| QSSP2020 | 频谱按深度组合分配。时域阶段每个组合再拆为六个矩张量基底任务 |
 | EDGRN2、EDCMP2 | EDGRN2 按接收深度计算表格，EDCMP2 按深度组合和震源基底分配 |
 
 QSEIS 预处理会检查 160 字符的路径长度限制，路径过长时抛出 `ValueError`。QSSP2027 生成的求解器输入使用相对于库根目录的路径。
@@ -66,13 +63,12 @@ QSEIS 预处理会检查 160 字符的路径长度限制，路径过长时抛出
 
 | 后端 | 每进程参考用量 | 默认 `memory_per_job_gb` |
 | --- | ---: | ---: |
-| QSEIS06 | 约 0.7 GiB | 0.75 |
-| QSEIS2027、QSEIS2025 | 随频率、距离、输出分量和批内深度数变化 | 1.4 |
+| QSEIS2027 | 随频率、距离、输出分量和批内深度数变化 | 1.4 |
 | EDCMP2 | 约 0.95 GiB | 1.0 |
 | EDGRN2 | 约 10 MiB | 0.05 |
-| SPGRN2012、SPGRN2020、QSSP2020、QSSP2027 | 随输入动态分配 | `None` |
+| QSSP2027 | 随输入动态分配 | `None` |
 
-[QSEIS2027](qseis2027.md) 和 QSEIS2025 动态分配主要数组。频谱缓存约按 1 GiB 分批，贝塞尔函数缓存最多 256 MiB。
+[QSEIS2027](qseis2027.md) 动态分配主要数组。频谱缓存约按 1 GiB 分批，贝塞尔函数缓存最多 256 MiB。
 还需计入积分、逆变换和其他工作数组。1.4 GiB 是启动前的估算参考值，实际峰值可能更高。
 可减小 `receiver_depth_batch_size` 或 `N_each_group`，并根据代表性任务的实测峰值调整预警参数。
 
@@ -96,7 +92,7 @@ Linux 上还会考虑可识别的 Slurm 或容器 cgroup 限额。警告后计�
 
 **启动 MPI 前只做一次预处理。** 使用 `create_grnlib_*_parallel_multi_nodes`，
 避免在每个 MPI 进程内再启动本地进程池。一般要求 MPI 进程总数与预处理后第一组的任务数一致。
-任务少时，这个数可能小于 `processes_num`。QSEIS2027 和 QSEIS2025 合并接收深度后若任务数少于进程数，多余的进程会空闲。最后一组任务较少时，没有分配到任务的进程会跳过该组。
+任务少时，这个数可能小于 `processes_num`。QSEIS2027 合并接收深度后若任务数少于进程数，多余的进程会空闲。最后一组任务较少时，没有分配到任务的进程会跳过该组。
 
 下面的 `run_mpi.py` 适用于已预处理好的 QSEIS2027 库。假设第一组恰有 4 个任务，
 可按下方命令启动，实际提交方式以集群的 `mpiexec`、`srun` 和调度配置为准。
@@ -125,14 +121,7 @@ mpiexec -n 4 python run_mpi.py /shared/project/library
 最后由 rank 0 执行相应的建库收尾与完整性检查。
 
 - **QSSP2027** 可用 `create_grnlib_qssp2027_parallel_multi_nodes` 一次完成建库。若分阶段执行，先运行 `create_grnlib_qssp2027_spec_parallel_multi_nodes`，成功后再运行 `create_grnlib_qssp2027_func_parallel_multi_nodes`。两个 2027 后端默认直接写二进制波形。
-- **QSSP2020** 的频谱与时域分组分别保存在 `group_list_spec.pkl` 和 `group_list_func.pkl`。
-  先运行 `create_grnlib_qssp2020_spec_parallel_multi_nodes`，成功后再运行
-  `create_grnlib_qssp2020_func_parallel_multi_nodes`。两阶段允许进程数超过各自首组宽度，
-  多出的进程在首轮空闲，可参与重试。全部任务结束后，若要生成二进制库，由单个进程调用
-  `convert_pd2bin_qssp2020_all` 一次。
-- **SPGRN** 的 rank 0 将实际距离和样本数写入元数据。SPGRN2012 还会生成 Python 读取所需的 P、S 走时表。
-- **QSEIS06、EDCMP2** 的 MPI 流程保留 ASCII 输出。如需二进制库，分别调用
-  `convert_pd2bin_qseis06_all` 和 `convert_pd2bin_edcmp2_all`。QSEIS2025 则支持在收尾阶段自动转换。
+- **EDCMP2** 若要支持批量查询，在所有 MPI 进程结束后，由单个进程调用 `convert_pd2bin_edcmp2_all` 生成合并网格。
 
 本地串行示例与文档构建无法验证多节点通信和集群配置，首次提交时请先用小网格检查两者。
 
@@ -149,14 +138,13 @@ MPI 中断后，也可在能访问原目录的单节点上调用本地并行建�
 `check_grnlib_*` 返回问题列表，空列表表示所查文件完整。检查范围通常包括预处理指定的所有任务、
 读取所需的二进制文件大小或 ASCII 表格完整性，以及相应的走时表。
 支持 `check_values=True` 的接口还会遍历二进制格林函数，检查 NaN 和无穷大。
-这会增加磁盘读取量。SPGRN 和 QSSP 的读取库检查不涵盖 `GreenSpec/` 中全部频谱的兼容性。
+这会增加磁盘读取量。QSSP2027 的读取库检查不涵盖 `GreenSpec/` 中全部频谱的兼容性。
 
 ### 哪些设置变化后需要重算
 
 - 仅在模型、网格、时窗、采样、震源、输出量及求解设置一致时复用原结果。
   更改这些设置时优先使用新目录，或明确重建受影响的阶段和元数据。
-- QSSP 新库使用 `cal_spec=True`。`cal_spec=False` 需要已有兼容频谱。
-  SPGRN 用 `cal_gf=1` 计算或更新频谱，用 0 复用兼容频谱。模型和频谱采样等设置改变后需重新计算频谱。
+- QSSP2027 首次建库或更改模型、频谱采样后，使用 `cal_spec=True` 重算频谱。已有兼容频谱时可设 `cal_spec=False`。
 - 部分预处理函数另有 `check_finished_tpts_table`。`create_tpts_table(check_finished=True)`
   只检查两张表是否存在。QSSP2027 预处理还会比较速度模型和网格。模型或网格改变后应重新生成走时表。
 - 教程的 `--reuse` 用来从已完成的库重新读取结果，另写 `summary-reuse.json` 并保留原有 `summary.json`。

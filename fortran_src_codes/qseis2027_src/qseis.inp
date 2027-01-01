@@ -6,7 +6,7 @@
 # GeoForschungsZentrum Potsdam
 # Telegrafenberg, D-14473 Potsdam, Germany
 #
-# QSEIS2025 input example by Zhou Jiangcheng, Beijing, Sep. 2025
+# QSEIS2027 single-depth example, adapted from the QSEIS2025 example by Zhou Jiangcheng.
 # zhou-jiangcheng@outlook.com
 #
 # = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
@@ -15,7 +15,7 @@
 # Coordinate systems:
 # cylindrical (z,r,t) with z = downward,
 #                          r = from source outward,
-#                          t = azmuth angle from north to east;
+#                          t = azimuth angle from north to east;
 # cartesian (x,y,z) with   x = north,
 #                          y = east,
 #                          z = downward;
@@ -30,14 +30,20 @@
 #
 #	RECEIVER PARAMETERS
 #	===================
-# 1. receiver depth [km]
-# 2. switch for distance sampling role (1/0 = equidistant/irregular); switch
+# 1. Receiver depth [km], measured downward from the surface.
+#    For several depths use MULTI N or GROUPED N, then N depths.
+#    See qseis_multi.inp. The two lines replace the single depth here.
+# 2. switch for distance sampling mode (1/0 = equidistant/irregular); switch
 #    for unit used (1/0 = km/deg)
 # 3. number of distance samples
-# 4. if equidistant, then start and end trace distance (> 0); else distance
+# 4. if equidistant, then start and end trace distance (>= 0); else distance
 #    list (please order the receiver distances from small to large)
+#    An axial trace at distance zero requires a different source depth.
+#    In MULTI or GROUPED, mode 2 1 accepts a pair of km endpoints per depth.
 # 5. (reduced) time begin [sec] & length of time window [sec], number of time
 #    samples (at least 2; the FFT workspace is sized at run time)
+#    dt = length / (samples - 1). This example spans 0 to 127.75 s
+#    at 0.25 s intervals. A reduction value of zero disables reduction.
 # 6. switch for unit of the following time reduction parameter: 1 = velocity
 #    [km/sec], 0 = slowness [sec/deg]; time reduction parameter
 #------------------------------------------------------------------------------
@@ -51,17 +57,17 @@
 #
 #	WAVENUMBER INTEGRATION PARAMETERS
 #	=================================
-# 1. select slowness integration algorithm (0 = suggested for full wave-field
+# 1. difference order, 0 through 4 (0 = suggested for full wave-field
 #    modelling; 1 or 2 = suggested when using a slowness window with narrow
 #    taper range - a technique for suppressing space-domain aliasing);
 # 2. The first parameter is used to automatically estimate the wavenumber
 #    truncation limit when the full-wavefield option is selected (e.g., 1e-6).
-#    Smaller values yield a higher wavenumber cutoff, improving accuracy at 
-#    the expense of greater computational cost. The second parameter sets the 
-#    ratio of the source disk radius to the minimum epicentral distance 
-#    (e.g., 0.05); larger values converge faster but deviate more from a 
+#    Smaller values yield a higher wavenumber cutoff, improving accuracy at
+#    the expense of greater computational cost. The second parameter sets the
+#    source disk ratio. The radius scales with the smaller of the source-
+#    receiver distance and wavelength. Larger ratios smooth more. Use 0 for a
 #    point source.
-# 3. 4 parameters for low and high slowness (Note 1) cut-offs [s/km] with
+# 3. Four zeros select automatic integration. For a slowness window use cut-offs [s/km] with
 #    tapering: 0 < slw1 < slw2 defining cosine taper at the lower end, and 0 <
 #    slw3 < slw4 defining the cosine taper at the higher end. default values
 #    will be used in case of inconsistent input of the cut-offs (possibly with
@@ -69,8 +75,8 @@
 # 4. parameter for sampling rate of the wavenumber integration (1 = sampled
 #    with the spatial Nyquist frequency, 2 = sampled with twice higher than
 #    the Nyquist, and so on: the larger this parameter, the smaller the space-
-#    domain aliasing effect, but also the more computation effort); 
-# 5. the factor for suppressing time domain aliasing (> 0 and <= 1) (Note 2).
+#    domain aliasing effect, but also the more computation effort);
+# 5. the factor for suppressing time domain aliasing in (0,1). Otherwise exp(-1) is used.
 #------------------------------------------------------------------------------
 0
 0.000001 0.050000
@@ -91,11 +97,11 @@
 #    their whole trace from source to receiver), penetration depth limit [km]
 #
 #    if this option is selected, waves whose travel path never exceeds the
-#    given depth limit will be filtered ("seismic nuting"). the condition for
-#    selecting this filter is that the given shallow path depth limit should
-#    be larger than both source and receiver depth.
+#    given depth limit will be filtered ("seismic muting"). the condition for
+#    selecting this filter is that the given shallow path depth limit must
+#    be at least as deep as the source and every receiver.
 #
-# 3. number of depth ranges where the following selected up/down-sp2oing P or
+# 3. number of depth ranges where the following selected upgoing or downgoing P or
 #    SV waves should be filtered
 # 4. the 1. depth range: upper and lower depth [km], switch for filtering P
 #    or SV wave in this depth range:
@@ -117,7 +123,7 @@
 #0.0 0.4 4
 #------------------------------------------------------------------------------
 #
-#	SOURCE TIME FUNCTION (WAVELET) PARAMETERS (Note 3)
+#	SOURCE TIME FUNCTION (WAVELET) PARAMETERS
 #	==================================================
 # 1. wavelet duration [unit = time sample rather than sec!], that is about
 #    equal to the half-amplitude cut-off period of the wavelet (> 0. if <= 0,
@@ -126,7 +132,7 @@
 #    square half-sinusoid for simulating a physical delta impulse; 2 = tapered
 #    Heaviside wavelet, i.e. integral of wavelet 1)
 # 2. IF user's own wavelet is selected, then number of the wavelet time samples
-#    (<= 1024), and followed by
+#    (2 to 1024), followed by
 # 3. equidistant wavelet time samples
 # 4  ...(continue) (! no comment lines allowed between the time sample list!)
 #    IF default, delete line 2, 3, 4 ... or comment them out!
@@ -137,6 +143,8 @@
 #	 FILTER PARAMETERS OF RECEIVERS (SEISMOMETERS OR HYDROPHONES)
 #	 ============================================================
 # 1. constant coefficient (normalization factor)
+#    Keep the two commented lists below when the counts are zero.
+#    Fortran consumes a record for each list even when it is empty.
 # 2. number of roots (<= nrootmax in qsglobal.h)
 # 3. list of the root positions in the complex format (Re,Im). If no roots,
 #    comment out this line
@@ -151,18 +159,20 @@
 # (-4.35425, 4.44222), (-4.35425,-4.44222)
 #------------------------------------------------------------------------------
 #
-#	OUTPUT FILES FOR GREEN'S FUNCTIONS (Note 4)
+#	OUTPUT FILES FOR GREEN'S FUNCTIONS
 #	===========================================
+# Each enabled type needs its matching stem, even if other types are off.
+# Supply all six stems in the same order as the switches below.
 # 1. selections of source types (yes/no = 1/0)
 # 2. file names of Green's functions (please give the names without extensions,
 #    which will be appended by the program automatically)
 # 3. select output observables (1/0 = yes/no)
 #    Note: If the wavelet form in SOURCE TIME FUNCTION (WAVELET) PARAMETERS
-#    is set to a normalized square half-sinusoid, the outputs represent 
-#    | velocity | volume_rate | strain_rate | stress_rate | rotation_rate | 
-#    If it is set to a tapered Heaviside wavelet, the outputs represent 
+#    is set to a normalized square half-sinusoid, the outputs represent
+#    | velocity | volume_rate | strain_rate | stress_rate | rotation_rate |
+#    If it is set to a tapered Heaviside wavelet, the outputs represent
 #    | displacement | volume | strain | stress | rotation |
-#    If a custom STF is used, the outputs are the convolution of that STF with 
+#    If a custom STF is used, the outputs are the convolution of that STF with
 #    the corresponding rate kernels.
 #    File extensions of outputs:
 #    *.tz, *.tr, *.tt -- velocity/disp
@@ -177,7 +187,7 @@
 'ex' 'ss' 'ds' 'cl' 'fz' 'fh'
 #------------------------------------------------------------------------------
 # | velocity | volume_rate | strain_rate | stress_rate | rotation_rate |
-# or 
+# or
 # | disp | volume | strain | stress | rotation |
 #------------------------------------------------------------------------------
 1 1 1 1 1
@@ -185,9 +195,11 @@
 #	OUTPUT FILES FOR AN ARBITRARY POINT DISLOCATION SOURCE
 #               (for applications to earthquakes)
 #	======================================================
+# Use text output for a nonzero selector (the default in this file).
+# For --binary, change the entire source line below to a single 0.
 # 1. selection (0 = not selected; 1, 2 or 3 = selected), if (selection = 1), then
 #    the 6 moment tensor elements [N*m]: Mxx, Myy, Mzz, Mxy, Myz, Mzx (x is
-#    northward, y is eastward and z is downard); else if (selection = 2), then
+#    northward, y is eastward and z is downward); else if (selection = 2), then
 #    Mis [N*m] = isotropic moment part = (MT+MN+MP)/3, Mcl = CLVD moment part
 #    = (2/3)(MT+MP-2*MN), Mdc = double-couple moment part = MT-MN, Strike [deg],
 #    Dip [deg] and Rake [deg]; else if (selection = 3), then
@@ -216,11 +228,11 @@
 0
 #------------------------------------------------------------------------------
 #
-#	GLOBAL MODEL PARAMETERS (Note 5)
+#	GLOBAL MODEL PARAMETERS
 #	================================
 # 1. switch for flat-earth-transform
 # 2. gradient resolution [%] of vp, vs, and ro (density), if <= 0, then default
-#    values (depending on wave length at cut-off frequency) will be used
+#    values of 0.1 percent are used. 1 enables flattening, 0 disables it.
 #------------------------------------------------------------------------------
 0
 0  0  0
@@ -229,8 +241,10 @@
 #	                LAYERED EARTH MODEL
 #       (SHALLOW SOURCE + UNIFORM DEEP SOURCE/RECEIVER STRUCTURE)
 #	=========================================================
-# 1. number of data lines of the layered model (source site) 
+# 1. number of data lines of the layered model (source site)
 #------------------------------------------------------------------------------
+#    Columns: row, depth (km), Vp, Vs (km/s), density (g/cm^3), Qp, Qs.
+#    Duplicate depths mark jumps. The last row defines the half-space.
 30
 1  0.00  5.8000  3.4600  2.6000  927.34  599.99
 2  20.00  5.8000  3.4600  2.6000  927.34  599.99
@@ -272,7 +286,7 @@
 #    Note: if the number = 0, then the receiver site is the same as the
 #          source site, else different receiver-site structure is considered.
 #          please be sure that the lowest interface of the receiver-site
-#          structure given given below can be found within the source-site
+#          structure given below can be found within the source-site
 #          structure, too.
 #
 #------------------------------------------------------------------------------

@@ -11,8 +11,8 @@ requires gfortran; compiled executables also need their platform runtime
 libraries. A successful `import pygrnwang` alone does not demonstrate that
 a backend executable can run.
 
-On Linux and macOS, check `<environment>/bin/<solver>.bin` first. QSEIS2027,
-QSSP2027 and QSEIS2025 builders also look in `pygrnwang/exec/` if the
+On Linux and macOS, check `<environment>/bin/<solver>.bin` first. The QSEIS2027
+and QSSP2027 builders also look in `pygrnwang/exec/` if the
 environment copy is missing. An older executable in the environment takes
 precedence, so check its version after upgrading. For other backends, a
 working command-line wrapper alone does not guarantee that the builder can
@@ -52,7 +52,7 @@ wave-propagation model and regenerate tables after a change.
 | Missing or incompatible QSSP spectra | Use `cal_spec=True` for the first build and after changing spectral inputs. For QSSP2027, preserve the receiver batches and their order when reusing spectra. |
 | QSSP2027 reports `harmonic tolerance unmet` | Inspect the affected frequencies in `GreenSpec/<source>/<first receiver>/qssp2027.log`. Check the degree ceiling and path filter, then compare waveforms after refinement. The solver keeps the output. |
 | Coincident point-source warning | Keep the zero-distance node at the source depth out of the interpolation. Its truncated value depends on the cutoff. |
-| Missing SPGRN2012 `tp_table.bin` | Check the final table-writing step, the model and the actual distance grid |
+| Missing `tp_table.bin` or `ts_table.bin` | Check the depth pair under the library root for QSEIS2027 or under `GreenFunc` for QSSP2027. Verify the model and distance grid before [rebuilding the tables](taup.md). |
 | Unexpected array size/reshape error | Check native sampling, actual distance grid, matching metadata and completed conversion |
 | No signal in selected time window | Check native start time, phase arrival, source mechanism, output band and component |
 | Non-finite or implausible result | Inspect executable logs, model material, source normalization and numerical convergence |
@@ -72,9 +72,10 @@ after a change to the model or solver, see [resuming a calculation](parallel.md#
 travel-time calculation (`shift=False`). This is expected. A TauP first
 arrival of `NaN` means the phase query did not supply a usable arrival.
 
-A trace beginning at index zero does not necessarily begin at source
-origin: QSEIS, SPGRN and QSSP have different time-reduction conventions.
-Check [time origin](../conventions.md#time-origin-reduction-and-arrivals).
+In the [first library](../first-library.md), sample zero is the source
+origin for QSEIS2027 (`time_reduction_velo=0`) and eight seconds before it
+for QSSP2027 (`time_reduction=-8`). Check the [time origin](../conventions.md#time-origin-reduction-and-arrivals)
+before comparing records.
 Avoid combining `before_p` and `pad_zeros`. Validate `shift=True` against
 a direct computation before using its piecewise resampling for scientific
 measurements.
@@ -89,20 +90,13 @@ nearly identical amplitudes around a broad peak.
 
 ## Known implementation limitations
 
-**QSEIS06 derivative libraries.** The finite-difference reader requires
-the extra spatial samples and metadata produced by
-`pre_process_qseis06_strain_rate`. An ordinary `pre_process_qseis06`
-library cannot replace it. The reader selects binary or ASCII files
-independently for each component. The derivative
-tensor rotation uses `-az_deg` while the QSEIS2025 direct reader uses
-`+az_deg`; compare signs against an independently checked calculation
-rather than assuming equivalence. For new tensor calculations, see the [QSEIS2027 manual](../backends/qseis2027.md).
-Check derivative convergence and signs separately.
-
-**QSEIS2025 template comments.** Some legacy input-template descriptions
-swap the strain/stress labels on `e*`/`s*` filenames. The current Fortran
-calculation and Python reader use `e*` for strain and `s*` for stress.
-Follow the observable table in the tutorial and the actual output routine.
+**Tensor orientation and file names.** For [QSEIS2027](../backends/qseis2027.md),
+enable the third output group for strain (`e*`) or the fourth for stress
+(`s*`). Use `rotate=True` in both 2027 readers and check the six-component
+order and units in the [reading guide](reading.md). For legacy QSEIS06
+finite-difference libraries, check offset samples and rotation signs
+separately. The derivative reader uses `-az_deg` and the QSEIS2025 direct
+reader uses `+az_deg`.
 
 **EDGRN source-depth sampling.** The backend requires at least two source
 depth samples; the static tutorial builds 10 and 11 km while demonstrating
@@ -110,18 +104,14 @@ a query at 10 km. A single-depth request does not make that Fortran
 constraint disappear.
 
 **MPI postprocessing.** Wait for all ranks to finish before starting a
-second stage or converting outputs. Rank 0 writes SPGRN metadata and
-SPGRN2012 travel-time tables. See [parallel runs](parallel.md) for task
+second stage or converting outputs. See [parallel runs](parallel.md) for task
 group sizing, retries and the limits of local validation.
 
-**Direct QSSP convenience calls.** `read_by_qssp` writes the supplied
-source coordinates. Its default directory key includes the geometry,
-focal mechanism and output flags. Reuse verifies the input fingerprint
-and output shape. Force recomputation after replacing the underlying
-spectra under the same names. By default the direct reader advances traces
-by half the source duration, rounded to whole samples. A duration of two
-sample intervals therefore advances the trace by one sample. Set
-`center_source=False` to retain native timing as in `seek_qssp2020`.
+**QSSP2027 sampling.** The waveform reader keeps `time_reduction` as the
+native start time. For a record with `time_window=124` and
+`sampling_interval=4`, expect 32 samples including both endpoints.
+When the window spans an exact half-integer number of intervals, the
+solver rounds the interval count up before adding the last sample.
 
 **Boundary queries and reuse.** Query inside the computed grid. Readers
 handle out-of-range requests differently. QSSP2027 checks signatures for

@@ -1,35 +1,97 @@
-# Optional QSSP2027 basis6 decay_limit analytic_decay
+# QSSP2027 | Spherical Earth, point source, three stations
+# Read records in order. Keep # in column 1 and quote paths and station IDs.
+# Depth is positive downward from the reference sphere. SI units apply to
+# physical outputs. Distances in the radial model are given in km.
+#
+# 1. Optional control line: QSSP2027 basis decay_limit analytic [tolerance]
+# basis = 0 synthesizes the sources below, 1 returns six unit tensor responses,
+# 2 uses four independent source combinations for a compact meridional basis.
+# Modes 1 and 2 need one type-1 tensor and no forces. Mode 2 needs a source
+# at (0,0) and stations at (nonnegative angular distance in degrees, 0).
+# decay_limit > 0 controls radial attenuation truncation. Increase it to
+# retain weaker contributions. analytic = 1 uses analytic decay integration,
+# 0 selects numerical integration. The optional tolerance is in [0,1).
+# With an automatic spectral bound it defaults to 1e-4, otherwise to 0.
+# Positive tolerance enables adaptive degree tests. Zero disables those
+# tests. Check convergence for your observable and source-receiver geometry.
 QSSP2027 1 24 1
-# Receiver depth (km), spectral window and dt (s), fmax (Hz), slowness (s/km)
+# 2. Receiver depth (km). For several depths replace this line with
+# MULTI N and N depth/prefix records as illustrated in qssp_multi.inp.
 3.0
+# 3. Spectral window (s), output interval (s). Both must be positive.
+# Here 64 samples span 252 s. FFT period = 256 s, df = 1/256 Hz.
 252 4
+# Upper frequency (Hz). The Nyquist bin is zero. Keep a positive bin.
 0.0625
+# Maximum horizontal slowness (s/km). Zero requests automatic estimation.
 0.3
+# Time alias suppression in (0,1). Values outside reset to exp(-1).
+# Reducing it damps wraparound but amplifies late-time roundoff.
 0.01
+# Turning-depth filter: switch, shallow limit, deep limit (km).
+# 0 disables it. For 1 use deepest receiver <= shallow < deep.
 0 0 6371
+# Reference radius (km), free-surface switch (1 on, 0 off).
 6371 1
+# Self-gravity cutoffs: frequency (Hz), degree. Both zero disables
+# coupling. Set both positive to retain it at low frequencies/degrees.
 0 0
+# Spheroidal (P-SV), toroidal (SH), degree controls Lmin and Lmax.
+# Enable at least one family. Positive Lmin bounds the decay search for
+# the baseline cutoff. Zero estimates it automatically. Neither value
+# sets the first term summed. Positive Lmax must be >= max(12,Lmin).
+# For automatic bounds use 1 1 0 0 and set maximum slowness above to 0.
+# The small fixed bounds here illustrate the file format.
 1 1 60 800
-# One source depth (km), radius (km), file stem, calculate spectra
+# 4. Number of source depths, existing spectrum directory with final slash.
+# MULTI uses the spectrum prefixes specified with each receiver depth.
+# Follow with one record per depth, in increasing depth order.
 1 './'
+# Depth (km), source radius (km, 0 = point), file stem, compute flag.
+# 1 calculates spectra. Use 0 only for matching, previously saved spectra.
 10 0 'green' 1
-# Earthquake count and type. Unit basis ignores the six placeholder components.
+# 5. Earthquake count, source format (1 tensor, 2 strike/dip/rake).
+# Format 1: scale (N m), Mrr Mtt Mpp Mrt Mrp Mtp, latitude, longitude,
+# depth (km), origin time (s), duration (s), source-time function key.
+# Local axes r, theta, phi point up, south, east. Coordinates are degrees.
+# Format 2: replace scale and six components by M0 (N m) and three angles
+# (degrees). In basis mode the six supplied components are placeholders.
+# Key 0: unit-area squared sine over the duration. Positive n: Brune
+# response of order n with duration as its time constant.
 1 1
 1 1 0 0 0 0 0 0 0 10 0 16 0
-# Single forces
+# Number of single forces. For each, give impulse scale (N s), east,
+# north, up components, latitude, longitude, depth, onset, duration, key.
 0
-# Eleven selectors, prefix, time window, HP, LP, slowness filter
+# 6. Eleven output switches (1 on, 0 off), in this order:
+# displacement, velocity, acceleration, strain, strain rate, stress,
+# stress rate, rotation, rotation rate, gravitation vector, gravity change.
+# Here the requested fields are displacement (m) and stress (Pa).
 1 0 0 0 0 1 0 0 0 0 0
+# Output prefix. In MULTI the per-depth waveform prefixes take precedence.
 'syn_'
+# Output window (s), at most the spectral window. 0:4:124 gives 32 samples.
 124
+# Filter records: nhpf f1 ilph, then nlpf f2 ihph (frequencies in Hz).
+# nhpf > 0 applies a band-pass with 0 < f1 < f2 even when nlpf = 0.
+# nlpf > 0 applies a low-pass at f2. Order 0 disables that stage.
+# ilph controls the LOW-PASS phase and ihph the BAND-PASS phase.
+# Use 1 for causal or 2 for forward/backward. Set both flags explicitly.
 0 0 1
 0 0 1
+# Lower and upper synthesis slowness (s/km). This is a separate filter
+# from the spectral upper bound above. Check both when changing the band.
 0 0.3
+# 7. Station count, then latitude (deg), longitude (deg), station ID and
+# time reduction (s) for each. Zero here gives a common time origin.
 3
 2.697965 0 'R1' 0
 5.395930 0 'R2' 0
 8.093894 0 'R3' 0
-# Tutorial AK135 model. Row count, physical dispersion and isothermal flag
+# 8. Model row count, physical dispersion (1 on), isothermal air (1 on).
+# Each row: index, depth (km), Vp and Vs (km/s), density (g/cm^3), Qp, Qs.
+# Duplicate a depth to represent a discontinuity. Vs = 0 denotes a fluid.
+# This example uses AK135 velocities and density with constant Qp and Qs.
 138 0 0
 1  0.0  5.8  3.46  2.6  600.0  300.0
 2  20.0  5.8  3.46  2.6  600.0  300.0

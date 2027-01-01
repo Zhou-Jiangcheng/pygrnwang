@@ -19,12 +19,13 @@
 - [建立和读取格林函数库](first-library.md)
 - [QSEIS2027 分层半空间](qseis2027.md) · [推导](qseis2027-derivation.md)
 - [QSSP2027 球形地球](qssp2027.md) · [推导](qssp2027-derivation.md)
-- [EDGRN/EDCMP 静态形变](edgrn-edcmp.md)
+- [静态形变](edgrn-edcmp.md) · [EDGRN 推导](edgrn-derivation.md) · [EDCMP 推导](edcmp-derivation.md)
 - [地球模型](models.md)
 :::
 
 :::{grid-item-card} 使用指南
 
+- [QSEIS2027 与 QSSP2027 对比](backend-comparison.md)
 - [分量、单位与时间](conventions.md)
 - [并行建库](parallel.md)
 - [存储格式](storage.md)
@@ -48,7 +49,7 @@
 
 **动态计算**推荐在分层半空间中使用 [QSEIS2027](qseis2027.md)，在球形地球模型中使用 [QSSP2027](qssp2027.md)。两者均可一次计算多个接收深度，并直接写入 `float32` 二进制波形。
 
-**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 或 QSSP2020 开展新的动态计算。复现旧结果时可查阅[后端对比](backend-comparison.md)。
+**不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 或 QSSP2020 开展新的动态计算。已有格林函数库可查阅[后端迁移说明](backends.md)。
 
 ```{toctree}
 :caption: 入门
@@ -58,6 +59,7 @@
 安装与环境配置 <installation>
 选择计算后端 <backends>
 建立和读取格林函数库 <first-library>
+区域波形算例 <quickstart>
 QSEIS2027 <qseis2027>
 QSSP2027 <qssp2027>
 EDGRN/EDCMP <edgrn-edcmp>
@@ -70,6 +72,8 @@ EDGRN/EDCMP <edgrn-edcmp>
 
 QSEIS2027 <qseis2027-derivation>
 QSSP2027 <qssp2027-derivation>
+EDGRN <edgrn-derivation>
+EDCMP <edcmp-derivation>
 ```
 
 ```{toctree}

@@ -35,7 +35,7 @@ Use **EDGRN/EDCMP for static deformation** and **QSEIS2027 or QSSP2027 for dynam
 - **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/guides/reading.html). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.
 - **Binary libraries.** QSEIS2027 and QSSP2027 write `float32` waveforms directly. Readers and synthesis return `float32` arrays. Propagation and gravity integration use double precision.
 
-These backends build on Rongjiang Wang’s Fortran programs. QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. See the [earlier examples](examples/README.md) to reproduce existing results.
+These backends build on Rongjiang Wang’s Fortran programs. QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. The [regional examples](examples/README.md) compare [QSEIS2027 and QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html) at the same stations.
 
 ## Quick install
 
@@ -268,4 +268,6 @@ Cite the methods you used and record the software version. The [citation guide](
 
 ### EDGRN / EDCMP
 
-- Wang, R. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.
+See the mathematical derivations for [EDGRN](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn-derivation.html) and [EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/backends/edcmp-derivation.html).
+
+- Wang, R., Lorenzo-Martín, F., & Roth, F. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.
