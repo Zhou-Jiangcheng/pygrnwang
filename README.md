@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://zhou-jiangcheng.github.io/pygrnwang/"><img src="./docs/_static/pygrnwang.svg" alt="pygrnwang" width="380" /></a>
+  <a href="https://zhou-jiangcheng.github.io/pygrnwang/"><img src="https://zhou-jiangcheng.github.io/pygrnwang/_static/pygrnwang.svg" alt="pygrnwang" width="380" /></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang"><img alt="Code size" src="https://img.shields.io/github/languages/code-size/Zhou-Jiangcheng/pygrnwang" /></a>
   <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/actions/workflows/docs.yml"><img alt="Documentation" src="https://img.shields.io/github/actions/workflow/status/Zhou-Jiangcheng/pygrnwang/docs.yml?label=docs" /></a>
   <a href="https://zhou-jiangcheng.github.io/pygrnwang/installation.html"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9%2B-3776AB" /></a>
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/Zhou-Jiangcheng/pygrnwang" /></a>
+  <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Zhou-Jiangcheng/pygrnwang" /></a>
 </p>
 
 <h2 align="center">
@@ -14,7 +14,7 @@
 </h2>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a><br />
+  <strong>English</strong> · <a href="https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/README.zh-CN.md">简体中文</a><br />
   <a href="https://zhou-jiangcheng.github.io/pygrnwang/">English documentation</a> ·
   <a href="https://zhou-jiangcheng.github.io/pygrnwang/zh/">中文手册</a> ·
   <a href="https://zhou-jiangcheng.github.io/pygrnwang/changelog.html">Changelog</a>
@@ -22,25 +22,31 @@
 
 ## Features
 
-Use **EDSTAT2027 or EDGRN/EDCMP for static deformation** and **QSEIS2027 or QSSP2027 for dynamic calculations**. [Finite faults](docs/backends/finite-fault.md) share one synthesis interface across EDSTAT2027, QSEIS2027 and QSSP2027. For a given Earth model, source depth and receiver grid, reuse the library to change the focal mechanism or azimuth.
+Use **EDSTAT2027 or EDGRN/EDCMP for static deformation** and **QSEIS2027 or QSSP2027 for dynamic calculations**. [Finite faults](https://zhou-jiangcheng.github.io/pygrnwang/backends/finite-fault.html) share one synthesis interface across EDSTAT2027, QSEIS2027 and QSSP2027. For a given Earth model, source depth and receiver grid, reuse the library to change the focal mechanism or azimuth.
 
 | Recommended solver | Earth model | Worked example | Standalone Fortran |
 | --- | --- | --- | --- |
-| [EDSTAT2027](docs/backends/edstat2027.md) | Static elastic half-space | [Full moments and forces](examples/edstat2027.py) | [Fortran](fortran_src_codes/edstat2027_src/) |
-| [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html) | Layered elastic half-space | [Static displacement at three stations](examples/edgrn_edcmp.py) | [EDGRN](fortran_src_codes/edgrn2.0_src/) · [EDCMP](fortran_src_codes/edcmp2.0_src/) |
-| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-en.pdf) |
-| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-en.pdf) |
+| [EDSTAT2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/edstat2027.html) | Static elastic half-space | [Full moments and forces](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/examples/edstat2027.py) | [Fortran](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/fortran_src_codes/edstat2027_src) |
+| [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html) | Layered elastic half-space | [Static displacement at three stations](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/examples/edgrn_edcmp.py) | [EDGRN](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/fortran_src_codes/edgrn2.0_src) · [EDCMP](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/fortran_src_codes/edcmp2.0_src) |
+| [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](https://zhou-jiangcheng.github.io/pygrnwang/_static/manuals/QSEIS2027-en.pdf) |
+| [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](https://zhou-jiangcheng.github.io/pygrnwang/_static/manuals/QSSP2027-en.pdf) |
 
 - **Static deformation.** EDGRN computes static Green’s functions. EDCMP uses them to calculate displacement, strain, stress and tilt from fault slip.
 - **Multiple receiver depths.** QSEIS2027 and QSSP2027 share propagation calculations across receiver depths. Run jobs sequentially or [in parallel with multiprocessing or MPI](https://zhou-jiangcheng.github.io/pygrnwang/guides/parallel.html).
 - **Waveform synthesis.** Supply a moment tensor or a double couple to [`read_syn`](https://zhou-jiangcheng.github.io/pygrnwang/guides/reading.html). QSSP2027 supports 11 observable families. Its compact basis stores 10 traces for displacement and 20 for stress.
 - **Binary libraries.** QSEIS2027 and QSSP2027 write `float32` waveforms directly. Readers and synthesis return `float32` arrays. Propagation and gravity integration use double precision.
 
-These backends build on Rongjiang Wang’s Fortran programs. QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. The [regional examples](examples/README.md) compare [QSEIS2027 and QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html) at the same stations.
+These backends build on Rongjiang Wang’s Fortran programs. QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. The [regional examples](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/examples/README.md) compare [QSEIS2027 and QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html) at the same stations.
 
 ## Quick install
 
-The examples require pygrnwang 4.0.0 or later. Activate a Python 3.9+ environment with Git and `gfortran` on your path, then install from source.
+To install the release used in these examples, activate a Python 3.9+ environment and run
+
+```bash
+python -m pip install "pygrnwang==4.0.0"
+```
+
+A matching wheel includes the compiled solvers. If pip selects the source distribution, you need `gfortran`. To work with the examples in a Git checkout, install from source instead.
 
 ```bash
 git clone https://github.com/Zhou-Jiangcheng/pygrnwang.git
@@ -245,6 +251,10 @@ For full wavefields, QSSP2027 estimates truncation error at each frequency from 
 At equal depth and positive distance, the fitted reference is evaluated in the Abel limit. With a mixed grid the solver processes the coincident node separately.
 
 After upgrading to spectral revision 3, rerun preprocessing. For automatic bounds or adaptive truncation, recompute spectra with `cal_spec=True`. With fixed bounds and zero tolerance, resynthesize same-depth point-source traces and any traces predating the zero-distance and adaptive summation updates. Use `cal_spec=False, check_finished=False` only with compatible radial spectra. See [Sections 7 and 9–10 of the derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) for the numerical methods and [Section 18 of the manual](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) for library upgrades.
+
+## Licenses
+
+See the [Python package license](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/LICENSE) and the licenses included with [QSEIS2027](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/qseis2027_src/LICENSE) and [QSSP2027](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/qssp2027_src/LICENSE).
 
 ## Contact
 

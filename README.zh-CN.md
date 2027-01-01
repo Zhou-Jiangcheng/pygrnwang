@@ -40,7 +40,13 @@
 
 ## 快速安装
 
-以下示例需要 pygrnwang 4.0.0 或更高版本。请激活 Python 3.9 或更高版本的环境，确认可调用 Git 和 `gfortran`，再从源码安装。
+要安装下列示例使用的版本，请激活 Python 3.9 或更高版本的环境并运行
+
+```bash
+python -m pip install "pygrnwang==4.0.0"
+```
+
+匹配平台的 wheel 已包含编译好的求解器。若 pip 选择源码包，则需要 `gfortran`。如需在 Git 仓库中运行算例，可按以下步骤从源码安装。
 
 ```bash
 git clone https://github.com/Zhou-Jiangcheng/pygrnwang.git
@@ -245,6 +251,10 @@ print(disp.shape, disp.dtype, time_s[[0, -1]])
 同深度、非零震中距时，求解器通过 Abel 极限计算拟合的参考项。若网格还包含与点源重合的节点，程序会单独处理该节点。
 
 升级至 `spectral_revision=3` 后，请重新预处理。自动估算或自适应截断时，设置 `cal_spec=True` 重算频谱。固定截断且容差为零时，请重新合成与点源同深度的波形，以及零震中距修正和自适应求和更新前的波形。仅当径向谱兼容时，才可设置 `cal_spec=False, check_finished=False` 复用频谱。数值方法见[数学推导第 7、9–10 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html)，旧库迁移见[手册第 18 节](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html)。
+
+## 许可证
+
+请参阅 [Python 包的许可证](LICENSE)以及随 [QSEIS2027](fortran_src_codes/qseis2027_src/LICENSE) 和 [QSSP2027](fortran_src_codes/qssp2027_src/LICENSE) 提供的许可证。
 
 ## 联系与反馈
 

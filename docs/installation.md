@@ -17,7 +17,7 @@ Check that the published version supports the solver you need. In an activated e
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install pygrnwang
+python -m pip install --upgrade "pygrnwang>=4.0.0"
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
@@ -66,7 +66,7 @@ If the linker cannot find `crt2.o` or `default-manifest.o` with Conda
 gfortran 16.2.0 build 4 on Windows, use the 15.2.0 build above and reinstall
 the checkout.
 
-`setuptools>=77` is required for source builds; pip installs the build requirements in its isolated build environment. The setup hook compiles nine Fortran executables. An editable installation makes Python source changes visible without reinstalling; changes to Fortran still require rebuilding.
+`setuptools>=77` is required for source builds; pip installs the build requirements in its isolated build environment. The setup hook compiles ten Fortran executables, including EDSTAT2027, QSEIS2027 and QSSP2027. An editable installation makes Python source changes visible without reinstalling; changes to Fortran still require rebuilding.
 
 On Windows, keep the Conda environment activated when running Python. For a non-interactive import check, run
 

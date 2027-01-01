@@ -17,7 +17,7 @@ python -m pip install .\pygrnwang-4.0.0-cp312-cp312-win_amd64.whl
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install pygrnwang
+python -m pip install --upgrade "pygrnwang>=4.0.0"
 python -c "import pygrnwang; print(pygrnwang.__version__)"
 ```
 
@@ -60,7 +60,7 @@ python -m pip install -e .
 
 若 Windows 上的 Conda gfortran 16.2.0 build 4 在链接阶段找不到 `crt2.o` 或 `default-manifest.o`，请使用上面的 15.2.0 构建并重新安装源码。
 
-源码构建要求 `setuptools>=77`，pip 会处理隔离构建依赖。安装过程中将编译九个 Fortran 程序；修改 Fortran 后需要重新构建。
+源码构建要求 `setuptools>=77`，pip 会处理隔离构建依赖。安装过程中将编译十个 Fortran 程序，包括 EDSTAT2027、QSEIS2027 和 QSSP2027。修改 Fortran 后需要重新构建。
 
 Windows 下必须在已激活的 Conda 环境中运行，以便找到数值库和编译器的 DLL。如需非交互地检查导入，可运行下面的命令。
 
