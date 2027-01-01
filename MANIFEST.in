@@ -1,0 +1,11 @@
+include LICENSE README.md README.zh-CN.md
+include pygrnwz/exec/TauP.jar pygrnwz/java/PygrnwzTauPBatch.java
+recursive-include fortran_src_codes/edstat2027_src *.f *.h *.inp Makefile
+recursive-include fortran_src_codes/qseis2027_src *.f *.h *.inp Makefile LICENSE
+recursive-include fortran_src_codes/qssp2027_src *.f *.inp Makefile LICENSE
+include tests/*.py examples/*.py examples/README.md
+include docs/*.md docs/conf.py docs/requirements.txt docs/zh/*.md docs/zh/conf.py
+include docs/backends/*.md docs/guides/*.md docs/_templates/*.html
+include docs/_static/custom.css docs/_static/models/model-ak135fc.nd
+include docs/_static/comparisons/2027/*.png docs/_static/comparisons/2027/waves.npz
+include docs/_static/comparisons/2027/comparison.json

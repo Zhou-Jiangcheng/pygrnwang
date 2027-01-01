@@ -1,0 +1,6 @@
+*.f linguist-vendored
+*.h linguist-vendored
+*.jar binary
+*.npz binary
+*.pdf binary
+*.png binary

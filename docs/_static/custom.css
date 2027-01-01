@@ -1,0 +1,69 @@
+/* Match the PyGRT manual's Read the Docs layout and palette. */
+.wy-nav-content { max-width: 950px; }
+.wy-side-nav-search, .wy-nav-top {
+  background-color: #e5e1ff;
+  color: #17283b;
+}
+.wy-side-nav-search > a, .wy-nav-top a { color: inherit; }
+.wy-side-nav-search input[type="text"] { border-color: #aba6d6; }
+.wy-breadcrumbs > li.language-switch { float: right; margin-left: .75rem; }
+.manual-languages {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  border: 1px solid #d5dbe2;
+  border-radius: .35rem;
+  font-size: .84rem;
+  line-height: 1.3rem;
+  padding: .12rem .5rem;
+  white-space: nowrap;
+}
+.manual-languages [aria-current] { color: #596678; }
+.manual-languages > :last-child { border-left: 1px solid #d5dbe2; padding-left: .5rem; }
+.manual-languages a:hover, .manual-languages a:focus-visible { text-decoration: underline; }
+.rst-content figure.align-center { margin: 1.75rem auto; }
+.rst-content figure.align-center img { margin-bottom: .65rem; }
+.rst-content .sd-card-body ul { margin-bottom: 0; }
+.rst-content .sd-card-body li { margin-bottom: .32rem; }
+.rst-content .sd-card-title { font-size: 1.1rem; }
+.rst-content .highlight {
+  background: #edfecb;
+  max-height: 400px;
+  overflow: auto;
+}
+.rst-content .highlight pre { background: transparent; }
+/* Keep hidden MathML within the width of its visible inline formula. */
+.rst-content span.math mjx-assistive-mml { max-width: 100%; }
+/* Let the outer box scroll wide equations, including their numbers. */
+.rst-content div.math {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.rst-content div.math mjx-container[display="true"] {
+  overflow: visible;
+  min-width: min-content;
+}
+.rst-content .wy-table-responsive table td,
+.rst-content .wy-table-responsive table th { white-space: normal; }
+.rst-content :is(p, li, dt, dd, th, td, h1, h2, h3) { overflow-wrap: anywhere; }
+.rst-content code.xref { overflow-wrap: anywhere; }
+.rst-content dl dt { font-weight: normal; }
+/* Override the theme's 80% minimum column width for API descriptions. */
+html.writer-html5 .rst-content dl.field-list { grid-template-columns: max-content minmax(0, 1fr); }
+@media (max-width: 600px), (min-width: 769px) and (max-width: 1024px) {
+  html.writer-html5 .rst-content dl.field-list { display: block; }
+  html.writer-html5 .rst-content dl.field-list > dt { padding: 0 0 .5rem; }
+  html.writer-html5 .rst-content dl.field-list > dd { margin: 0 0 1em .5rem; }
+  .rst-content dd { margin-inline-start: .75rem; }
+}
+@media (max-width: 480px) {
+  .wy-nav-content-wrap .wy-nav-content { padding: 1.2rem 1rem; }
+  .manual-languages [aria-current] { display: none; }
+  .manual-languages > a:last-child { border: 0; padding: 0; }
+  .rst-content h1 { font-size: 1.55rem; }
+}
+@media print {
+  .language-switch { display: none !important; }
+  .rst-content .highlight { max-height: none; overflow: visible; }
+}

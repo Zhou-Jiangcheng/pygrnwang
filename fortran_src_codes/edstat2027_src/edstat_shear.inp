@@ -1,0 +1,30 @@
+# EDSTAT2027 shear dislocations, all positions in m, N/E/down.
+# RUN builds and applies three potency tables. For SYNTH omit the block
+# between the table path and the receiver layout. For BUILD end at model.
+EDSTAT2027 RUN SHEAR
+'./'
+# Receiver depth, distance grid, source depth grid, sampling parameter
+0
+121 0 12000
+5 5900 6300
+16
+# Count then index, depth, Vp, Vs, density (SI).
+4
+1     0 5200 3000 2500
+2  4000 5200 3000 2500
+3  4000 6000 3464 2700
+4 12000 6000 3464 2700
+# Receiver profile: 1, count, endpoints in (N,E).
+1
+11
+(0,0) (10000,0)
+# Output directory, displacement/strain/stress/tilt switches and names.
+'./'
+1 1 1 1
+'shear.disp' 'shear.strain' 'shear.stress' 'shear.tilt'
+# Number of rectangles. Each row gives id, slip, north/east/depth of
+# upper corner, length, width, strike, dip and rake (degrees).
+# With zero length AND width the second value is potency (m^3).
+2
+1 1e6 0 0 6000 0 0 20 50 70
+2 0.7 120 400 6010 420 150 70 40 -90

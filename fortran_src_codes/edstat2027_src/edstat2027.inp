@@ -1,0 +1,39 @@
+# EDSTAT2027 | All lengths are metres. Paths are relative to the working
+# directory. Enclose paths in single quotes. Create directories beforehand.
+# Header: EDSTAT2027 task basis
+# RUN = build tables and synthesize. BUILD = stop after model.
+# SYNTH = reuse tables, skip grid and model, go to receiver layout.
+# FULL = arbitrary symmetric moment tensors and point forces in N,E,down.
+EDSTAT2027 RUN FULL
+# Existing directory for the six Green tables, including final slash.
+'./'
+# BUILD/RUN only: receiver depth, radius grid (count min max),
+# source depth grid (count min max), positive wavenumber oversampling.
+# Include every source and range. A coincident point is singular.
+0
+101 0 10000
+5 5900 6300
+16
+# Number of model rows. Each row: index depth Vp[m/s] Vs[m/s] rho[kg/m^3].
+# Duplicate an interface depth to specify the values on its two sides.
+4
+1     0 5200 3000 2500
+2  4000 5200 3000 2500
+3  4000 6000 3464 2700
+4 12000 6000 3464 2700
+# RUN/SYNTH only: 0 = count then (north,east) pairs. For a line use
+# 1 then count then two endpoint pairs. For a grid use 2 followed by
+# two rows: nNorth minNorth maxNorth and nEast minEast maxEast.
+0
+3
+(0,0) (3000,4000) (0,10000)
+# Output directory, flags (disp strain stress tilt), four filenames.
+'./'
+1 1 1 1
+'edstat.disp' 'edstat.strain' 'edstat.stress' 'edstat.tilt'
+# POINTS count. Per source use MT N E D Mnn Mne Mnd Mee Med Mdd [N m]
+# or FORCE N E D Fn Fe Fd [N]. BOTH takes N E D, six moments, three forces.
+# Only one copy of each off-diagonal tensor entry is needed.
+POINTS 2
+MT 0 0 6000 1e15 -4e15 -3e15 2e15 5e15 1e15
+FORCE 0 0 6100 -1e11 3e11 -1e11
