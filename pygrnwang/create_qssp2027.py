@@ -36,6 +36,21 @@ ANGULAR_SYNTHESIS = "kummer-v4"
 SPECTRAL_REVISION = 3
 
 
+def resolve_source_shape(source_radius, source_shape=None):
+    """Return the canonical angular window and enforce its size in km."""
+    if (isinstance(source_radius, bool) or not isinstance(source_radius, Real)
+            or not math.isfinite(source_radius) or source_radius < 0):
+        raise ValueError("source_radius must be finite and nonnegative (km)")
+    if source_shape is None:
+        return "point" if source_radius == 0 else "disk"
+    if not isinstance(source_shape, str) or source_shape.lower() not in ("point", "disk", "gaussian"):
+        raise ValueError("source_shape must be 'point', 'disk', 'gaussian' or None")
+    shape = source_shape.lower()
+    if (shape == "point") != (source_radius == 0):
+        raise ValueError("source_radius must be zero for a point and positive for a disk or Gaussian")
+    return shape
+
+
 def resolve_harmonic_tolerance(max_slowness, min_harmonic, max_harmonic, harmonic_tolerance=None):
     """Validate the spectral controls and resolve the optional relative tolerance.
 
@@ -86,6 +101,9 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
     model = (root / "qssp2027_model.dat").read_text(encoding="ascii")
     src = f"{source:.2f}"
     controls = _harmonic_field(info)
+    shape = resolve_source_shape(info["source_radius"], info.get("source_shape"))
+    # Preserve both historical headers and keys for point and cap windows.
+    window = " GAUSSIAN" if shape == "gaussian" else ""
     rows = [
         f"QSSP2027 1 {info['expos']:.17g} {int(info['analytic_decay'])}{controls}",
         f"MULTI {len(depths)}",
@@ -106,6 +124,8 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
     # The spectrum depends on the ordered receiver set. Wavelet, stations
     # and requested output components enter only during synthesis.
     signature = "\n".join((GRAVITY_INTEGRAL, header, model))
+    if window:
+        signature += f"\nwindow-v1{window}"
     if controls:
         signature += f"\nautomatic-v{SPECTRAL_REVISION}"
     spectral_key = hashlib.sha256(signature.encode("ascii")).hexdigest()
@@ -127,7 +147,7 @@ def _input_text(root, source, depths, info, cal_spec=True, spec_only=False):
     trace_key = hashlib.sha256(
         (spectral_key + ":float32-9:" + ANGULAR_SYNTHESIS + ":" + tag + body).encode("ascii")
     ).hexdigest()
-    return f"{header} {int(cal_spec)}\n{body}{model}", spectral_key, trace_key
+    return f"{header} {int(cal_spec)}{window}\n{body}{model}", spectral_key, trace_key
 
 
 def _write_input(folder, text, cal_spec, spec_only):
@@ -310,13 +330,19 @@ def call_qssp2027(event_depth, receiver_depth, path_green, check_finished=False,
             raise RuntimeError(read_failure_log(job) or "QSSP2027 failed")
         # A previous executable may parse the same input while using a
         # different stopping rule or an uncorrected equal-radius kernel.
-        if controls or same_depth:
+        gaussian = resolve_source_shape(info["source_radius"], info.get("source_shape")) == "gaussian"
+        if controls or same_depth or gaussian:
+            window_supported = False
             revision = f"QSSP2027 spectral revision {SPECTRAL_REVISION}"
             supported = False
             with log.open(encoding="utf-8") as stream:
                 for line in stream:
                     supported |= line.strip() == revision
+                    window_supported |= line.strip() == "QSSP2027 source window GAUSSIAN"
                     unmet += "WARNING: harmonic tolerance unmet" in line
+            # Older executables ignore the fifth field and silently calculate a cap.
+            if gaussian and not window_supported:
+                raise RuntimeError("Rebuild QSSP2027 with GAUSSIAN source window support")
             if not supported:
                 raise RuntimeError(f"Rebuild QSSP2027 with {revision} support")
         if cal_spec:

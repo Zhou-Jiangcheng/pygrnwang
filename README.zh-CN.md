@@ -22,10 +22,11 @@
 
 ## 主要功能
 
-**静态计算**推荐 EDGRN/EDCMP。**动态计算**推荐 QSEIS2027 和 QSSP2027。给定地球模型、震源深度和接收网格后，可复用同一套格林函数库，改变震源机制或方位角进行合成。
+**静态计算**推荐 EDSTAT2027 或 EDGRN/EDCMP。**动态计算**推荐 QSEIS2027 和 QSSP2027。EDSTAT2027、QSEIS2027 和 QSSP2027 共用[有限断层合成接口](docs/zh/finite-fault.md)。给定地球模型、震源深度和接收网格后，可复用同一套格林函数库，改变震源机制或方位角进行合成。
 
 | 推荐后端 | 地球模型 | 算例 | 独立 Fortran 程序 |
 | --- | --- | --- | --- |
+| [EDSTAT2027](docs/zh/edstat2027.md) | 静态弹性半空间 | [全矩张量与单力](examples/edstat2027.py) | [Fortran](fortran_src_codes/edstat2027_src/) |
 | [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/zh/edgrn-edcmp.html) | 分层弹性半空间 | [三个台站的静态位移](examples/edgrn_edcmp.py) | [EDGRN](fortran_src_codes/edgrn2.0_src/) · [EDCMP](fortran_src_codes/edcmp2.0_src/) |
 | [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027.html) · [数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qseis2027-derivation.html) | 分层半空间 | 30 km 处的六分量应力 | [仓库](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-zh.pdf) |
 | [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027.html) · [数学推导](https://zhou-jiangcheng.github.io/pygrnwang/zh/qssp2027-derivation.html) | 球形地球 | 300 km 处的三分量位移 | [仓库](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-zh.pdf) |

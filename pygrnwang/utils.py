@@ -485,7 +485,7 @@ def call_exe(path_inp, path_finished, name, cwd=None, *, binary=False):
         path_exe = os.path.join(sys.exec_prefix, "bin", name_exe)
     # A wheel can provide the native binary only in the package's exec/
     # directory, with an extensionless console launcher in bin/.
-    if name in ("qseis2025", "qseis2027", "qssp2027") and not os.path.isfile(path_exe):
+    if name in ("edgrn2", "edcmp2", "qseis2025", "qseis2027", "qssp2027") and not os.path.isfile(path_exe):
         from .wrappers import _get_binary_path
 
         path_exe = _get_binary_path(name)

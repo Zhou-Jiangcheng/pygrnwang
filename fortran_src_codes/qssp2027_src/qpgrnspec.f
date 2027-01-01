@@ -905,16 +905,8 @@ c       the inverse powers need no low-degree regularization.
       call taper(bounds,top,dw)
       dw=(w-dw)**2
       w=w**2
-      shape=1.d0
-      if(grnrr0(ig).gt.0.d0)then
-c       Same disk window as the synthesis, applied exactly once there.
-        x=cos(grnrr0(ig)/rrup(lys))
-        shape(1)=(3.d0+x)/4.d0
-        do l=2,n
-          shape(l)=(dble(2*l-1)*x*shape(l-1)
-     &             +dble(4-l)*shape(l-2))/dble(l+3)
-        enddo
-      endif
+      call qp_source_window(n,rrup(lys),grnrr0(ig),
+     &                      grn_gaussian(ig),shape)
       do m=0,2
         do l=m,top
           ll=dble(l)*dble(l+1)

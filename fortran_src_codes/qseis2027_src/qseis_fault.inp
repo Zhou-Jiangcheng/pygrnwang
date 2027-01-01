@@ -1,0 +1,62 @@
+# QSEIS2027 | finite fault in a flat layered half-space
+# Use --text. Depth here is a placeholder. Each patch supplies its depth.
+10
+# Receiver depths (km) followed by a common list of ranges (km)
+# from the north/east origin. The corresponding azimuths follow section 7.
+MULTI 2
+0 3
+0 1
+3
+4 12 21
+# Common time axis, 0.5 s samples. Do not use reduction velocity.
+0 31.5 64
+1 0
+# Difference order, tolerance, legacy radius ratio and horizontal window.
+# point 0 samples a delta at each cell centre. Optional fixed footprints
+# are gaussian sigma_km or disk radius_km, both with ratio zero.
+0
+1e-6 0 point 0
+# Full wavefield, sampling factor, time alias suppression.
+0 0 0 0
+4
+0.01
+# Free surface included, no path or phase filters.
+0
+0 0
+0
+# Shared integrated squared-sine wavelet. No instrument response.
+5 2
+(1.0, 0.0)
+0
+# no roots
+0
+# no poles
+# Suppress separate basis files. Select motion, volumetric strain,
+# strain, stress and rotation in the reference z,r,t frame.
+0 0 0 0 0 0
+'ex' 'ss' 'ds' 'cl' 'fz' 'fh'
+1 1 1 1 1
+# Selector 4, number of patches, output stem.
+# Each row gives N E depth L W strike dip rake M0 t0 nx ny Vr ah bh.
+# Top edge starts at N,E,depth. Length follows strike and width follows
+# down dip. Lengths in km, angles in degrees, moment in N m, time in s.
+# nx, ny specify midpoint counts. Vr (km/s) = 0 starts the whole patch
+# at t0. Otherwise add the travel time from (ah,bh) in fault coordinates.
+4 2 'fault'
+-2 0 8 4 2 20 42 75 1e16 0 2 2 2.5 1 0.5
+4 -3 9 2 1 35 56 -10 3e15 1.3 1 1 0 0 0
+# One azimuth per station, clockwise from north (degrees).
+1
+325 70 140
+# Flat Earth, default sublayer tolerances. Model columns are index,
+# depth (km), Vp and Vs (km/s), density (g/cm^3), Qp and Qs.
+0
+0 0 0
+5
+1  0.00  5.8 3.46 2.6 927 600
+2 20.00  5.8 3.46 2.6 927 600
+3 20.00  6.5 3.85 2.9 927 600
+4 35.00  6.5 3.85 2.9 927 600
+5 35.00  8.0 4.48 3.5 636 418
+# No separate receiver model.
+0

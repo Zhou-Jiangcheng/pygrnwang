@@ -196,7 +196,7 @@ H&\in\{u_\theta,\varepsilon_{r\theta},\varepsilon_{\theta z}\}.
 \tag{15}
 $$
 
-The azimuthal derivative follows by differentiating the first line of (15) at fixed $r$ and $z_s'$. Since $A_s'=2B_s$ and $A_d'=-B_d$,
+For $r>0$, differentiate the first line of (15) at fixed $r$ and $z_s'$. Since $A_s'=2B_s$ and $A_d'=-B_d$,
 
 $$
 g_r=\partial_r u_z,\qquad
@@ -206,7 +206,42 @@ $$
 
 The radial derivative is assembled from the last column of each table by (15). Differentiating a piecewise linear displacement interpolant would give a different radial derivative.
 
-**On the axis.** When $r_1=0$ and $z_r$ lies in the grid within $0.01\Delta z$ of a source node, `edcgrn.f` copies the second radial sample to the first at that depth. This regularizes one table entry. At exactly $r=0$, the summation sets $\theta=0$ but still divides by $r$ in (16). Avoid using tilt from such a pair. For distinct depths the smooth limit can be checked by approaching the axis from several azimuths. A point source coincident with the receiver is singular.
+### Tilt on the axis
+
+Consider one cell with $r=0$ and $z_s'\ne z_r$. A smooth scalar field of azimuthal order $m$ starts at order $r^m$ because the corresponding Bessel function satisfies $J_m(kr)=O(r^m)$. The next term is two powers higher. The vertical displacement amplitudes therefore satisfy
+
+$$
+\begin{aligned}
+u_{z,\rm ss}&=O(r^2),\\
+u_{z,\rm ds}&=D_0 r+O(r^3),\\
+u_{z,\rm cl}&=C_0+O(r^2).
+\end{aligned}
+$$
+
+Only the dip-slip term can have a nonzero first derivative on the axis. To obtain its radial derivative $D_0$ and shear strain $E_0$, use columns 10 and 7 of `edgrn.ds` at the first radius $r_1=0$. Let $\zeta_j=z_1+(j-1)\Delta z$ be the depth of node $j$. With the depth weight $b$ from (13),
+
+$$
+\begin{aligned}
+D_j&=(\partial_r u_z)_{\rm ds}(0,\zeta_j),\\
+E_j&=(\varepsilon_{zr})_{\rm ds}(0,\zeta_j),\\
+D_0&=(1-b)D_j+bD_{j+1},\\
+E_0&=(1-b)E_j+bE_{j+1}.
+\end{aligned}
+$$
+
+In (16) the limiting gradient is $(g_r,g_\theta)=D_0(A_d,-B_d)$. In the same basis the dip-slip shear amplitudes in columns 7 and 9 are equal and opposite on the axis. Rotating by (17) and using (19) gives the contribution of this cell in north and east coordinates,
+
+$$
+\begin{aligned}
+(\partial_x u_z,\partial_y u_z)&=D_0(p_2,p_5),\\
+(\varepsilon_{xz},\varepsilon_{yz})&=E_0(p_2,p_5),\\
+(\tau_x,\tau_y)&=(2E_0-D_0)(p_2,p_5).
+\end{aligned}
+$$
+
+The result is independent of the choice of azimuth. At $r=0$, `edcgrn.f` sets $\theta=0$, so `uzr` and `uzt` are $p_2D_0$ and $p_5D_0$. It forms tilt from the accumulated strains and gradients. For every $r>0$ it retains the four weights in (13) and the quotient in (16). At fixed grid spacing, the slope of the first displacement interval may differ from the tabulated derivative. Decreasing the query radius alone need not reproduce the axial result.
+
+**Limits of the table.** For $r_1>0$ the first sample is off the axis. For $r_1=0$, if $z_r$ is inside the depth grid and within $0.01\Delta z$ of a source node, EDCMP replaces that node's first radial sample with its second. An axial estimate is approximate if the table starts at positive radius or if the replaced node contributes to the interpolation. A point source at the receiver itself is singular, even if the program returns finite values. Each call to `edcgrn` issues one warning on encountering the first such axial pair.
 
 ## 6. Cartesian strain, tilt and stress
 
@@ -473,7 +508,7 @@ $$
 \tag{37}
 $$
 
-Indeed, combining basis 0 and 3 gives the diagonal $(m_{11},m_{22},-m_{11}-m_{22})$. An independent isotropic moment cannot be represented. The five Python weights refer to separate simulations, whereas (11) weights the angular parts of three EDGRN tables inside a single simulation.
+Indeed, combining basis 0 and 3 gives the diagonal $(m_{11},m_{22},-m_{11}-m_{22})$. An independent isotropic moment cannot be represented. With `check_convert_pure_dp=False`, use only trace-free inputs. For example, the five weights would turn a tensor proportional to the identity into a spurious response proportional to $\mathrm{diag}(1,1,-2)$. This five-mechanism reader cannot represent a single force. Use [EDSTAT2027 FULL](edstat2027.md) for forces or nonzero trace. The five Python weights refer to separate simulations, whereas (11) weights the angular parts of three EDGRN tables inside a single simulation.
 
 The readers select the nearest stored source depth, receiver depth and distance. Equation (13) is used **inside Fortran** during library construction. For displacement, the north-profile output $(v_x,v_y,v_z)$ becomes $(R,T,U)=(v_x,-v_y,-v_z)$. Tensor components transform on both indices with $J_0=\mathrm{diag}(1,-1,-1)$. To produce east, north, up output, apply
 
@@ -516,6 +551,21 @@ A useful check is a vertical strike-slip fault with $\phi=\gamma=0$, $\delta=90^
 
 For a homogeneous test, use the same finite rectangle or the same point potency in both Fortran branches. The Python builders use different geometries by default, a 1 m square in the layered branch and a point in the homogeneous branch. Avoid fault edges, inspect the warnings and vary the table spacing and fault subdivision separately.
 
-Grid refinement alone cannot guarantee agreement with the analytical solution. For fixed geometry, the EDGRN smoothing radius for numerically integrated spectra remains at least $0.01\max(|z_s-z_r|,r)$. Thin layers may also enter the small-$|kh|$ P–SV branch. Check both effects against an independent solution. See the [EDGRN derivation](edgrn-derivation.md) for the propagation matrix and the smoothing rule in section 8.
+**Independent check on the axis.** Place a point source at depth $h>0$ directly below a free surface receiver in a homogeneous half-space. Choose $h$ at a source depth node. The unit-potency $xz$ component of `DC3D0` gives the unsmoothed radial amplitude
+
+$$
+u_{z,\rm ds}(r)=\frac{3h^2r}{2\pi(r^2+h^2)^{5/2}}.
+$$
+
+The surface shear traction vanishes, so $E_0=0$. Differentiating at $r=0$ gives $D_0=3/(2\pi h^3)$. Thus the two tilt components are $-3(p_2,p_5)/(2\pi h^3)$ before smoothing.
+
+For a direct comparison with EDGRN, include its Gaussian smoothing radius $a_*=\max(\Delta r/2,\Delta z/2,0.01h)$ on the axis. The radial amplitude above is $-h\,\partial_r$ applied to $h/[2\pi(r^2+h^2)^{3/2}]$, whose horizontal Fourier transform is $e^{-kh}$. Multiplying the spectrum by $e^{-(ka_*)^2}$ and using $J_1'(0)=1/2$ gives the reference derivative with $t=kh$,
+
+$$
+D_{\rm smooth}=\frac{1}{4\pi h^3}
+\int_0^\infty t^3 e^{-t-(a_* t/h)^2}\,dt .
+$$
+
+Use this value in place of $D_0$ to check the smoothed table. Even as both grid spacings decrease, the radius remains at least $0.01h$. See section 8 of the [EDGRN derivation](edgrn-derivation.md).
 
 The layered formulation follows [Wang, Lorenzo-Martín and Roth (2003)](https://doi.org/10.1016/S0098-3004%2802%2900111-5). The [NIED DC3D and DC3D0 documentation](https://www.bosai.go.jp/information/dc3d_e.html) gives the general analytical source conventions and complementary derivations.

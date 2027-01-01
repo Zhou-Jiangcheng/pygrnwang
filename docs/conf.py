@@ -64,6 +64,8 @@ PAGE_PAIRS.update({
     "backends/qseis2027-derivation": "qseis2027-derivation",
     "backends/qssp2027-derivation": "qssp2027-derivation",
     "backends/edgrn_edcmp": "edgrn-edcmp",
+    "backends/edstat2027": "edstat2027",
+    "backends/finite-fault": "finite-fault",
     "backends/edgrn-derivation": "edgrn-derivation",
     "backends/edcmp-derivation": "edcmp-derivation",
     "guides/index": "guides",

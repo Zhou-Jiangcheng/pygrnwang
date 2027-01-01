@@ -576,6 +576,128 @@ For vertical normal stress, (7) defines $Z$ and (23) restores state row 2. Equat
 
 <!-- derivation-usage -->
 
+## 12C  Finite sources
+
+A horizontal footprint represents a layer of simultaneous, identically oriented point sources. A dipping rupture requires source depths, distances, azimuths and onset times for individual fault cells. The two operations can also be combined. In that case the footprint smooths every cell independently.
+
+### Horizontal Fourier transform
+
+Let $P(\boldsymbol\xi)$ integrate to one on the horizontal plane. Horizontal translation invariance gives a convolution for any output $u$ of the point kernel $G$ in fixed Cartesian axes. Translating the Fourier integral by $\mathbf y=\mathbf x-\boldsymbol\xi$ separates the source factor.
+
+$$
+u(\mathbf x)=\int_{\mathbb R^2} G(\mathbf x-\boldsymbol\xi)P(\boldsymbol\xi)\,d^2\xi,\qquad
+\widehat u(\mathbf k)=\widehat G(\mathbf k)
+\int_{\mathbb R^2}e^{-i\mathbf k\cdot\boldsymbol\xi}P(\boldsymbol\xi)\,d^2\xi .
+$$
+
+For a radial distribution, write $k=|\mathbf k|$, $r=|\boldsymbol\xi|$. The angular integral of $\exp(-ikr\cos\theta)$ is $2\pi J_0(kr)$, so each azimuthal order acquires the same scalar multiplier.
+
+$$
+H(k)=2\pi\int_0^\infty P(r)J_0(kr)\,r\,dr,\qquad H(0)=1 .
+$$
+
+A point gives $H=1$. For a uniform disk of radius $a$, put $x=kr$ and use $(xJ_1(x))'=xJ_0(x)$.
+
+$$
+P_D(r)=\frac{\mathbf{1}_{r\le a}}{\pi a^2},\qquad
+H_D(k)=\frac{2}{(ka)^2}\int_0^{ka}xJ_0(x)\,dx
+=\frac{2J_1(ka)}{ka}
+=1-\frac{(ka)^2}{8}+\frac{(ka)^4}{192}+O((ka)^6).
+$$
+
+A Gaussian with standard deviation $\sigma$ on each horizontal axis separates into two normalized one-dimensional densities. Completing the square in each Fourier integral gives
+
+$$
+P_G(r)=\frac{e^{-r^2/(2\sigma^2)}}{2\pi\sigma^2},\qquad
+H_G(k)=\prod_{j=1}^2 e^{-\sigma^2 k_j^2/2}=e^{-\sigma^2 k^2/2}.
+$$
+
+This normalization conserves the total source moment or force. In `qswvint.f` the signed factor multiplies the kernels before wavenumber differencing. The automatic cutoff uses the Gaussian width or the unwindowed spectrum for a disk, because internal zeros of $J_1$ do not bound its tail. Keep the two-field line in Section 9 for adaptive smoothing. For a fixed footprint replace that line with **one** of the following records. Widths are in km in the horizontal integration coordinates.
+
+```text
+1e-6 0 point 0
+1e-6 0 gaussian 2
+1e-6 0 disk 2
+```
+
+The second entry must be zero. A Gaussian has infinite support, so a width of 2 km and a disk radius of 2 km give different fields. For source and receiver at equal depth check convergence against the slowness band and the wavenumber step. A finite cutoff alone does not resolve a source singularity.
+
+### Dipping rectangular patches
+
+In north, east, down coordinates, let strike $\phi$ be clockwise from north, dip $\delta$ positive to the right of strike and rake $\lambda_r$ positive up dip. The unit vectors along strike, down dip, normal to the fault and parallel to slip are
+
+$$
+\begin{aligned}
+\mathbf t&=(\cos\phi,\sin\phi,0),\\
+\mathbf d&=(-\sin\phi\cos\delta,\cos\phi\cos\delta,\sin\delta),\\
+\mathbf n&=\mathbf d\times\mathbf t,\qquad
+\mathbf b=\cos\lambda_r\,\mathbf t-\sin\lambda_r\,\mathbf d .
+\end{aligned}
+$$
+
+A tangential slip $D\mathbf b$ across a surface has moment density $C_{ijkl}D b_k n_l$. Contracting the isotropic stiffness tensor removes its volumetric term because $\mathbf b\cdot\mathbf n=0$. Hence, for a patch of length $L$, width $W$ and uniform scalar moment density,
+
+$$
+M_0=\int_A \mu D\,dA,\qquad
+\mathcal M_{ij}=\frac{M_0}{LW}(b_i n_j+n_i b_j).
+$$
+
+Use SI units for this relation. The input supplies total $M_0$ per row. For a uniform slip cutting across layers with different rigidity, split the fault and assign each patch its own moment. Let $\mathbf x_0$ be the start of the upper edge and let $K_{ij}$ map a unit moment to the desired observable in a common frame. For a shared source spectrum $S(s)$ the exact contribution reads
+
+$$
+\begin{aligned}
+\mathbf x(a,b)&=\mathbf x_0+a\mathbf t+b\mathbf d,\qquad s=2\pi(-f_i+i f),\\
+U(s)&=S(s)\int_0^L\!\int_0^W
+ K_{ij}(\mathbf x_R,\mathbf x(a,b),s)\mathcal M_{ij}\,
+ e^{-s\tau(a,b)}\,db\,da .
+\end{aligned}
+$$
+
+The delay factor follows from the substitution $t'=t-\tau$ on the damped Fourier contour. For $V_r>0$ the rupture propagates radially in the plane from $(a_h,b_h)$. For $V_r=0$ use $\tau=t_0$. Midpoint quadrature with $N_x$ by $N_y$ cells gives
+
+$$
+\begin{aligned}
+a_p&=(p-\tfrac12)L/N_x,\quad b_q=(q-\tfrac12)W/N_y,\\
+\tau_{pq}&=t_0+\sqrt{(a_p-a_h)^2+(b_q-b_h)^2}/V_r\quad(V_r>0),\\
+M^{pq}_{ij}&=\frac{M_0}{N_xN_y}(b_i n_j+n_i b_j),\\
+U(s)&\simeq S(s)\sum_{p=1}^{N_x}\sum_{q=1}^{N_y}
+K_{ij}(\mathbf x_R,\mathbf x(a_p,b_q),s)M^{pq}_{ij}e^{-s\tau_{pq}}.
+\end{aligned}
+$$
+
+The quadrature error is second order in each cell spacing for a twice continuously differentiable integrand. At rupture initiation, interfaces or nearby receivers, refine both directions until the quantity of interest stabilizes. Use a time window covering the latest rupture and wave arrivals.
+
+Each cell has its own receiver distance and azimuth $\alpha$. The reference station position is $(r_0\cos\alpha_0,r_0\sin\alpha_0,z_R)$. Subtract the cell coordinates to obtain the horizontal offset and compute $\alpha$ with the two-argument arctangent. In $(z,r,t)$ order, with $\beta=\alpha-\alpha_0$, use
+
+$$
+Q=\begin{pmatrix}1&0&0\\0&\cos\beta&-\sin\beta\\0&\sin\beta&\cos\beta\end{pmatrix},\qquad
+\mathbf v_0=Q\mathbf v,\quad T_0=QTQ^{\mathsf{T}}.
+$$
+
+Motion and rotation use the vector rule, strain and stress the tensor rule. Volumetric strain is unchanged. At zero horizontal offset use the reference azimuth. `qsfault.f` recomputes the propagation model and integration grid for each cell, applies the moment weights of Section 12, rotates and sums complex spectra, then calls `qsfftinv` once per selected component and depth. This applies the common wavelet and instrument response once.
+
+### Standalone fault input and Python libraries
+
+Run `InputFile/qseis_fault.inp` with `--text` following Section 13. In section 6 of the input deck set the six basis flags to zero and retain their stems. In section 7 use the following lines before the azimuth switch.
+
+```text
+4 2 'fault'
+-2 0 8 4 2 20 42 75 1e16 0 2 2 2.5 1 0.5
+4 -3 9 2 1 35 56 -10 3e15 1.3 1 1 0 0 0
+```
+
+Selector 4 takes the number of patches and the output stem. Each patch occupies one line of at most 180 characters. The 15 fields in order are
+
+```text
+north east depth L W strike dip rake M0 t0 Nx Ny Vr ah bh
+```
+
+Lengths and depths are in km, angles in degrees, $M_0$ in N m, $t_0$ in s and $V_r$ in km/s. The example gives the first patch four quadrature points and starts the second at 1.3 s. Rows may have different mechanisms and moments. A single row represents a uniform patch. A point row uses $L=W=0$ and $N_x=N_y=1$. Timing, scalar moments and rupture speeds are nonnegative, and dip lies between 0° and 90°.
+
+The initial source depth is a placeholder. Use a flat model, solid source cells, one shared receiver range list in km, zero reduction velocity, no separate receiver model, no path or phase filters and surface mode 0 or 1. Stations may use different reference azimuths. Keep receivers away from the quadrature points. For multiple depths, `MULTI` shares a grid within each memory batch and `GROUPED` processes depths separately. The example writes `fault_z0002.szz` for vertical normal stress at 3 km.
+
+For a disk library, replace the radius ratio argument in Section 15 with `source_shape="disk", source_radius=2.0`. Use `source_shape="gaussian", source_radius=2.0` for a Gaussian or `source_shape="point"` for unsmoothed point bases. Both `pre_process_qseis2027` and `create_inp_qseis2027` accept these keywords. Omission retains the adaptive ratio of 0.05. An explicit shape sets the effective ratio to zero. The library metadata records the chosen shape and scale, and resumed runs compare the input of the entire depth batch. To sum point responses over a finite fault later, start with a point library to avoid smoothing the same area twice.
+
 ## 13  Running standalone Fortran
 
 The commands below use the default `--text` mode. Append `--binary` to the executable for direct [binary Green’s function output](../guides/storage.md). The example writes `grn_z0002_szz.bin` for the second depth with shape `(3, 6, 128)` in NumPy. Use text for arbitrary-source synthesis and replay. The Python builder selects four moment sources and writes binary waveforms by default.
@@ -643,7 +765,7 @@ Supply the following records after receiver distances. Copy `qseis_multi.inp` an
 
 **05  Basis sources.** Six switches and six stems follow Section 6. The five observable switches select motion, volumetric strain, strain, stress and rotation. Use `0 0 0 1 0` for stress alone. This gives stress rate for type 1 and stress for type 2.
 
-**06  Optional synthesis.** Select 0 for none. For 1 give six moment entries and a stem. For 2 give isotropic, CLVD and double-couple moments, strike, dip, rake and stem. For 3 give north, east and down forces in N and a stem. Then enter azimuth switch and angles in degrees. Switch 0 uses one angle, otherwise give one per trace. With all six bases off and synthesis on, the solver reads existing ASCII bases. Preserve names, distances and depth order.
+**06  Optional synthesis.** Select 0 for none. For 1 give six moment entries and a stem. For 2 give isotropic, CLVD and double-couple moments, strike, dip, rake and stem. For 3 give north, east and down forces in N and a stem. Then enter azimuth switch and angles in degrees. Switch 0 uses one angle, otherwise give one per trace. For selectors 1–3 with all six bases off, the solver reads existing ASCII bases. Selector 4 instead integrates the patches described in Section 12C. Preserve names, distances and depth order.
 
 **07  Model.** Give the flattening switch, three resolutions and row count. Each row contains index, depth, P speed, S speed, density, $Q_P,Q_S$. End with the receiver model count. Zero reuses the main structure, otherwise provide rows in the same format.
 

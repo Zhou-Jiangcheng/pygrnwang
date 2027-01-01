@@ -1,10 +1,12 @@
-        subroutine edgwvint(u,r,nr,srate,lambda,mu,itty)
+        subroutine edgwvint(u,r,nr,srate,lambda,mu,itty,isrc,full)
         implicit none
 c
 c	First implemented in Potsdam, Feb, 1999
 c	Last modified: Potsdam, Nov, 2001, by R. Wang
 c
-        integer nr,itty
+        integer nr,itty,isrc
+        logical full,force
+        double precision j0,j1,j2,cut
         double precision srate,lambda,mu
 c
 	include 'edgglobal.h'
@@ -91,6 +93,9 @@ c	      toroidal mode (sh);
 c
         do ir=1,nr
 	  r00(ir)=dmax1(r0,1.0d-02*dabs(zs-zrec),1.0d-02*r(ir))
+c         The FULL kernel converges to a point as the grid is refined.
+c         Retain a small range-based taper for long oscillatory tails.
+          if(full)r00(ir)=max(r0,1.d-3*r(ir))
           do i=1,10
             u(i,ir)=0.d0
           enddo
@@ -108,7 +113,12 @@ c
 c	determine limits of y(i), i=1,...,6
 c
         ncall=0
-	if(zs.eq.zrec)then
+c       The constant high-k moment asymptote is invalid for
+c       forces. Integrate their Gaussian-regularized spectra.
+        force=isrc.ge.4
+        cut=eps0
+        if(full)cut=1.d-6
+        if(zs.eq.zrec.and..not.force)then
 	  k0=eps0*pi2/(r0+dabs(zs-zrec)+r(nr))
           ymax=0.d0
 10        yabs=0.d0
@@ -139,7 +149,8 @@ c
 	    dyabs=dyabs+(y(i)-y0(i))**2
 	    y0(i)=y(i)
 	  enddo
-	  if(dyabs.gt.eps*yabs)then
+c         A low-k plateau need not be the asymptotic half-space.
+          if(dyabs.gt.eps*yabs.or.(full.and.k.lt.k0))then
 	    if(k.ge.k0)then
 	      analytic=.false.
 	      do i=1,6
@@ -167,7 +178,7 @@ c
         enddo
 	yabs=klimit*dsqrt(klimit*yabs)*dexp(-(klimit*r00(1))**2)
 	ymax=dmax1(ymax,yabs)
-        if(yabs.gt.eps0*ymax)then
+        if(yabs.gt.cut*ymax)then
           klimit=1.2d0*klimit
           goto 30
         endif
@@ -188,6 +199,8 @@ c
 c
         do ik=1,nk
           k=dble(ik)*dk
+c         For a force k*U has a nonzero limit at zero wavenumber.
+          if(force)k=(dble(ik)-0.5d0)*dk
           call edgkern(y,k,ps,sh,eps)
 	  if(analytic)then
 	    do i=1,5,2
@@ -215,7 +228,26 @@ c
 	    nx=idint(x/bsdx)
 	    wr=x/bsdx-dble(nx)
 	    wl=1.d0-wr
-	    if(nx.gt.nnbess)then
+            if(full.and.x.lt.2.d0)then
+c             Avoid interpolating sqrt(x)*J_m next to the origin.
+              fac=fac*dsqrt(x)
+              j0=bessel_j0(x)
+              j1=bessel_j1(x)
+              if(ms.eq.0)then
+                bs(1)=fac*j0
+                bs(2)=-fac*j1
+                bs(3)=0.d0
+              else if(ms.eq.1)then
+                bs(1)=fac*j1
+                bs(3)=fac*j1/x
+                bs(2)=fac*j0-bs(3)
+              else
+                j2=bessel_jn(2,x)
+                bs(1)=fac*j2
+                bs(3)=2.d0*fac*j2/x
+                bs(2)=fac*j1-bs(3)
+              endif
+            else if(nx.gt.nnbess)then
 	      nx=nnbess+mod(nx-nnbess,ndbess)
 	      do i=1,3
 	        bs(i)=fac*(wl*bsfct(nx,i)+wr*bsfct(nx+1,i))

@@ -64,6 +64,10 @@ def run_edgrn2():
     _run("edgrn2")
 
 
+def run_edstat2027():
+    _run("edstat2027")
+
+
 def run_edcmp2():
     _run("edcmp2")
 

@@ -74,8 +74,9 @@ c
       pi=4.d0*datan(1.d0)
 c
       open(10,file=inputfile,status='old')
-      call qsgetinp(10,srate,nssel)
+      call qsgetinp(10,srate,nssel,binstem.ne.' ')
       close(10)
+      if(ssel(7).eq.4)goto 490
 c
       if(binstem.ne.' '.and.ssel(7).ne.0)
      &  error stop 'Use --text for mechanism synthesis or replay'
@@ -188,7 +189,7 @@ c         Transform contiguous spectra in the packed bank directly.
         if(allocated(bank))deallocate(bank)
       enddo
 c
-      runtime=time()-runtime
+ 490  runtime=time()-runtime
       write(*,'(a)')' #############################################'
       write(*,'(a)')' #                                           #'
       write(*,'(a)')' #      End of computations with qseis2027    #'

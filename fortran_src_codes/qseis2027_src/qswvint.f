@@ -3,7 +3,7 @@
       include 'qsglobal.h'
       integer*4 nch,ich(19,6),idx(ndepth)
       integer*4 ncache,slot(nr,ndepth)
-      real*8,allocatable :: bsj(:,:,:)
+      real*8,allocatable :: bsj(:,:,:),window(:)
       real*8 span
       complex*16 bank(nf,nr,nch,ndepth)
 c
@@ -67,6 +67,21 @@ c
       endif
       nbsj=2+int(maxval(cutf(4,:))/dk)+ndtrans
       if(nbsj.gt.nbsjmax)error stop 'Increase nbsjmax'
+c     All receivers share the physical footprint. Evaluate the
+c     signed disk transform once, including the difference halo.
+      if(srcwindow.ge.2)then
+        allocate(window(nbsj))
+        do ik=1,nbsj
+          k=dble(ik)*dk*srcwidth
+          if(srcwindow.eq.2)then
+            window(ik)=dexp(-0.5d0*k**2)
+          else if(k.lt.1.d-3)then
+            window(ik)=1.d0-k**2/8.d0+k**4/192.d0
+          else
+            window(ik)=2.d0*bessel_j1(k)/k
+          endif
+        enddo
+      endif
       call cache_bessel
       allocate(field(6,6,ndepth,block+2*ndtrans))
       allocate(y(9,6,nbsj),y0(9,6,nbsj),swap(nbsj))
@@ -194,6 +209,9 @@ c     second search at its own first cutoff and stops independently.
         rad=dsqrt((zrec(1:ndepth)-zs)**2+ranges(1,idx)**2)
         if(pass.eq.2)rad=min(rad,vp(nno(ls))/(freq+df))
         rad=rd2r*rad
+c       Use the unwindowed cutoff for a disk. A zero of J1 inside
+c       the band is not a bound on the oscillatory tail.
+        if(srcwindow.eq.2)rad=srcwidth
         peak=0.d0
         finished=.false.
         do m=minval(start),limit
@@ -267,7 +285,11 @@ c
         ik2=nk2+ndtrans
         do ik=ik1,ik2
           k=dble(ik)*dk
-          gauss=dexp(-0.5d0*(k*rdisk)**2)
+          if(srcwindow.ge.2)then
+            gauss=window(ik)
+          else
+            gauss=dexp(-0.5d0*(k*rdisk)**2)
+          endif
           do istp=1,6
             if(.not.active(istp))cycle
             do i=1,9

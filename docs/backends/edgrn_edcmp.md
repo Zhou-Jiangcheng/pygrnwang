@@ -2,12 +2,16 @@
 
 **Recommended for static calculations in a layered elastic half-space.** The EDGRN and EDCMP workflow returns the deformation caused by a prescribed dislocation, without a time axis.
 
+[EDSTAT2027](edstat2027.md) combines these steps in one executable. Use its FULL basis to retain the isotropic moment and all three force components. The five dislocation mechanisms described here span only the trace-free tensor subspace.
+
 EDGRN computes static Green's tables in a layered elastic half-space.
 EDCMP combines those tables for dislocation sources. The Python library
 workflow builds five basis dislocations and synthesizes static
 displacement, strain, stress or tilt at a query point.
 
 The mathematical derivation covers [EDGRN and the layered Green’s functions](edgrn-derivation.md) and [EDCMP and the displacement and stress from a finite fault](edcmp-derivation.md).
+
+The two standalone executables also expose the six-table option. In the EDGRN input replace the three output filenames and their directory with `FULL './'`. In EDCMP use the [POINTS block](edstat2027.md), followed by the model selector `1` and the table directory `'./'` on separate lines. For a single configuration and direct Python access use EDSTAT2027.
 
 ## Complete layered calculation
 
@@ -116,7 +120,17 @@ with an arbitrary time window. A comparison with dynamic late-time
 response requires matching source normalization, half-space physics,
 converged low-frequency content and a sufficiently long trace.
 
+## Thin layers and receivers on the source axis
+
+EDGRN uses the small-argument P–SV propagator when $|kh|\le 10^{-3}$, where $k$ is the horizontal wavenumber and $h$ is the propagation step. A source or receiver close to an interface can create a short step even in a thick layer. The [propagator derivation](edgrn-derivation.md) explains the traction-to-displacement scaling.
+
+For a receiver directly above or below a point source, start the EDGRN distance grid at zero. EDCMP uses the dip-slip table's radial derivative to recover [both tilt components](edcmp-derivation.md). The horizontal distance is measured from each subfault centre. The Python layered basis uses 1 m squares, so a zero distance from the reference corner need not put the receiver on the axis.
+
+If the log reports `approximate axis values`, check the first radius and the source depths used in the interpolation. The first available or substituted radial sample can only give an approximation. A point source at the receiver itself is singular. See [verification cases](../validation.md).
+
 ## Check an existing library
+
+Recompile both programs after updating the sources. If an old EDGRN run may have used the small-argument branch, rebuild the tables and all downstream EDCMP responses in a fresh library. A finite value can still be wrong. If the tables are known to be unaffected and only the axis tilt needs correction, rerun EDCMP with `check_finished=False` and regenerate the binary files. The table layout and reader are unchanged. The analytical homogeneous half-space path bypasses both corrections.
 
 Run `check_grnlib_edgrn2` for the tables and `check_grnlib_edcmp2` for the
 responses. The latter checks combined binary files only when present.

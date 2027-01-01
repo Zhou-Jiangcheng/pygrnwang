@@ -576,6 +576,128 @@ $$
 
 <!-- derivation-usage -->
 
+## 12C  面源与有限断层
+
+水平面源表示同一深度、同时激发且机制相同的点源分布。倾斜断层破裂需要逐单元计算震源深度、距离、方位和激发时刻。两种操作也可以组合，此时每个单元都要再施加一次水平空间平滑。
+
+### 水平傅里叶变换
+
+设水平分布 $P(\boldsymbol\xi)$ 的面积分为 1。水平平移不变性使固定笛卡尔坐标下任一物理量 $u$ 成为点源响应 $G$ 与 $P$ 的卷积。对水平傅里叶积分作代换 $\mathbf y=\mathbf x-\boldsymbol\xi$，得到
+
+$$
+u(\mathbf x)=\int_{\mathbb R^2} G(\mathbf x-\boldsymbol\xi)P(\boldsymbol\xi)\,d^2\xi,\qquad
+\widehat u(\mathbf k)=\widehat G(\mathbf k)
+\int_{\mathbb R^2}e^{-i\mathbf k\cdot\boldsymbol\xi}P(\boldsymbol\xi)\,d^2\xi .
+$$
+
+令 $k=|\mathbf k|$、$r=|\boldsymbol\xi|$。对于径向对称分布，$\exp(-ikr\cos\theta)$ 的方位积分为 $2\pi J_0(kr)$，各方位阶数因此共用同一标量乘子。
+
+$$
+H(k)=2\pi\int_0^\infty P(r)J_0(kr)\,r\,dr,\qquad H(0)=1 .
+$$
+
+点源对应 $H=1$。均匀圆盘半径为 $a$，令 $x=kr$，利用 $(xJ_1(x))'=xJ_0(x)$ 得
+
+$$
+P_D(r)=\frac{\mathbf{1}_{r\le a}}{\pi a^2},\qquad
+H_D(k)=\frac{2}{(ka)^2}\int_0^{ka}xJ_0(x)\,dx
+=\frac{2J_1(ka)}{ka}
+=1-\frac{(ka)^2}{8}+\frac{(ka)^4}{192}+O((ka)^6).
+$$
+
+高斯分布在两个水平方向上的标准差均为 $\sigma$，密度可分离为两个归一化一维密度的乘积。分别对指数配方后积分得
+
+$$
+P_G(r)=\frac{e^{-r^2/(2\sigma^2)}}{2\pi\sigma^2},\qquad
+H_G(k)=\prod_{j=1}^2 e^{-\sigma^2 k_j^2/2}=e^{-\sigma^2 k^2/2}.
+$$
+
+这种归一化保持总矩或总力不变。`qswvint.f` 在波数差分前将核乘以保留符号的谱窗。自动截断对高斯源采用固定宽度，对圆盘采用未加窗的谱，避免将 $J_1$ 的内部零点误判成尾部衰减。保留第 9 节两参数行即可采用自适应平滑。若需固定尺度，以下三行**任选一行**替换原行，宽度按水平积分坐标计，单位 km。
+
+```text
+1e-6 0 point 0
+1e-6 0 gaussian 2
+1e-6 0 disk 2
+```
+
+第二个参数必须为零。高斯分布延伸到无穷远，标准差 2 km 的高斯源与半径 2 km 的圆盘响应不同。源接收等深时需改变慢度带与波数间隔检查收敛性。有限波数截断本身不能消除源点奇异性。
+
+### 倾斜矩形子断层
+
+在北东下坐标中，走向 $\phi$ 自北顺时针量取，倾角 $\delta$ 朝走向右侧向下量取，滑动角 $\lambda_r$ 向上倾方向为正。沿走向、下倾、法向和滑动方向的单位向量为
+
+$$
+\begin{aligned}
+\mathbf t&=(\cos\phi,\sin\phi,0),\\
+\mathbf d&=(-\sin\phi\cos\delta,\cos\phi\cos\delta,\sin\delta),\\
+\mathbf n&=\mathbf d\times\mathbf t,\qquad
+\mathbf b=\cos\lambda_r\,\mathbf t-\sin\lambda_r\,\mathbf d .
+\end{aligned}
+$$
+
+断层两侧相对切向滑动 $D\mathbf b$ 产生矩密度 $C_{ijkl}D b_k n_l$。将各向同性刚度张量代入并缩并，因 $\mathbf b\cdot\mathbf n=0$，体积项消失。对长 $L$、宽 $W$ 且标量矩密度均匀的子断层，
+
+$$
+M_0=\int_A \mu D\,dA,\qquad
+\mathcal M_{ij}=\frac{M_0}{LW}(b_i n_j+n_i b_j).
+$$
+
+上式采用 SI 单位，程序直接读取每行总标量矩 $M_0$。若均匀滑动跨越剪切模量不同的介质层，应先分块，再分别给定各块地震矩。记顶边起点为 $\mathbf x_0$，$K_{ij}$ 为单位矩到公共坐标系下所求物理量的响应，公共震源谱为 $S(s)$。单个子断层的精确贡献为
+
+$$
+\begin{aligned}
+\mathbf x(a,b)&=\mathbf x_0+a\mathbf t+b\mathbf d,\qquad s=2\pi(-f_i+i f),\\
+U(s)&=S(s)\int_0^L\!\int_0^W
+ K_{ij}(\mathbf x_R,\mathbf x(a,b),s)\mathcal M_{ij}\,
+ e^{-s\tau(a,b)}\,db\,da .
+\end{aligned}
+$$
+
+在带衰减的傅里叶积分中令 $t'=t-\tau$ 得到延时因子。当 $V_r>0$ 时，破裂从面内 $(a_h,b_h)$ 沿径向扩展。若 $V_r=0$，取 $\tau=t_0$。沿走向取 $N_x$ 个单元、下倾取 $N_y$ 个单元，以中点求积，得到
+
+$$
+\begin{aligned}
+a_p&=(p-\tfrac12)L/N_x,\quad b_q=(q-\tfrac12)W/N_y,\\
+\tau_{pq}&=t_0+\sqrt{(a_p-a_h)^2+(b_q-b_h)^2}/V_r\quad(V_r>0),\\
+M^{pq}_{ij}&=\frac{M_0}{N_xN_y}(b_i n_j+n_i b_j),\\
+U(s)&\simeq S(s)\sum_{p=1}^{N_x}\sum_{q=1}^{N_y}
+K_{ij}(\mathbf x_R,\mathbf x(a_p,b_q),s)M^{pq}_{ij}e^{-s\tau_{pq}}.
+\end{aligned}
+$$
+
+被积函数二阶连续可微时，中点求积对两方向网格间距均具二阶精度。起裂点、介质界面和近断层接收点附近需分别加密两方向直至目标量稳定。时窗应覆盖末次破裂及其波到达。
+
+各单元到接收点的距离、方位 $\alpha$ 不同。接收点位置为 $(r_0\cos\alpha_0,r_0\sin\alpha_0,z_R)$。减去单元坐标得到水平偏移，以双参数反正切求得 $\alpha$。取 $\beta=\alpha-\alpha_0$，按 $(z,r,t)$ 顺序变换
+
+$$
+Q=\begin{pmatrix}1&0&0\\0&\cos\beta&-\sin\beta\\0&\sin\beta&\cos\beta\end{pmatrix},\qquad
+\mathbf v_0=Q\mathbf v,\quad T_0=QTQ^{\mathsf{T}}.
+$$
+
+运动与旋转按向量变换，应力和应变按二阶张量变换，体积应变保持不变。水平偏移为零时采用参考方位。`qsfault.f` 逐单元重建传播模型与积分网格，采用第 12 节矩张量加权，旋转后累加复频谱。最后对每个选中分量、每个接收深度调用一次 `qsfftinv`，统一施加公共子波和仪器响应。
+
+### 独立程序面源输入与 Python 建库
+
+按第 13 节方法使用 `--text` 运行 `InputFile/qseis_fault.inp`。在输入文件第 6 部分将六个基源输出开关全部设为零，保留文件名前缀。第 7 部分的方位开关之前填写以下记录。
+
+```text
+4 2 'fault'
+-2 0 8 4 2 20 42 75 1e16 0 2 2 2.5 1 0.5
+4 -3 9 2 1 35 56 -10 3e15 1.3 1 1 0 0 0
+```
+
+选择码 4 后接子断层数和输出前缀。每个子断层一行，每行至多 180 个字符，15 个参数的排列顺序为
+
+```text
+north east depth L W strike dip rake M0 t0 Nx Ny Vr ah bh
+```
+
+长度与深度均用 km，角度用度，$M_0$ 用 N m，$t_0$ 用 s，$V_r$ 用 km/s。示例第一块有四个积分点，第二块在 1.3 s 同时起裂。各行的机制与地震矩可不同。单行即可表示均匀矩形。点子源取 $L=W=0$、$N_x=N_y=1$。起始时刻、标量矩和破裂速度非负，倾角范围为 0° 至 90°。
+
+首行震源深度仅占位。采用平面模型，源点位于固体内，各深度共用以 km 表示的接收距离表。归算速度设零，关闭独立接收端模型、路径与相位滤波，自由表面模式取 0 或 1。每个台站可单独给定参考方位，接收点不得与积分点重合。多接收深度下 `MULTI` 在每个内存批次内共享网格，`GROUPED` 逐深度计算。示例中 `fault_z0002.szz` 给出 3 km 深度处的垂直正应力。
+
+若建立圆盘格林函数库，将第 15 节示例中的半径比参数替换为 `source_shape="disk", source_radius=2.0`。高斯源改用 `source_shape="gaussian", source_radius=2.0`，无平滑的点源采用 `source_shape="point"`。`pre_process_qseis2027` 和 `create_inp_qseis2027` 均支持这些关键字。省略时沿用默认自适应比例 0.05。显式指定形状时有效比例置零。库元数据保存所选形状与尺度，断点续算会比对整个深度批次的输入。后续若要按有限断层逐点叠加，建议先建立点源库，避免重复平滑同一面积。
+
 ## 13  独立 Fortran 快速运行
 
 下列命令默认使用 `--text`。在可执行程序后加 `--binary` 即可直接写入[二进制格林函数](storage.md)。示例第二个深度的 `grn_z0002_szz.bin` 用 NumPy 读取后可恢复为 `(3, 6, 128)`。任意震源合成和回放使用文本模式。Python 建库默认选四个矩张量基源，直接写入二进制波形。
@@ -643,7 +765,7 @@ GROUPED 2
 
 **05　基本源。** 六个源开关和六个名称按第 6 节排列。五个物理量开关依次对应运动、体积应变、应变、应力、旋转。只求应力用 `0 0 0 1 0`。类型 1 此时得到应力率，类型 2 得到应力。
 
-**06　附加合成。** 0 关闭。1 后接六个矩张量值和文件名前缀。2 后接各向同性、CLVD、双力偶矩及走向、倾角、滑动角和前缀。3 后接北东下力（N）和前缀。随后给方位开关及角度（度），0 共用一个角，其余逐道给定。若六个基本源全关只开启附加合成，程序会读取已有同名 ASCII 基响应，须保持距离和深度顺序一致。
+**06　附加合成。** 0 关闭。1 后接六个矩张量值和文件名前缀。2 后接各向同性、CLVD、双力偶矩及走向、倾角、滑动角和前缀。3 后接北东下力（N）和前缀。随后给方位开关及角度（度），0 共用一个角，其余逐道给定。选择 1 至 3 且六个基本源全关时，程序会读取已有同名 ASCII 基响应，须保持距离和深度顺序一致。选择 4 时按第 12C 节逐块积分。
 
 **07　模型。** 展平开关后给三个分辨率和模型行数，再按行写序号、深度、P 速、S 速、密度、$Q_P,Q_S$。最后给接收侧模型行数，0 共用源侧结构，否则继续给相同格式的记录。
 

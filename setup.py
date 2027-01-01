@@ -79,6 +79,7 @@ def install_binaries(target_exec_dir, copy_to_system=True):
     fortran_subdirs = {
         "edgrn2.0_src": f"edgrn2.{platform_exec}",
         "edcmp2.0_src": f"edcmp2.{platform_exec}",
+        "edstat2027_src": f"edstat2027.{platform_exec}",
         "qssp2020_src": f"qssp2020.{platform_exec}",
         "qssp2027_src": f"qssp2027.{platform_exec}",
         "spgrn2012_src": f"spgrn2012.{platform_exec}",
@@ -102,7 +103,7 @@ def install_binaries(target_exec_dir, copy_to_system=True):
             extra += env_fflags.split()
         if src_folder in ("qseis2025_src", "qseis2027_src", "qssp2027_src"):
             extra += ["-ffixed-line-length-none"]
-        if src_folder in ("qseis2027_src", "qssp2027_src"):
+        if src_folder in ("qseis2027_src", "qssp2027_src", "edstat2027_src"):
             extra += ["-std=legacy"]
 
         print(f"[pygrnwang] Compiling {src_folder} -> {output_binary}")

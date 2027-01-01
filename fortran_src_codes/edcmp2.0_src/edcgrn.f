@@ -118,7 +118,9 @@ c~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	double precision x1,x2,y1,y2,zobs,si,co,si2,co2,dis,ddis,azi
 	double precision dr,dz,dzs,w00,w10,w01,w11
 	double precision uzr,uzt,uzx,uzy,ps,sh
-	double precision la1,mu1
+	double precision la1,mu1,sssh,dsgrad
+	integer ireg
+	logical axiswarn
 	character*160 grnss,grnds,grncl
 	character*180 dataline
 c
@@ -244,10 +246,13 @@ c
 c
 	dr=(r2-r1)/dble(nr-1)
 	dz=(z2-z1)/dble(nz-1)
+	ireg=0
+	axiswarn=.false.
 	if(zrec0.ge.z1.and.zrec0.le.z2.and.r1.eq.0.d0)then
 	  iz=idnint((zrec0-z1)/dz)+1
 	  dzs=(zrec0-(z1+dz*dble(iz-1)))/dz
 	  if(dabs(dzs).le.ZSEPS)then
+	    ireg=iz
 	    do i=1,3
 	      ssdisp(i,1,iz)=ssdisp(i,2,iz)
 	      dsdisp(i,1,iz)=dsdisp(i,2,iz)
@@ -364,9 +369,7 @@ c
 c
 	      uzr=ps*(w00*ssuzr(idis,iz)+w10*ssuzr(idis+1,iz)
      &           +w01*ssuzr(idis,iz+1)+w11*ssuzr(idis+1,iz+1))
-	      uzt=sh*(w00*ssdisp(1,idis,iz)+w10*ssdisp(1,idis+1,iz)
-     &           +w01*ssdisp(1,idis,iz+1)+w11*ssdisp(1,idis+1,iz+1))
-     &           *2.d0/dis
+	      sssh=sh
 c
 c	      contributions from the dip-slip components
 c
@@ -392,11 +395,9 @@ c
 	      etz=etz+sh*(w00*dsstrn(6,idis,iz)+w10*dsstrn(6,idis+1,iz)
      &            +w01*dsstrn(6,idis,iz+1)+w11*dsstrn(6,idis+1,iz+1))
 c
-	      uzr=uzr+ps*(w00*dsuzr(idis,iz)+w10*dsuzr(idis+1,iz)
-     &         +w01*dsuzr(idis,iz+1)+w11*dsuzr(idis+1,iz+1))
-	      uzt=uzt+sh*(w00*dsdisp(1,idis,iz)+w10*dsdisp(1,idis+1,iz)
-     &           +w01*dsdisp(1,idis,iz+1)+w11*dsdisp(1,idis+1,iz+1))
-     &           *(-1.d0/dis)
+	      dsgrad=w00*dsuzr(idis,iz)+w10*dsuzr(idis+1,iz)
+     &             +w01*dsuzr(idis,iz+1)+w11*dsuzr(idis+1,iz+1)
+	      uzr=uzr+ps*dsgrad
 c
 c	      contributions from the clvd components
 c
@@ -415,8 +416,29 @@ c
 	      ezr=ezr+ps*(w00*clstrn(4,idis,iz)+w10*clstrn(4,idis+1,iz)
      &            +w01*clstrn(4,idis,iz+1)+w11*clstrn(4,idis+1,iz+1))
 c
-	      uzr=uzr+ps*(w00*cluzr(idis,iz)+w10*cluzr(idis+1,iz)
-     &           +w01*cluzr(idis,iz+1)+w11*cluzr(idis+1,iz+1))
+	      if(dis.gt.0.d0)then
+	        uzr=uzr+ps*(w00*cluzr(idis,iz)+w10*cluzr(idis+1,iz)
+     &             +w01*cluzr(idis,iz+1)+w11*cluzr(idis+1,iz+1))
+	        uzt=sssh*(w00*ssdisp(1,idis,iz)+w10*ssdisp(1,idis+1,iz)
+     &             +w01*ssdisp(1,idis,iz+1)+w11*ssdisp(1,idis+1,iz+1))
+     &             *2.d0/dis
+	        uzt=uzt+sh*(w00*dsdisp(1,idis,iz)
+     &             +w10*dsdisp(1,idis+1,iz)+w01*dsdisp(1,idis,iz+1)
+     &             +w11*dsdisp(1,idis+1,iz+1))*(-1.d0/dis)
+	      else
+c               Only the m=1 vertical displacement is linear at
+c               the axis. At azi=0, radial and transverse are x,y.
+	        uzr=pmoment(2,ips)*dsgrad
+	        uzt=pmoment(5,ips)*dsgrad
+	        if(.not.axiswarn.and.(r1.gt.0.d0.or.iz.eq.ireg
+     &             .or.(iz+1.eq.ireg.and.dzs.gt.0.d0)
+     &             .or.pzs(ips).eq.zrec0))then
+	          print *,' Warning: approximate axis values;',
+     &               ' missing or regularized zero-radius sample.'
+	          nwarn=nwarn+1
+	          axiswarn=.true.
+	        endif
+	      endif
 c
 c	      transform to cartesian coordinates
 c

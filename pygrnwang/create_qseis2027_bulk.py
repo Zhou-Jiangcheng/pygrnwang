@@ -8,7 +8,7 @@ from .create_qseis2025_bulk import (
     convert_pd2bin_qseis2025_all as convert_pd2bin_qseis2027_all,
 )
 from .utils import read_failure_log
-from .create_qseis2027 import QSEIS2027_MEMORY_PER_JOB_GB, call_qseis2027
+from .create_qseis2027 import QSEIS2027_MEMORY_PER_JOB_GB, _source_window, call_qseis2027
 
 
 def pre_process_qseis2027(
@@ -18,17 +18,24 @@ def pre_process_qseis2027(
     time_reduction_velo=0, wavenumber_sampling_rate=12, anti_alias=0.01, free_surface=0,
     wavelet_duration=0, wavelet_type=1, flat_earth_transform=True, path_nd=None,
     earth_model_layer_num=None, check_finished_tpts_table=False, receiver_depth_mode="multi",
-    receiver_depth_batch_size=None,
+    receiver_depth_batch_size=None, *, source_shape=None, source_radius=None,
 ):
-    """Prepare scalar inputs and record the QSEIS2027 waveform precision."""
+    """Prepare scalar inputs and record the QSEIS2027 source and precision.
+
+    Omitting source_shape keeps the adaptive Gaussian ratio (default 0.05).
+    Explicit point, gaussian or disk disables that ratio. For gaussian supply
+    the horizontal standard deviation in km as source_radius, for disk its
+    physical radius in km. Point sources use zero radius.
+    """
+    window = _source_window(source_shape, source_radius, source_radius_ratio)
     return _shared.pre_process_qseis2025(
         processes_num, path_green, event_depth_list, receiver_depth_list, dist_range,
         delta_dist, N_each_group, time_window, sampling_interval, output_observables,
-        slowness_int_algorithm, eps_estimate_wavenumber, source_radius_ratio, slowness_window,
+        slowness_int_algorithm, eps_estimate_wavenumber, window[2], slowness_window,
         time_reduction_velo, wavenumber_sampling_rate, anti_alias, free_surface,
         wavelet_duration, wavelet_type, flat_earth_transform, path_nd, earth_model_layer_num,
         check_finished_tpts_table, receiver_depth_mode, receiver_depth_batch_size,
-        _backend="qseis2027",
+        _backend="qseis2027", _source_window=window,
     )
 
 

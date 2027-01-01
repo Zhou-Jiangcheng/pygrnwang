@@ -2,6 +2,8 @@
 
 EDGRN 计算点位错引起的静态形变。固定接收深度 $z_r$ 后，对每个震源深度 $z_s$ 和水平距离 $r$，三张表存储合成任意剪切位错所需的径向函数。[EDCMP](edcmp-derivation.md) 恢复方位因子，在 $(r,z_s)$ 上插值，再叠加各断层面元的贡献。
 
+本章推导三张位错表。[EDSTAT2027 FULL](edstat2027.md) 使用六张表，归一化单位和谱窗均有区别。
+
 以下推导依据 [Wang、Lorenzo-Martín 和 Roth（2003）](https://doi.org/10.1016/S0098-3004%2802%2900111-5) 第 2–3 节及附录 A、B。符号、积分权重和文件布局对应 [pygrnwang 附带的 EDGRN 源码](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/fortran_src_codes/edgrn2.0_src)。
 
 ## 1. 分层半空间中的静力平衡
@@ -276,16 +278,25 @@ $$
 
 ### 波数与层厚乘积很小时
 
-当 $|x_h|\le10^{-3}$ 时，`edghask.f` 使用 $s_h\simeq1+x_h^2/6+x_h^4/120$。可用剪切牵引力 $F$ 对竖直位移 $U$ 的贡献检查量纲。将上式中的矩阵相乘，得到
+当 $|x_h|\le10^{-3}$ 时，`edgpsv.f` 将有符号层厚 $h$ 传给 [`edghask.f`](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/edgrn2.0_src/edghask.f)。程序用 $1+x_h^2/6+x_h^4/120$ 计算 $s_h$，在 $x_h=0$ 处取 $s_h=1$。
+
+令 $\mathsf N=\mathsf A^2-k^2I$。由 P–SV 系统的特征方程可知 $\mathsf N^2=0$。因此当 $j\ge1$ 时，$(\mathsf A^2)^j$ 的展开式只有 $k^{2j}I$ 和 $j k^{2j-2}\mathsf N$ 两项。在状态向量 $(U,E,V,F)$ 中，$\mathsf A$ 只在 $(U,F)$ 和 $(E,V)$ 两组分量之间产生耦合。因此 $\mathsf A$ 的奇次幂对矩阵元 $H_{14}$、$H_{32}$、$H_{23}$ 和 $H_{41}$ 均无贡献。对偶次幂求和，并利用 $K/L=1/(1+\eta)$，得到
 
 $$
-P=\frac{x_h^2 s_h}{1+\eta},\qquad
-H_{14}=\frac{P}{2\mu k},\quad H_{23}=2\mu kP .
+\begin{aligned}
+\frac{\mathsf H(h)+\mathsf H(-h)}{2}
+ &=\cosh(x_h)I+\frac{h^2s_h}{2}\mathsf N,\\
+N_{14}=-N_{32}&=\frac{kK}{\mu L},\\
+N_{23}=-N_{41}&=\frac{4\mu k^3K}{L},\\
+P&=\frac{x_h^2s_h}{1+\eta},\\
+H_{14}=-H_{32}&=\frac{x_h h s_h}{2\mu(1+\eta)},\\
+H_{23}=-H_{41}&=2\mu kP.
+\end{aligned}
 $$
 
-展开矩阵指数可得 $H_{14}=h^2(\mathsf A^2)_{14}/2+O(h^4)$。代入 $(\mathsf A^2)_{14}=kK/(\mu L)$，得到相同的首项 $H_{14}=h^2 kK/(2\mu L)+O(h^4)$。
+$H_{14}$ 将剪切牵引力 $F$ 转换为竖直位移 $U$，单位为 m/Pa。当 $k>0$ 时，它等于 $P/(2\mu k)$。程序使用含乘积 $x_h h$ 的表达式，避免除以 $k$，在 $k=0$ 处直接得到极限值 $H_{14}=0$。$H_{23}$ 将水平位移 $V$ 转换为法向牵引力 $E$，单位为 Pa/m。计算时直接将 $2\mu k$ 乘以无量纲的 $P$。
 
-**实现限制。** 随软件提供的 [`edghask.f`](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/edgrn2.0_src/edghask.f#L56-L73) 在小 $|kh|$ 的 P–SV 分支中令 `hk(1,4)` 等于 $P$、`hk(2,3)` 等于 $2\mu kP$。前者缺少将牵引力转换为位移所需的因子 $1/(2\mu k)$。存在薄层或相邻深度节点很近时，宜用独立参考解核验。仅凭该矩阵元的差异无法确定最终场量的误差大小。
+**均匀层拆分检验。** 在同一均匀层内，$\mathsf H(h_2)\mathsf H(h_1)=\mathsf H(h_1+h_2)$。可在层内插入材料参数完全相同的薄子层，使其中一步进入小 $|kh|$ 分支。保持震源、接收点和积分设置不变，拆分前后的格林函数应在数值误差范围内一致。
 
 ### 保持两个 P–SV 解的线性独立性
 

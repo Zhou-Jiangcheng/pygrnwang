@@ -107,6 +107,14 @@ Import these functions from `pygrnwang.create_qssp2027_bulk`. The preprocessor w
 .. autofunction:: pygrnwang.create_qssp2027_bulk.check_grnlib_qssp2027
 ```
 
+## EDSTAT2027
+
+Build a static library and optionally evaluate all sources in one call. See [EDSTAT2027](../backends/edstat2027.md) for the input conventions.
+
+```{eval-rst}
+.. autofunction:: pygrnwang.edstat2027.run_edstat2027
+```
+
 ## create_edgrn_bulk
 
 ```{eval-rst}

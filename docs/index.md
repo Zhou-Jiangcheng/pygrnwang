@@ -19,6 +19,7 @@ Build Green’s function libraries in Python for static deformation, synthetic s
 - [Build and read a library](first-library.md)
 - [QSEIS2027 · Half-space](backends/qseis2027.md) · [Theory](backends/qseis2027-derivation.md)
 - [QSSP2027 · Spherical Earth](backends/qssp2027.md) · [Theory](backends/qssp2027-derivation.md)
+- [Static and dynamic finite faults](backends/finite-fault.md) · [Static moments and forces](backends/edstat2027.md)
 - [Static deformation](backends/edgrn_edcmp.md) · [EDGRN](backends/edgrn-derivation.md) · [EDCMP](backends/edcmp-derivation.md)
 - [Earth models](guides/models.md)
 :::
@@ -62,6 +63,8 @@ Build and read a library <first-library>
 Regional examples <quickstart>
 QSEIS2027 <backends/qseis2027>
 QSSP2027 <backends/qssp2027>
+Finite faults <backends/finite-fault>
+EDSTAT2027 <backends/edstat2027>
 EDGRN/EDCMP <backends/edgrn_edcmp>
 ```
 

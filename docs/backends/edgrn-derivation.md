@@ -2,6 +2,8 @@
 
 EDGRN tabulates the static deformation caused by a point dislocation. Fix the receiver depth $z_r$. For each source depth $z_s$ and horizontal distance $r$, three tables store the radial functions needed for any shear dislocation. [EDCMP](edcmp-derivation.md) supplies the azimuthal factors, interpolates in $(r,z_s)$ and sums the contributions of fault elements.
 
+This chapter describes the three dislocation tables. [EDSTAT2027 FULL](edstat2027.md) uses six tables with different physical units and a separate spectral taper.
+
 The derivation follows [Wang, Lorenzo-Martín & Roth (2003)](https://doi.org/10.1016/S0098-3004%2802%2900111-5), Sections 2–3 and Appendices A–B. The signs, integration weights and file layout below refer to the [EDGRN source distributed with pygrnwang](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/main/fortran_src_codes/edgrn2.0_src).
 
 ## 1. Static equilibrium in a layered half-space
@@ -276,16 +278,25 @@ $$
 
 ### Small wavenumber times thickness
 
-For $|x_h|\le10^{-3}$, `edghask.f` uses $s_h\simeq1+x_h^2/6+x_h^4/120$. A useful dimensional check is the entry coupling shear traction $F$ to vertical displacement $U$. Multiplying the matrices gives
+For $|x_h|\le10^{-3}$, `edgpsv.f` calls [`edghask.f`](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/edgrn2.0_src/edghask.f) with signed thickness $h$. It evaluates $s_h$ as $1+x_h^2/6+x_h^4/120$, with $s_h=1$ at $x_h=0$.
+
+The P–SV characteristic equation implies $\mathsf N^2=0$ for $\mathsf N=\mathsf A^2-k^2I$. Thus, for $j\ge1$, $(\mathsf A^2)^j$ has just two terms, $k^{2j}I$ and $j k^{2j-2}\mathsf N$. In the state vector $(U,E,V,F)$, $\mathsf A$ couples the pair $(U,F)$ only to $(E,V)$ and vice versa. Odd powers therefore contribute nothing to the entries $H_{14}$, $H_{32}$, $H_{23}$ and $H_{41}$. Summing the even powers and using $K/L=1/(1+\eta)$ gives
 
 $$
-P=\frac{x_h^2 s_h}{1+\eta},\qquad
-H_{14}=\frac{P}{2\mu k},\quad H_{23}=2\mu kP .
+\begin{aligned}
+\frac{\mathsf H(h)+\mathsf H(-h)}{2}
+ &=\cosh(x_h)I+\frac{h^2s_h}{2}\mathsf N,\\
+N_{14}=-N_{32}&=\frac{kK}{\mu L},\\
+N_{23}=-N_{41}&=\frac{4\mu k^3K}{L},\\
+P&=\frac{x_h^2s_h}{1+\eta},\\
+H_{14}=-H_{32}&=\frac{x_h h s_h}{2\mu(1+\eta)},\\
+H_{23}=-H_{41}&=2\mu kP.
+\end{aligned}
 $$
 
-Expanding the matrix exponential gives $H_{14}=h^2(\mathsf A^2)_{14}/2+O(h^4)$. Since $(\mathsf A^2)_{14}=kK/(\mu L)$, we recover $H_{14}=h^2 kK/(2\mu L)+O(h^4)$.
+$H_{14}$ maps shear traction $F$ to vertical displacement $U$ and has units of m/Pa. For $k>0$ it equals $P/(2\mu k)$. The product $x_h h$ in the implementation avoids division by $k$ and gives the limit $H_{14}=0$ at $k=0$. $H_{23}$ maps horizontal displacement $V$ to normal traction $E$ and has units of Pa/m. Its factor $2\mu k$ multiplies the dimensionless $P$ directly.
 
-**Implementation limit.** In the small-$|kh|$ P–SV branch the [bundled `edghask.f`](https://github.com/Zhou-Jiangcheng/pygrnwang/blob/main/fortran_src_codes/edgrn2.0_src/edghask.f#L56-L73) sets `hk(1,4)` to $P$ and `hk(2,3)` to $2\mu kP$. The former lacks the factor $1/(2\mu k)$ needed to convert traction to displacement. For thin layers or closely spaced depth nodes, check the solution against an independent reference. This discrepancy alone gives no bound on the final field error.
+**Layer subdivision check.** Within a homogeneous layer, $\mathsf H(h_2)\mathsf H(h_1)=\mathsf H(h_1+h_2)$. Insert a thin sublayer with identical material properties so that one step uses the small-$|kh|$ branch. With the source, receiver and integration settings held fixed, both models should give the same Green functions up to numerical error.
 
 ### Keeping the two P–SV solutions independent
 

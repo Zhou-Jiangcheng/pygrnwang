@@ -103,11 +103,14 @@ c	=================
 c~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	integer i,is,irec,ixyrec,ixrec,iyrec,nxrec,nyrec,imodel
 	integer nrec,ns
+        logical full
+        character*16 kind
+        double precision, allocatable :: points(:,:)
 	double precision xrec1,xrec2,yrec1,yrec2,dxrec,dyrec
 	double complex cxyrec1,cxyrec2
 	double complex cxyrec(NRECMAX)
 	character*160 infile,grndir,grnss,grnds,grncl
-	character*256 dataline
+	character*512 dataline
 c~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 c	END DECLARATIONS
 c	================
@@ -243,6 +246,28 @@ c	READ IN PARAMETERS FOR RECTANGULAR SOURCES
 c	==========================================
 c00000000000000000000000000000000000000000000000000000000000000000000000
 	call getdata(10,dataline)
+        read(dataline,*)kind
+        full=kind.eq.'POINTS'
+        if(full)then
+          read(dataline,*)kind,ns
+          if(ns.lt.1)error stop 'Empty POINTS block'
+          allocate(points(12,ns))
+          points=0.d0
+          do is=1,ns
+            call getdata(10,dataline)
+            read(dataline,*)kind
+            select case(kind)
+            case('MT')
+              read(dataline,*)kind,points(1:9,is)
+            case('FORCE')
+              read(dataline,*)kind,points(1:3,is),points(10:12,is)
+            case('BOTH')
+              read(dataline,*)kind,points(:,is)
+            case default
+              error stop 'Expected MT, FORCE or BOTH'
+            end select
+          enddo
+        else
         read(dataline,*)ns
 	if(ns.gt.NSMAX)then
 	  stop ' Error in edcmain: to large no of source rectangles!'
@@ -268,13 +293,18 @@ c00000000000000000000000000000000000000000000000000000000000000000000000
      &                         '. rectangle is a vertical line.'
 	  endif
 	enddo
+        endif
 c00000000000000000000000000000000000000000000000000000000000000000000000
 c	READ IN PARAMETERS FOR EARTH MODEL CHOICE
 c	=========================================
 c00000000000000000000000000000000000000000000000000000000000000000000000
 	call getdata(10,dataline)
         read(dataline,*)imodel
-	if(imodel.eq.0)then
+        if(full)then
+          if(imodel.ne.1)error stop 'POINTS requires FULL tables'
+          call getdata(10,dataline)
+          read(dataline,*)grndir
+        else if(imodel.eq.0)then
 	  call getdata(10,dataline)
           read(dataline,*)zrec0,lambda,mu
 	else if(imodel.eq.1)then
@@ -296,7 +326,11 @@ c00000000000000000000000000000000000000000000000000000000000000000000000
 	if(imodel.eq.1)then
 	  print *,'... layered half-space model considered ...'
 	  print *,'... use the Green function approach ...'
-	  call edcgrn(ns,nrec,grndir,grnss,grnds,grncl)
+          if(full)then
+            call edcfull(ns,nrec,points,grndir)
+          else
+            call edcgrn(ns,nrec,grndir,grnss,grnds,grncl)
+          endif
 	else
 	  print *,'... homogeneous half-space model considered ...'
 	  print *,'... use analytical solutions of Okada ...'

@@ -2,6 +2,8 @@
 
 分层弹性半空间的静态计算推荐使用 [EDGRN 与 EDCMP](edgrn-edcmp.md)。动态计算按地球模型选择，分层半空间推荐使用 [QSEIS2027](qseis2027.md)，球形地球推荐使用 [QSSP2027](qssp2027.md)。
 
+使用 [EDSTAT2027](edstat2027.md) 时，从 `pygrnwang.edstat2027` 导入 `run_edstat2027` 建库并合成，或导入 `seek_edstat2027` 读取六表二进制库。使用[三种后端统一的有限断层接口](finite-fault.md)时，从 `pygrnwang.finite_fault` 导入 `synthesize_finite_fault`。
+
 **不推荐**使用 QSEIS06、QSEIS2025、SPGRN2012、SPGRN2020 或 QSSP2020 开展新的动态计算。这五个后端的接口保留用于读取旧库和复现已有结果。
 
 本页按建库、读取、合成和走时计算等步骤列出常用接口。请从对应模块导入所需函数。可先运行[入门示例](first-library.md)，建立 QSEIS2027 和 QSSP2027 格林函数库。

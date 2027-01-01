@@ -61,8 +61,11 @@ c
 	double precision srate,moment
 	double precision resolut(3)
         double precision u(10,nrmax)
-        character*160 inputfile,outdir,grnfile0(3),reports(3)
-	character*160 grnfile(3)
+        character*160 inputfile,outdir,grnfile0(6),reports(6)
+	character*160 grnfile(6)
+        logical full
+        integer isrc,ntab,itype(6),morder(6)
+        data itype/1,2,3,0,4,5/,morder/2,1,0,0,0,1/
 	character*256 dataline
 c
 c       read input file file
@@ -127,7 +130,7 @@ c
 	r0=0.5d0*dmax1(dzs,dr)
 	do izs=1,nzs
 	  zs=zs1+dble(izs-1)*dzs
-	  if(dabs(zrec-zs).gt.0.d0
+	  if(.not.full.and.dabs(zrec-zs).gt.0.d0
      &      .and.dabs(zrec-zs).le.zseps*dzs)then
 	    zrec=zs
 	    print *,'warning: an insignificant depth difference ',
@@ -147,7 +150,24 @@ c	output files
 c	============
 c
 	call getdata(10,dataline)
-        read(dataline,*)outdir,(grnfile0(i),i=1,3)
+        read(dataline,*)outdir
+        full=outdir.eq.'FULL'
+        ntab=3
+        if(full)then
+          ntab=6
+          read(dataline,*)grnfile0(1),outdir
+          grnfile0(1)='edgrn.mss'
+          grnfile0(2)='edgrn.mds'
+          grnfile0(3)='edgrn.mcl'
+          grnfile0(4)='edgrn.iso'
+          grnfile0(5)='edgrn.fz'
+          grnfile0(6)='edgrn.fx'
+          if(len_trim(outdir)+9.gt.160)then
+            error stop 'EDGRN FULL output path too long'
+          endif
+        else
+          read(dataline,*)outdir,(grnfile0(i),i=1,3)
+        endif
 c
 	len=len_trim(outdir)
 c
@@ -155,7 +175,7 @@ c
 	  stop ' Error in edkmain: wrong for output directory!'
 	endif
 c
-	do i=1,3
+	do i=1,ntab
 	  grnfile(i)=outdir(1:len)//grnfile0(i)
 	enddo
 c
@@ -228,9 +248,13 @@ c
 	reports(1)='Source type: strike-slip'
 	reports(2)='Source type: dip-slip'
 	reports(3)='Source type: compensated linear vector dipole'
+        reports(4)='Source type: isotropic moment'
+        reports(5)='Source type: downward force'
+        reports(6)='Source type: northward force'
 	len=len_trim(inputfile)
 c
-	do istype=1,3
+	do istype=1,ntab
+          isrc=itype(istype)
 c
 c         open output file
 c
@@ -241,42 +265,74 @@ c
      &                     //'the program edgrn'
 	  write(unit,'(a)')'# The input data file is '
      &                    //inputfile(1:len)
-	  write(unit,'(a,a45,a)')'# ',reports(istype),
+          if(full)then
+            write(unit,'(a,a)')'# ',trim(reports(istype))
+          else
+            write(unit,'(a,a45,a)')'# ',reports(istype),
      &                    '   Dislocation: 1 meter'
+          endif
 	  write(unit,'(a)')'# The 1. data line includes the parameters:'
 	  write(unit,'(a)')'#'
 	  write(unit,'(a,$)')'# nr, r1[m], r2[m]; '
 	  write(unit,'(a,$)')'nzs, zs1[m], zs2[m]; obs.depth[m];'
 	  write(unit,'(a)')' lambda[Pa], mu[Pa] (at obs. depth)'
 	  write(unit,'(a)')'#'
-	  write(unit,'(a)')'# The following data lines are'
+          if(full)then
+            if(isrc.ge.4)then
+              write(unit,'(a)')'# Response per newton'
+            else
+              write(unit,'(a)')'# Response per newton metre'
+            endif
+          else
+            write(unit,'(a)')'# The following data lines are'
+          endif
 	  write(unit,'(a)')'#'
-	  if(istype.le.2)then
+	  if(morder(istype).gt.0)then
 	    write(unit,'(a)')'#   uz[m]         ur[m]         ut[m] '
      &        //'        ezz           err           ett   '
      &        //'        ezr           ert           etz   '
      &        //'        duz/dr'
 	  else
-	    write(unit,'(a)')'#   uz[cm]        ur[cm]'
+            write(unit,'(a)')'#   uz[m]         ur[m]'
      &        //'        ezz           err           ett   '
      &        //'        ezr           duz/dr'
 	  endif
 	  write(unit,'(a)')'#'
-	  write(unit,1001)nr,r1,r2,nzs,zs1,zs2,zrec,lambda,mu
+          if(full)then
+c           A tagged header prevents misinterpreting potency kernels.
+            write(unit,'(i6,2es25.16e3,i6,5es25.16e3,a,i2)')
+     &        nr,r1,r2,nzs,zs1,zs2,zrec,lambda,mu,' FULL ',isrc
+          else
+            write(unit,1001)nr,r1,r2,nzs,zs1,zs2,zrec,lambda,mu
+          endif
 c
 c	  calculate Bessel function tables
 c
-	  call edgbstab(3-istype)
+	  call edgbstab(morder(istype))
 c
 	  do izs=1,nzs
 	    zs=zs1+dble(izs-1)*dzs
+          if(full.and.abs(zs-zrec).le.
+     &        1.d-12*max(1.d0,zs2,zrec))zs=zrec
           call edglayer(zs,ls,zrec,lzrec,h,n0)
 	    moment=ro(nno(ls))*vs(nno(ls))*vs(nno(ls))
-	    call edgmoment(istype,moment,ro(nno(ls)),
+	    if(full)moment=1.d0
+            call edgmoment(isrc,moment,ro(nno(ls)),
      &                     vp(nno(ls)),vs(nno(ls)))
 c
-            call edgwvint(u,r,nr,srate,lambda,mu,itty)
-	    if(istype.le.2)then
+            call edgwvint(u,r,nr,srate,lambda,mu,itty,isrc,full)
+            if(full)then
+c             Unit moment (N m) or unit force (N), omit transverse
+c             columns for the three axisymmetric sources.
+              do j=1,nr
+                if(morder(istype).gt.0)then
+                  write(unit,'(10es23.14e3)')(u(i,j),i=1,10)
+                else
+                  write(unit,'(7es23.14e3)')u(1,j),u(2,j),
+     &                                       (u(i,j),i=4,7),u(10,j)
+                endif
+              enddo
+            else if(morder(istype).gt.0)then
 	      do j=1,nr
 	        write(unit,'(10E14.6)')(u(i,j),i=1,10)
 	      enddo

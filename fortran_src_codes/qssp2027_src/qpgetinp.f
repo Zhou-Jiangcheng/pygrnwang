@@ -11,6 +11,8 @@ c
       real*8 strike,dip,rake,depdif,dswap(14)
       character*512 grndir,outfile,fswap,record
       character*16 tag
+      character*1100 grnrow
+      logical swapwindow
       integer*4 ibasis,integrator
       logical*2 lswap
       logical tolerance_set
@@ -210,11 +212,31 @@ c
       if(ierr.ne.0)stop ' Error in qpgettinp: isg2 not allocated!'
       allocate(nsg(ngrn),stat=ierr)
       if(ierr.ne.0)stop ' Error in qpgettinp: nsg not allocated!'
-      allocate(grnrr0(ngrn),stat=ierr)
+      allocate(grnrr0(ngrn),grn_gaussian(ngrn),stat=ierr)
       if(ierr.ne.0)stop 'Error in qpgetinp: grnrr0 not allocated!'
       do ig=1,ngrn
         call skipdoc(unit)
-        read(unit,*)grndep(ig),grnrr0(ig),specfile(ig),grnsel(ig)
+        read(unit,'(a)')grnrow
+        read(grnrow,*)grndep(ig),grnrr0(ig),specfile(ig),grnsel(ig)
+        tag=' '
+        read(grnrow,*,iostat=ierr)grndep(ig),grnrr0(ig),
+     &                          specfile(ig),grnsel(ig),tag
+        if(ierr.gt.0)error stop 'Bad Green function source window'
+        if(ierr.lt.0.or.tag(1:1).eq.'#')tag=' '
+        grn_gaussian(ig)=.false.
+        select case(tag)
+        case(' ','DISK','disk')
+c         Four fields retain the historical point or tapered disk.
+        case('GAUSSIAN','gaussian')
+          grn_gaussian(ig)=.true.
+          if(grnrr0(ig).le.0.d0)error stop 'Gaussian width must be positive'
+        case('POINT','point')
+          if(grnrr0(ig).ne.0.d0)error stop 'Point source radius must be zero'
+        case default
+          error stop 'Expected DISK, GAUSSIAN, or POINT'
+        end select
+        if(.not.(grnrr0(ig).ge.0.d0.and.grnrr0(ig).lt.huge(rearth)/KM2M))
+     &    error stop 'Bad source size'
         if(grnsel(ig).lt.0.or.grnsel(ig).gt.1)then
           stop ' bad Green function selection!'
         endif
@@ -231,16 +253,19 @@ c
             dswap(2)=grnrr0(i)
             fswap=specfile(i)
             iswap=grnsel(i)
+            swapwindow=grn_gaussian(i)
 c
             grndep(i)=grndep(j)
             grnrr0(i)=grnrr0(j)
             specfile(i)=specfile(j)
             grnsel(i)=grnsel(j)
+            grn_gaussian(i)=grn_gaussian(j)
 c
             grndep(j)=dswap(1)
             grnrr0(j)=dswap(2)
             specfile(j)=fswap
             grnsel(j)=iswap
+            grn_gaussian(j)=swapwindow
           endif
         enddo
       enddo
@@ -253,6 +278,11 @@ c
       call skipdoc(unit)
       read(unit,*)neq,sdfsel
 c
+      if(sdfsel.eq.3.or.sdfsel.eq.4)then
+        if(basis6)error stop 'Finite faults require basis 0'
+        call qp_read_faults(unit,sdfsel)
+        goto 201
+      endif
       if(neq.le.0)goto 201
 c
       allocate(mrreq(neq),stat=ierr)
@@ -323,6 +353,8 @@ c
 c
       call skipdoc(unit)
       read(unit,*)nsf
+      if(nsf.lt.0.or.neq.lt.0.or.neq.gt.huge(ns)-nsf)
+     &  error stop 'Bad total number of sources'
 c
       allocate(sfrsf(nsf),stat=ierr)
       if(ierr.ne.0)stop ' Error in qpgettinp: sfrsf not allocated!'
@@ -697,6 +729,8 @@ c
       endif
       do i=1,ngrn
         grndep(i)=grndep(i)+depatmos
+        if(grnrr0(i).gt.PI*(rratmos-grndep(i)))
+     &    error stop 'Source window exceeds a semicircle'
         if(grndep(i).lt.0.d0.or.grndep(i).ge.dp0(l))then
           stop ' Error in qpgetinp: source too shallow or too deep!'
         endif
@@ -796,6 +830,7 @@ c     The same pass runs on synthesis-only jobs, without reading stations.
       integer ig,iz,ly,is,ir,limit,ierr,k
       real*8 slow,ray,rs,b,guard,dynamic
       write(*,'(a)')'QSSP2027 spectral revision 3'
+      if(any(grn_gaussian))write(*,'(a)')'QSSP2027 source window GAUSSIAN'
       allocate(source_slow(ngrn),source_base(ngrn),source_cap(ngrn))
       source_slow=slwmax
       source_base=0

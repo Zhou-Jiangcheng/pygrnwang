@@ -6,6 +6,7 @@ For static deformation in a layered elastic half-space, use [EDGRN and EDCMP](ed
 | --- | --- | --- |
 | [QSEIS2027](qseis2027.md) **Recommended** | Layered half-space with shared propagation and grouped grids | Motion, strain, stress, rotation and volume strain |
 | [QSSP2027](qssp2027.md) **Recommended** | Spherical Earth with shared depth sweeps and SPGRN basis responses by default | Motion, strain, stress, rotation and gravity |
+| [EDSTAT2027](edstat2027.md) **Recommended** | Static dislocations, full moment tensors and forces in one program | Displacement, strain, stress and tilt |
 | [EDGRN → EDCMP](edgrn_edcmp.md) **Recommended** | Static dislocation response in a layered elastic half-space | Displacement, strain, stress and tilt |
 | [QSEIS2025](qseis2025.md) **Not recommended** | Layered half-space; dynamic waveforms with direct tensor/rotation outputs | Displacement, velocity, acceleration, strain/stress and rates, rotation and rate, volume |
 | [QSEIS06](qseis06.md) **(deprecated)** **Not recommended** | Layered half-space; established vector waveform workflow | Displacement, velocity, acceleration; separate derivative-library tools |

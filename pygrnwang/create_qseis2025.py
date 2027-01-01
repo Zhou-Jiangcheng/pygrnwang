@@ -1,5 +1,6 @@
 import os
 import math
+from hashlib import sha256
 from pathlib import Path
 import shutil
 import tempfile
@@ -76,6 +77,7 @@ def create_inp_qseis2025(
     flat_earth_transform=True,
     path_nd=None,
     earth_model_layer_num=None,
+    *, _source_window=None,
 ):
     dist_range = dist_range.copy()
     output_observables = output_observables.copy()
@@ -102,6 +104,16 @@ def create_inp_qseis2025(
     # WAVENUMBER INTEGRATION PARAMETERS
     lines[73] = "%d\n" % slowness_int_algorithm
     lines[74] = "%.17g %.17g\n" % (eps_estimate_wavenumber, source_radius_ratio)
+    if _source_window is not None:
+        shape, radius, ratio = _source_window
+        lines[0] = "# QSEIS2027 Green functions in a layered half-space.\n"
+        lines[59:62] = [
+            "#    Gaussian width ratio for automatic smoothing, e.g. 0.05.\n",
+            "#    For a fixed window use epswv 0 shape radius_km.\n",
+            "#    Shapes: point 0, gaussian sigma_km or disk radius_km.\n",
+        ]
+        if shape != "legacy":
+            lines[74] = f"{eps_estimate_wavenumber:.17g} {ratio:g} {shape} {radius:.17g}\n"
     if slowness_window is not None:
         lines[75] = "%f %f %f %f\n" % (
             slowness_window[0],
@@ -210,7 +222,7 @@ def _discard_stale_outputs(directory, flags, binary=False):
                 (directory / name).unlink()
 
 
-def _current_output(directory, backend, binary=False):
+def _current_output(directory, backend, binary=False, signature=None):
     """A four-digit run has the right byte count but must not pass a 2027 restart."""
     marker = Path(directory) / ".finished"
     if backend != "qseis2027":
@@ -218,6 +230,10 @@ def _current_output(directory, backend, binary=False):
     try:
         with marker.open("rb") as stream:
             header = stream.read(4096)
+            if signature is not None:
+                stream.seek(max(0, marker.stat().st_size - 256))
+                if signature not in stream.read().splitlines():
+                    return False
         # Nine-digit traces converted by an earlier release have the same layout.
         return (b"Waveform output: float32 (9 digits)" in header
                 or (binary and b"Waveform output: float32 (binary)" in header))
@@ -236,9 +252,14 @@ def _call_depth_batch(directories, mode, check_finished, path_green, backend, bi
     flags = read_output_observables_qseis2025(first)
     components = qseis2025_output_coms(flags)
     storage = "bin" if binary else ("text" if backend == "qseis2027" else "auto")
+    # Bind restarts to the exact combined input, including every depth and
+    # the source window. Identical file sizes alone cannot detect a new source.
+    signature = None
+    if backend == "qseis2027":
+        signature = b"QSEIS2027 input sha256 " + sha256(text.encode()).hexdigest().encode()
     pending = []
     for index, directory in enumerate(directories, 1):
-        if (check_finished and _current_output(directory, backend, binary)
+        if (check_finished and _current_output(directory, backend, binary, signature)
                 and not check_output_qseis(directory, components, nt, nr, storage=storage)):
             if binary:
                 # A prior dual-format run can leave redundant text behind.
@@ -286,6 +307,15 @@ def _call_depth_batch(directories, mode, check_finished, path_green, backend, bi
                         if problem:
                             raise RuntimeError(problem)
                         outputs.append((source, directory / ("%s.%s" % (stype, com))))
+            if signature is not None:
+                marker = work / ".finished"
+                window = first.read_text().splitlines()[74].split()
+                if len(window) == 4 and window[2].lower() in ("point", "disk", "gaussian"):
+                    # Older executables silently ignore trailing list-directed fields.
+                    if "QSEIS2027 source window:" not in marker.read_text(encoding="utf-8"):
+                        raise RuntimeError("Rebuild QSEIS2027 with source window support")
+                with marker.open("ab") as stream:
+                    stream.write(b"\n" + signature + b"\n")
             # Readers prefer existing binaries. Invalidate stale results only
             # after every requested output has passed validation.
             for _, directory in pending:

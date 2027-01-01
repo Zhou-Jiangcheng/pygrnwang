@@ -64,6 +64,18 @@ assert waveforms.shape == (2, 3, 32)
 .. autofunction:: pygrnwang.read_syn.read_syn
 ```
 
+## Static sources and finite faults
+
+[Static and dynamic finite faults](../backends/finite-fault.md) share the same source records. EDSTAT2027 returns a static field and a null time axis. QSEIS2027 and QSSP2027 return time series.
+
+```{eval-rst}
+.. autofunction:: pygrnwang.edstat2027.seek_edstat2027
+```
+
+```{eval-rst}
+.. autofunction:: pygrnwang.finite_fault.synthesize_finite_fault
+```
+
 ## read_edcmp
 
 ```{eval-rst}

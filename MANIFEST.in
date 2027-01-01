@@ -10,6 +10,10 @@ include fortran_src_codes/qseis2027_src/LICENSE
 include fortran_src_codes/qssp2027_src/Makefile
 include fortran_src_codes/qssp2027_src/qssp2027.inp
 include fortran_src_codes/qssp2027_src/qssp_multi.inp
+include fortran_src_codes/edstat2027_src/edstat2027.inp
+include fortran_src_codes/edstat2027_src/edstat_shear.inp
+include fortran_src_codes/qssp2027_src/qssp_fault.inp
+include fortran_src_codes/qseis2027_src/qseis_fault.inp
 include fortran_src_codes/qssp2027_src/LICENSE
 include docs/_templates/language-switcher.html
 include docs/_templates/breadcrumbs.html

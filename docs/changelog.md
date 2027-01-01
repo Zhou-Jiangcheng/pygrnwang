@@ -2,6 +2,11 @@
 
 ## 4.0.0
 
+- [EDSTAT2027](backends/edstat2027.md) combines static Green functions and source synthesis. Its six FULL tables support all symmetric moments and forces. Existing five-mechanism libraries retain their original reader.
+- [Finite faults](backends/finite-fault.md) share one interface across EDSTAT2027, QSEIS2027 and QSSP2027, including batched static fields at one receiver depth. QSEIS2027 and QSSP2027 also accept rectangular faults and fixed disk or Gaussian source windows.
+
+- [EDGRN and EDCMP](backends/edgrn_edcmp.md) correct the P–SV propagator for short propagation steps and the two tilt components at zero horizontal distance for distinct depths. Recompile both programs and regenerate affected libraries. On systems without native executables in the environment's binary directory, the Python runners can use the bundled EDGRN and EDCMP executables.
+
 - [QSEIS2027](backends/qseis2027.md) and [QSSP2027](backends/qssp2027.md)
   correct the zero-distance limits for sources and receivers at different
   depths. Rebuild affected QSEIS2027 libraries.

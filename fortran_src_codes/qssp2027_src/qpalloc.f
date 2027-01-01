@@ -102,6 +102,7 @@ c
      &                     qpup(:),qplw(:),qsup(:),qslw(:)
       real*8,allocatable:: xp(:),xs(:),xt(:)
       real*8,allocatable:: disk(:)
+      logical,allocatable :: grn_gaussian(:)
 c
       complex*16,allocatable:: ul0(:,:),vl0(:,:),wl0(:,:),
      &                         el0(:,:),fl0(:,:),gl0(:,:),
@@ -149,6 +150,38 @@ c
       character*10,allocatable:: rname(:)
 c
       contains
+c
+c     A spectral window affects both the truncation diagnostic and
+c     station synthesis. Never write the tapered arrays to the cache.
+      pure subroutine qp_source_window(n,radius,a,gaussian,weights)
+      implicit none
+      integer,intent(in) :: n
+      real*8,intent(in) :: radius,a
+      logical,intent(in) :: gaussian
+      real*8,intent(out) :: weights(0:n)
+      real*8 x
+      integer l
+      weights(0)=1.d0
+      if(n.lt.1)return
+      if(a.le.0.d0)then
+        weights(1:n)=1.d0
+      else if(gaussian)then
+c       Heat kernel on the source sphere. a is the local standard
+c       deviation in each tangent-plane direction, in metres.
+        x=-0.5d0*(a/radius)**2
+        do l=1,n
+          weights(l)=exp(x*dble(l)*dble(l+1))
+        enddo
+      else
+c       Original compact cap with a quadratic taper in cos(distance).
+        x=cos(a/radius)
+        weights(1)=(3.d0+x)/4.d0
+        do l=2,n
+          weights(l)=(dble(2*l-1)*x*weights(l-1)
+     &               +dble(4-l)*weights(l-2))/dble(l+3)
+        enddo
+      endif
+      end subroutine qp_source_window
 c
       pure real*8 function qplinmass(rb,r,rhob,rho)
 c     Integrate 4*pi*s**2*rho(s) from the inner boundary rb to r.

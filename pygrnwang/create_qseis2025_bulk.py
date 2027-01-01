@@ -158,7 +158,7 @@ def pre_process_qseis2025(
     check_finished_tpts_table=False,
     receiver_depth_mode="multi",
     receiver_depth_batch_size=None,
-    *, _backend="qseis2025",
+    *, _backend="qseis2025", _source_window=None,
 ):
     """Prepare the qseis2025 library grid, input files and job groups.
 
@@ -234,6 +234,9 @@ def pre_process_qseis2025(
     receiver_depth_batch_size : int or None, optional
         Maximum receivers per Fortran call (1 to 500). None uses 500.
         Smaller batches reduce peak memory and expose more parallel jobs.
+    _source_window : tuple, optional
+        Source shape, fixed width in km and relative width supplied by the
+        QSEIS2027 builder. Leave unset for QSEIS2025.
     _backend : str, optional
         Internal selector for library metadata. The QSEIS2027 wrapper sets
         this automatically. Use the public preprocessor for the chosen solver.
@@ -315,6 +318,7 @@ def pre_process_qseis2025(
                 slowness_int_algorithm=slowness_int_algorithm,
                 eps_estimate_wavenumber=eps_estimate_wavenumber,
                 source_radius_ratio=source_radius_ratio,
+                _source_window=_source_window,
                 slowness_window=slowness_window,
                 time_reduction_velo=time_reduction_velo,
                 wavenumber_sampling_rate=wavenumber_sampling_rate,
@@ -373,6 +377,11 @@ def pre_process_qseis2025(
     }
     if _backend == "qseis2027":
         green_info.update(backend=_backend, waveform_dtype="float32", waveform_digits=9)
+        if _source_window is not None:
+            shape, radius, ratio = _source_window
+            green_info.update(source_shape=shape, source_radius=radius,
+                              source_radius_ratio=ratio,
+                              eps_estimate_wavenumber=float(eps_estimate_wavenumber))
     json_str = json.dumps(green_info, indent=4, ensure_ascii=False)
     with open(
         os.path.join(path_green, "green_lib_info.json"), "w", encoding="utf-8"

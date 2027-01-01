@@ -1,5 +1,11 @@
-      subroutine qsgetinp(unit,srate,nssel)
+      subroutine qsgetinp(unit,srate,nssel,binary)
+      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite,
+     &   ieee_value,ieee_quiet_nan
       implicit none
+      logical binary
+      integer*4 npatch,requested_path
+      real*8,allocatable :: patch(:,:)
+      character*16 shape
       integer*4 unit,nssel
       real*8 srate
 c
@@ -91,8 +97,6 @@ c         Read one complete pair per depth, including a single trace.
         dm=km2m
         if(kmordeg.ne.1)dm=(rr0-zlist(id))*pi/180.d0
         ranges(1:nr,id)=dm*r(1:nr)
-        if(zlist(id).eq.zs.and.any(ranges(1:nr,id).eq.0.d0))
-     &    error stop 'Receiver coincides with source'
       enddo
 c
       call getdata(unit,comments)
@@ -124,6 +128,31 @@ c
 c
       call getdata(unit,comments)
       read(comments,*)epswv,rd2r
+      srcwindow=0
+      srcwidth=0.d0
+      shape=' '
+      read(comments,*,iostat=ierr)epswv,rd2r,shape
+      if(ierr.gt.0)error stop 'Invalid source window'
+      if(shape.ne.' ')then
+        read(comments,*,iostat=ierr)epswv,rd2r,shape,srcwidth
+        if(ierr.ne.0.or.rd2r.ne.0.d0.or..not.ieee_is_finite(srcwidth))
+     &    error stop 'Use epswv 0 shape radius_km'
+        select case(shape)
+        case('point','POINT')
+          srcwindow=1
+          if(srcwidth.ne.0.d0)error stop 'Point radius must be zero'
+        case('gaussian','GAUSSIAN')
+          srcwindow=2
+        case('disk','DISK')
+          srcwindow=3
+        case default
+          error stop 'Expected point, gaussian or disk'
+        end select
+        if(srcwindow.ge.2.and.srcwidth.le.0.d0)
+     &    error stop 'Source width must be positive'
+        write(*,'(a,a)')'QSEIS2027 source window: ',trim(shape)
+        srcwidth=km2m*srcwidth
+      endif
 c
       call getdata(unit,comments)
       read(comments,*)(slw(j),j=1,4)
@@ -163,6 +192,7 @@ c
       endif
       call getdata(unit,comments)
       read(comments,*)ipath,pathdepth
+      requested_path=ipath
       pathdepth=pathdepth*km2m
       if(multir.and.ipath.eq.1.and.pathdepth.lt.maxval(zlist(1:nreq)))
      &  error stop 'Path filter shallower than a receiver'
@@ -334,12 +364,39 @@ c
       else if(ssel(7).eq.3)then
         read(comments,*)ssel(7),force,outfile0(7)
         mtensor=0.d0
+      else if(ssel(7).eq.4)then
+        if(binary)error stop 'Use --text for finite faults'
+        if(any(ssel(1:6).ne.0))
+     &    error stop 'Set all six basis output flags to 0 for faults'
+        if(kmordeg.ne.1.or.ieqdis.eq.2.or.v0.ne.0.d0)
+     &    error stop 'Faults require shared km profiles and v0=0'
+        if(requested_path.ne.0.or.ipartial.ne.0.or.isurf.eq.2)
+     &    error stop 'Unsupported propagation filter for faults'
+        npatch=0
+        outfile0(7)=' '
+        read(comments,*,iostat=ierr)ssel(7),npatch,outfile0(7)
+        if(ierr.ne.0.or.npatch.lt.1.or.len_trim(outfile0(7)).eq.0)
+     &    error stop 'Expected 4 patch_count output_stem'
+        allocate(patch(15,npatch))
+        patch=ieee_value(0.d0,ieee_quiet_nan)
+        do i=1,npatch
+          call getdata(unit,comments)
+          read(comments,*,iostat=ierr)patch(:,i)
+          if(ierr.ne.0)error stop 'Expected 15 fields per patch'
+        enddo
       else
         outfile0(7)='none'
         do i=1,6
           mtensor(i)=0.d0
         enddo
         ssel(7)=0
+      endif
+c     For a finite fault the depth on line 1 is a placeholder.
+      if(ssel(7).ne.4)then
+        do id=1,nreq
+          if(zlist(id).eq.zs.and.any(ranges(1:nr,id).eq.0.d0))
+     &      error stop 'Receiver coincides with source'
+        enddo
       endif
       call getdata(unit,comments)
       read(comments,*)iazi
@@ -425,6 +482,8 @@ c
 c     end of inputs
 c     =============
 c
+      if(ssel(7).eq.4.and.(iflat.ne.0.or.lrs.ne.0))
+     &  error stop 'Faults require iflat=0 and no receiver model'
       if(iflat.eq.1)then
 c
 c       flat earth transformation (Mueller, 1985)
@@ -616,6 +675,11 @@ c
         enddo
       endif
 c
+c     A fault needs a separate cut and integration grid per cell.
+      if(ssel(7).eq.4)then
+        call qsfault(patch,npatch,srate,grouped)
+        return
+      endif
 c     Apply the original time-window cut on each unsplit profile.
 c     A batch must use the same half-space and wavenumber step.
       nfull=n0

@@ -327,19 +327,8 @@ c
 c
         lys=lygrn(ig)
         rrs=rrup(lys)
-        if(grnrr0(ig).gt.0.d0)then
-          x=dcos(grnrr0(ig)/rrs)
-          disk(0)=1.d0
-          disk(1)=(3.d0+x)/4.d0
-          do ldeg=2,ldegup
-            disk(ldeg)=(dble(2*ldeg-1)*x*disk(ldeg-1)
-     &                +dble(4-ldeg)*disk(ldeg-2))/dble(ldeg+3)
-          enddo
-        else
-          do ldeg=0,ldegup
-            disk(ldeg)=1.d0
-          enddo  
-        endif
+        call qp_source_window(ldegup,rrs,grnrr0(ig),
+     &                        grn_gaussian(ig),disk)
 c
         if(vsup(lys).gt.0.d0)then
           slwcut=1.d0/vsup(lys)

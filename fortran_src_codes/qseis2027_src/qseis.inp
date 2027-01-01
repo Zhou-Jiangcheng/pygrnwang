@@ -64,9 +64,9 @@
 #    truncation limit when the full-wavefield option is selected (e.g., 1e-6).
 #    Smaller values yield a higher wavenumber cutoff, improving accuracy at
 #    the expense of greater computational cost. The second parameter sets the
-#    source disk ratio. The radius scales with the smaller of the source-
-#    receiver distance and wavelength. Larger ratios smooth more. Use 0 for a
-#    point source.
+#    Gaussian width ratio times min(source-receiver distance, wavelength).
+#    Optional fixed footprints: epswv 0 disk radius_km, epswv 0 gaussian
+#    sigma_km, or epswv 0 point 0. The ratio must be zero in these forms.
 # 3. Four zeros select automatic integration. For a slowness window use cut-offs [s/km] with
 #    tapering: 0 < slw1 < slw2 defining cosine taper at the lower end, and 0 <
 #    slw3 < slw4 defining the cosine taper at the higher end. default values
@@ -197,7 +197,7 @@
 #	======================================================
 # Use text output for a nonzero selector (the default in this file).
 # For --binary, change the entire source line below to a single 0.
-# 1. selection (0 = not selected; 1, 2 or 3 = selected), if (selection = 1), then
+# 1. For 4 see qseis_fault.inp. 0 disables synthesis. For 1 enter
 #    the 6 moment tensor elements [N*m]: Mxx, Myy, Mzz, Mxy, Myz, Mzx (x is
 #    northward, y is eastward and z is downward); else if (selection = 2), then
 #    Mis [N*m] = isotropic moment part = (MT+MN+MP)/3, Mcl = CLVD moment part

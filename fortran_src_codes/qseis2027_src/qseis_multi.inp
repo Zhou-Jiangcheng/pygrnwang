@@ -27,8 +27,8 @@ MULTI 6
 0
 # Wavenumber cutoff tolerance, dimensionless source radius ratio.
 # A smaller positive tolerance retains more terms. Ratio 0 is a point
-# source. A positive ratio smooths the field using a distance- and
-# wavelength-dependent disk. Check the effect on high-frequency stress.
+# source. For a fixed horizontal width replace this line with
+# epswv 0 gaussian sigma_km, epswv 0 disk radius_km or epswv 0 point 0.
 1e-6 0.05
 # Slowness corners (s/km): taper in, pass band, taper out.
 # Four zeros request automatic full-wavefield integration.
@@ -70,7 +70,7 @@ MULTI 6
 # returns the corresponding rates. Directions are z down, r out, t azimuth.
 1 1 1 1 1
 # 7. Additional source selector and parameters on one line. 0 disables.
-# Use 0 for --binary. A nonzero selector requires text output.
+# Use 0 for --binary. For 4 see qseis_fault.inp. Use --text for 1-4.
 # 1 Mxx Myy Mzz Mxy Myz Mzx 'stem' (N m), or
 # 2 Mis Mcl Mdc strike dip rake 'stem' (N m and degrees), or
 # 3 Fx Fy Fz 'stem' (N). Enable the required bases above.

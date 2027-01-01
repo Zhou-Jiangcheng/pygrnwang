@@ -19,6 +19,7 @@
 - [建立和读取格林函数库](first-library.md)
 - [QSEIS2027 分层半空间](qseis2027.md) · [推导](qseis2027-derivation.md)
 - [QSSP2027 球形地球](qssp2027.md) · [推导](qssp2027-derivation.md)
+- [静态和动态有限断层](finite-fault.md) · [静态矩张量与单力](edstat2027.md)
 - [静态形变](edgrn-edcmp.md) · [EDGRN 推导](edgrn-derivation.md) · [EDCMP 推导](edcmp-derivation.md)
 - [地球模型](models.md)
 :::
@@ -62,6 +63,8 @@
 区域波形算例 <quickstart>
 QSEIS2027 <qseis2027>
 QSSP2027 <qssp2027>
+静态和动态有限断层 <finite-fault>
+EDSTAT2027 <edstat2027>
 EDGRN/EDCMP <edgrn-edcmp>
 ```
 

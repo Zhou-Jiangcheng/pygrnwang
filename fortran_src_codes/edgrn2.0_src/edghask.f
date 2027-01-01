@@ -23,7 +23,7 @@ c
 	data eps0/1.0d-03/
 c
 	double precision k2,x,x2,la,mu
-        double precision ex,ch,sh,eta
+        double precision ex,ch,sh,eta,p
 c
         k2=k*k
 	x=k*z
@@ -52,20 +52,23 @@ c
 	  hk(2,2)=ch
 	else if(m.eq.4)then
 c
-c	  propagatior matrix for P-SV waves.
+c	  propagator matrix for P-SV waves.
 c
 	  eta=mu/(la+mu)
-	  hk(1,1)=ch-x2*sh/(1.d0+eta)
+	  p=x2*sh/(1.d0+eta)
+	  hk(1,1)=ch-p
 	  hk(1,2)=0.5d0*z*(-ch+(1.d0+2.d0*eta)*sh)/(1.d0+eta)/mu
 	  hk(1,3)=x*(ch-eta*sh)/(1.d0+eta)
-	  hk(1,4)=x2*sh/(1.d0+eta)
+c         H14 maps traction to displacement. Write p/(2*mu*k)
+c         with x*z instead of x*x/k to include k=0.
+	  hk(1,4)=0.5d0*x*z*sh/(1.d0+eta)/mu
 	  hk(2,1)=2.d0*mu*k*x*(-ch+sh)/(1.d0+eta)
 	  hk(2,2)=hk(1,1)
-	  hk(2,3)=2.d0*mu*k*hk(1,4)
+	  hk(2,3)=2.d0*mu*k*p
 	  hk(2,4)=x*(ch+eta*sh)/(1.d0+eta)
 	  hk(3,1)=-hk(2,4)
-	  hk(3,2)=-0.5d0*x*z*sh/(1.d0+eta)/mu
-	  hk(3,3)=ch+x2*sh/(1.d0+eta)
+	  hk(3,2)=-hk(1,4)
+	  hk(3,3)=ch+p
 	  hk(3,4)=0.5d0*z*(ch+(1.d0+2.d0*eta)*sh)/(1.d0+eta)/mu
 	  hk(4,1)=-hk(2,3)
 	  hk(4,2)=-hk(1,3)

@@ -1,4 +1,4 @@
-FORFILES =  edcdisc.f    edcgrn.f     edcmain.f    edcoutput.f  getdata.f  \
+FORFILES =  edcdisc.f    edcgrn.f edcfull.f edcmain.f    edcoutput.f  getdata.f  \
             okada.f      dc3d.f       dc3d0.f
 
 OBJECTS =	$(FORFILES:%.f=%.o)
@@ -12,6 +12,7 @@ $(PROGRAM): 	$(OBJECTS)
 
 edcdisc.o:edcglobal.h edcdisc.f
 edcgrn.o:edcglobal.h edcgrn.f
+edcfull.o:edcglobal.h edcfull.f
 edcmain.o:edcglobal.h edcmain.f
 edcoutput.o:edcglobal.h edcoutput.f
 getdata.o:getdata.f

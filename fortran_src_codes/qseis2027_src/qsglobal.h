@@ -52,6 +52,10 @@ c
       real*8 epswv,rd2r
 c      parameter(epswv=1.0d-06,rd2r=5.0d-02)
       common /wavenumber/ epswv,rd2r
+c     Horizontal source window: legacy, point, Gaussian or disk.
+      integer*4 srcwindow
+      real*8 srcwidth
+      common /sourcewindow/ srcwidth,srcwindow
 c
       complex*16 accair,cvpair,kpair,comega
       common /airpara/ accair,cvpair,kpair,comega

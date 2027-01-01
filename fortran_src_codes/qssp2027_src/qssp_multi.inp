@@ -54,9 +54,14 @@ MULTI 4
 # Follow with one record per depth, in increasing depth order.
 1 './'
 # Depth (km), source radius (km, 0 = point), file stem, compute flag.
+# Optional fifth field: POINT (0 km), DISK (tapered cap; default for
+# a positive radius) or GAUSSIAN (positive standard deviation in km).
+# Example: 10 5 'green' 1 GAUSSIAN
 # 1 calculates spectra. Use 0 only for matching, previously saved spectra.
 10 0 'green' 1
 # 5. Earthquake count, source format (1 tensor, 2 strike/dip/rake).
+# In basis 0 use panel count and format 3 (uniform rectangle) or 4
+# (cell data) for finite faults. See qssp_fault.inp for all parameters.
 # Format 1: scale (N m), Mrr Mtt Mpp Mrt Mrp Mtp, latitude, longitude,
 # depth (km), origin time (s), duration (s), source-time function key.
 # Local axes r, theta, phi point up, south, east. Coordinates are degrees.

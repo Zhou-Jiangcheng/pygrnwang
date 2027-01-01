@@ -49,7 +49,10 @@ The [archived scripts](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/0cdb7b8
 
 ```console
 python examples/edgrn_edcmp.py
+python examples/edstat2027.py
 ```
+
+[EDSTAT2027](edstat2027.py) builds a six-table static library and computes stress from a full moment, a force and a dipping finite fault. The fault call shares its source format with the [dynamic example](finite_fault.py).
 
 [EDGRN and EDCMP](edgrn_edcmp.py) return static displacement at 30, 60 and 90 km.
 See the [static tutorial](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html)

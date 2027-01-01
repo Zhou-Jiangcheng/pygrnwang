@@ -20,6 +20,7 @@ from .create_qssp2027 import (
     mt_com_list,
     qssp_sampling_num,
     resolve_harmonic_tolerance,
+    resolve_source_shape,
 )
 from .pytaup import create_tpts_table, taup_create_npz_file
 from .utils import (
@@ -45,7 +46,7 @@ def pre_process_qssp2027(
     dist_range, delta_dist, path_nd=None, earth_model_layer_num=None,
     physical_dispersion=0, check_finished_tpts_table=False,
     receiver_depth_batch_size=None, expos=24.0, analytic_decay=True, basis_mode="spgrn",
-    harmonic_tolerance=None,
+    harmonic_tolerance=None, source_shape=None,
 ):
     """Prepare the same distance grid and eleven output flags as QSSP2020.
 
@@ -53,6 +54,11 @@ def pre_process_qssp2027(
     stations (10 per polar vector, 20 per symmetric tensor, 8 per axial
     vector and 4 per scalar). "full" writes all six RTP responses per
     component. The time grid and physical output definitions are identical.
+
+    source_shape=None retains point sources at source_radius=0 and tapered
+    disks for a positive radius in km. Choose "gaussian" to interpret a
+    positive size as the local Gaussian standard deviation (km). The
+    window applies to all source depths. Changing it requires new spectra.
 
     Set max_slowness, min_harmonic or max_harmonic to zero for automatic
     selection of that bound. A positive max_harmonic is a hard ceiling.
@@ -68,6 +74,7 @@ def pre_process_qssp2027(
     from the library root if using the executable directly.
     """
     _basis_mode({"basis_mode": basis_mode})
+    source_shape = resolve_source_shape(source_radius, source_shape)
     if not isinstance(processes_num, int) or processes_num < 1:
         raise ValueError("processes_num must be a positive integer")
     if receiver_depth_batch_size is not None and (
@@ -126,7 +133,7 @@ def pre_process_qssp2027(
         gravity_fc=gravity_fc, gravity_harmonic=gravity_harmonic,
         cal_sph=cal_sph, cal_tor=cal_tor, min_harmonic=int(min_harmonic),
         max_harmonic=int(max_harmonic), harmonic_tolerance=harmonic_tolerance,
-        source_radius=source_radius,
+        source_radius=float(source_radius), source_shape=source_shape,
         source_duration=source_duration, output_observables=list(map(int, output_observables)),
         time_window=time_window, sampling_num=qssp_sampling_num(time_window, sampling_interval),
         time_reduction=time_reduction, grn_dist_range=list(dist_range), grn_delta_dist=delta_dist,

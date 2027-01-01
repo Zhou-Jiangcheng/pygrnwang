@@ -160,7 +160,7 @@ class Qssp2027Tests(unittest.TestCase):
 
         for z, changes, changed in (
             (3, {}, (False, False)),
-            (10, dict(source_radius=2), (False, False)),
+            (10, dict(source_radius=2, source_shape="disk"), (False, False)),
             (10.004, {}, (False, True)),  # Both depth fields round to 10.00.
             (10.006, {}, (False, False)),
             (3, dict(harmonic_tolerance=1e-4), (True, True)),
@@ -560,6 +560,44 @@ class Qssp2027Tests(unittest.TestCase):
         self.assertEqual(spectra, other_spectra)
         np.testing.assert_array_equal(stress, other_stress)
 
+    def test_source_window_keys_and_reject_legacy_binary(self):
+        for radius, shape in ((0, "point"), (5, "disk")):
+            self.prepare(source_radius=radius)
+            info = bulk._load_green_info(self.root)
+            self.assertEqual(info.pop("source_shape"), shape)
+            old = backend._input_text(self.root, 10, [0, 3], info)
+            self.assertEqual(old, backend._input_text(self.root, 10, [0, 3], dict(info, source_shape=shape)))
+            self.assertIn(f"10.00 {radius} 'Green_10.00km' 1\n", old[0])
+        self.run_library()
+        self.prepare(source_radius=5, source_shape="GAUSSIAN")
+        info = bulk._load_green_info(self.root)
+        self.assertEqual(info["source_shape"], "gaussian")
+        gaussian = backend._input_text(self.root, 10, [0, 3], info)
+        self.assertIn("10.00 5 'Green_10.00km' 1 GAUSSIAN\n", gaussian[0])
+        for i in (1, 2):
+            self.assertNotEqual(old[i], gaussian[i])
+        with self.assertRaisesRegex(RuntimeError, "cal_spec=True"):
+            backend.call_qssp2027(10, [0, 3], self.root, cal_spec=False)
+        with patch.object(backend, "call_exe", side_effect=self.fake_solver):
+            with self.assertRaisesRegex(RuntimeError, "GAUSSIAN"):
+                backend.call_qssp2027(10, [0, 3], self.root, spec_only=True)
+
+    @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
+    def test_native_gaussian_window_and_reuse(self):
+        for mode in ("full", "spgrn"):
+            common = dict(basis_mode=mode, source_radius=20, max_frequency=2 / 256)
+            self.prepare(**common)
+            backend.call_qssp2027(10, [0, 3], self.root, binary=True)
+            cap = seek_raw_qssp2027(self.root, 10, 3, 300, "disp")
+            self.prepare(**common, source_shape="gaussian")
+            backend.call_qssp2027(10, [0, 3], self.root, check_finished=True, binary=True)
+            gaussian = seek_raw_qssp2027(self.root, 10, 3, 300, "disp")
+            self.assertTrue(np.isfinite(gaussian).all() and np.any(gaussian))
+            self.assertFalse(np.array_equal(cap, gaussian))
+            backend.call_qssp2027(10, [0, 3], self.root, cal_spec=False, binary=True)
+            np.testing.assert_array_equal(gaussian, seek_raw_qssp2027(self.root, 10, 3, 300, "disp"))
+            self.assertEqual(bulk.check_grnlib_qssp2027(self.root, check_values=True), [])
+
     def test_invalid_decks(self):
         for bad in (dict(time_window=260), dict(max_frequency=1e-6), dict(max_frequency=0.2),
                     dict(receiver_depth_batch_size=0), dict(basis_mode="invalid"), dict(turning_point_filter=1),
@@ -568,6 +606,9 @@ class Qssp2027Tests(unittest.TestCase):
                     dict(min_harmonic=0, max_harmonic=11), dict(max_harmonic=2**26),
                     dict(harmonic_tolerance=-0.1), dict(harmonic_tolerance=1),
                     dict(harmonic_tolerance=np.nan), dict(harmonic_tolerance=np.inf),
+                    dict(source_shape="unknown"), dict(source_shape="gaussian"),
+                    dict(source_shape="disk"), dict(source_shape="point", source_radius=1),
+                    dict(source_radius=np.nan), dict(source_radius=-1), dict(source_radius=np.inf),
                     dict(receiver_depth_list=[3, 3.001]), dict(output_observables=[0]*11)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.prepare(**bad)

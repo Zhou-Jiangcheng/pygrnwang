@@ -22,10 +22,11 @@
 
 ## Features
 
-Use **EDGRN/EDCMP for static deformation** and **QSEIS2027 or QSSP2027 for dynamic calculations**. For a given Earth model, source depth and receiver grid, reuse the library to change the focal mechanism or azimuth.
+Use **EDSTAT2027 or EDGRN/EDCMP for static deformation** and **QSEIS2027 or QSSP2027 for dynamic calculations**. [Finite faults](docs/backends/finite-fault.md) share one synthesis interface across EDSTAT2027, QSEIS2027 and QSSP2027. For a given Earth model, source depth and receiver grid, reuse the library to change the focal mechanism or azimuth.
 
 | Recommended solver | Earth model | Worked example | Standalone Fortran |
 | --- | --- | --- | --- |
+| [EDSTAT2027](docs/backends/edstat2027.md) | Static elastic half-space | [Full moments and forces](examples/edstat2027.py) | [Fortran](fortran_src_codes/edstat2027_src/) |
 | [EDGRN/EDCMP](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html) | Layered elastic half-space | [Static displacement at three stations](examples/edgrn_edcmp.py) | [EDGRN](fortran_src_codes/edgrn2.0_src/) · [EDCMP](fortran_src_codes/edcmp2.0_src/) |
 | [QSEIS2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qseis2027-derivation.html) | Layered half-space | Stress at 30 km, six components | [Repository](https://github.com/Zhou-Jiangcheng/qseis2027) · [PDF](docs/_static/manuals/QSEIS2027-en.pdf) |
 | [QSSP2027](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027.html) · [Derivation](https://zhou-jiangcheng.github.io/pygrnwang/backends/qssp2027-derivation.html) | Spherical Earth | Displacement at 300 km, three components | [Repository](https://github.com/Zhou-Jiangcheng/qssp2027) · [PDF](docs/_static/manuals/QSSP2027-en.pdf) |

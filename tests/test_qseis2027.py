@@ -43,6 +43,47 @@ class Qseis2027Tests(unittest.TestCase):
         self.assertEqual(info["backend"], "qseis2027")
         self.assertEqual(info["waveform_dtype"], "float32")
         self.assertEqual(info["waveform_digits"], 9)
+        self.assertEqual(info["source_shape"], "legacy")
+        self.assertEqual(info["source_radius_ratio"], 0.05)
+
+    def _window(self, shape, radius):
+        with patch.object(shared_bulk, "create_tpts_table"):
+            bulk.pre_process_qseis2027(
+                processes_num=1, path_green=self.green, event_depth_list=[10],
+                receiver_depth_list=[0, 4], dist_range=[10, 20], delta_dist=10,
+                N_each_group=2, time_window=15.5, sampling_interval=0.5,
+                output_observables=[1] * 5, wavelet_duration=4,
+                path_nd=str(self.root / "model.nd"), source_shape=shape, source_radius=radius,
+            )
+
+    def test_source_window_metadata(self):
+        for shape, radius in (("point", 0), ("disk", 1.5), ("gaussian", 2)):
+            self._window(shape, radius)
+            info = json.loads((self.root / "green_lib_info.json").read_text())
+            self.assertEqual(info["source_shape"], shape)
+            self.assertEqual(info["source_radius"], radius)
+            self.assertEqual(info["source_radius_ratio"], 0)
+            for depth in ("0.00", "4.00"):
+                deck = self.root / "10.00" / depth / "0_0" / "grn.inp"
+                self.assertEqual(deck.read_text().splitlines()[74].split()[1:],
+                                 ["0", shape, str(radius)])
+        for shape, radius in (("point", 2), ("disk", 0), ("gaussian", np.nan),
+                              (None, 3), ("sphere", 1), ("disk", None)):
+            with self.assertRaises(ValueError):
+                self._window(shape, radius)
+
+    @unittest.skipUnless(Path(_get_binary_path("qseis2027")).is_file(), "requires QSEIS2027")
+    def test_window_change_invalidates_resume(self):
+        run = bulk.create_grnlib_qseis2027_sequential
+        path = self.root / "10.00" / "4.00" / "0_0" / "grn_szz.bin"
+        waves = []
+        for shape, radius in (("point", None), ("disk", 1), ("disk", 2), ("gaussian", 2)):
+            self._window(shape, radius)
+            run(self.green, check_finished=True, max_retries=0)
+            waves.append(path.read_bytes())
+            with patch.object(shared, "call_exe", side_effect=AssertionError("unneeded retry")):
+                run(self.green, check_finished=True, max_retries=0)
+        self.assertEqual(len(set(waves)), len(waves))
 
     def test_backend_choice_is_local_to_each_call(self):
         with patch.object(shared, "call_exe", return_value=False) as run:

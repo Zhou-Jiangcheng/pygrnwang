@@ -27,6 +27,7 @@ dependencies = [
 pygrnwang = "pygrnwang.main:main"
 edgrn2 = "pygrnwang.wrappers:run_edgrn2"
 edcmp2 = "pygrnwang.wrappers:run_edcmp2"
+edstat2027 = "pygrnwang.wrappers:run_edstat2027"
 qssp2020 = "pygrnwang.wrappers:run_qssp2020"
 qssp2027 = "pygrnwang.wrappers:run_qssp2027"
 spgrn2012 = "pygrnwang.wrappers:run_spgrn2012"

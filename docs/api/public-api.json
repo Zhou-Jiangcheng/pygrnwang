@@ -3,6 +3,7 @@
   "description": "Explicit supported documentation surface; unlisted helpers remain implementation details.",
   "groups": {
     "builders": [
+      "pygrnwang.edstat2027.run_edstat2027",
       "pygrnwang.create_edgrn_bulk.pre_process_edgrn2",
       "pygrnwang.create_edgrn_bulk.create_grnlib_edgrn2_sequential",
       "pygrnwang.create_edgrn_bulk.create_grnlib_edgrn2_parallel",
@@ -46,6 +47,8 @@
       "pygrnwang.create_qssp2020_bulk.check_grnlib_qssp2020"
     ],
     "readers": [
+      "pygrnwang.edstat2027.seek_edstat2027",
+      "pygrnwang.finite_fault.synthesize_finite_fault",
       "pygrnwang.read_syn.read_syn",
       "pygrnwang.read_qseis2025.seek_qseis2025",
       "pygrnwang.read_qseis06.seek_qseis06",
