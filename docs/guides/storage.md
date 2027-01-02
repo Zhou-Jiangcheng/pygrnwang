@@ -10,6 +10,8 @@ Give every backend, Earth model and numerical configuration a separate library r
 
 ## EDSTAT2027 · Static tables
 
+Rebuild older EDSTAT2027 static libraries with the updated solver. New FULL libraries include `"quadrature_revision": 2` in `edstat2027.json`. Editing the header alone cannot correct far-field errors in the stored values.
+
 Each FULL build fixes one receiver depth. `run_edstat2027` writes `edstat2027.inp`, runs Fortran and packs the six `edgrn.*` text tables into little-endian `float32` NumPy arrays. The metadata is written after all six tables pass the packing checks. `seek_edstat2027` uses the JSON and arrays. Keep the text tables for independent Fortran synthesis.
 
 The nine grid entries give the radial count and bounds, source-depth count and bounds, receiver depth, and receiver-layer Lamé constants. Lengths are in metres and moduli in Pa. Arrays are indexed by **source depth, distance, field**.

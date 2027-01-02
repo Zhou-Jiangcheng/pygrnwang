@@ -75,7 +75,9 @@ Identify the program that wrote the files before selecting a reader. pygrnwz sup
 
 For an older backend, keep the original directory intact. Rebuild in an empty directory using the [quickstart](quickstart.md). Check the Earth model, source normalization, component signs, grid coverage and time sampling before comparing results. Renaming a folder or changing a metadata field cannot convert a library.
 
-If the files already came from a 2027 solver in pygrnwang 4.0.0, update the import prefix to `pygrnwz`. Preserve the [library layout](guides/storage.md), including metadata and any arrival tables. Check a known station before reusing the library.
+Rebuild older EDSTAT2027 static libraries with the updated solver. New FULL libraries include `"quadrature_revision": 2` in `edstat2027.json`. Editing the header alone cannot correct far-field errors in the stored values.
+
+If the files already came from QSEIS2027 or QSSP2027 in pygrnwang 4.0.0, update the import prefix to `pygrnwz`. Preserve the [library layout](guides/storage.md), including metadata and any arrival tables. Check a known station before reusing the library.
 
 ```python
 from pygrnwz.edstat2027 import seek_edstat2027

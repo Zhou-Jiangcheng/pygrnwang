@@ -28,6 +28,10 @@ Run this example from an installation that includes the EDSTAT2027 executable. T
 
 The Python FULL build retains the six tables `edgrn.mss`, `edgrn.mds`, `edgrn.mcl`, `edgrn.iso`, `edgrn.fz`, `edgrn.fx` for standalone reuse. It also stores one float32 NumPy array per table, indexed by source depth, radius and field, with a shared `edstat2027.json` header. The reader accumulates in double precision and returns float32.
 
+**Rebuild static libraries.** Update or recompile EDSTAT2027 and pass the original model, distance grid, source-depth grid and receiver depth to `run_edstat2027` in a fresh directory. The packer checks all six FULL text tables for `# EDSTAT2027 quadrature 2` and writes `"quadrature_revision": 2` to `edstat2027.json`. Direct reads of unverified libraries issue a warning.
+
+**Check the far field.** Compare `sampling_rate=12` and `sampling_rate=16` (the Python default) on the same grid. Examine signed $r^3\sigma$ for moments and $r^2\sigma$ for forces. Refine the spatial grids separately. Raising the sampling factor alone cannot reliably remove spikes from the old interpolation scheme. See the [derivation and far-field test](edstat2027-derivation.md).
+
 This example compares a direct calculation with a table lookup and then uses the same library to synthesize stress on a finite fault.
 
 ```{literalinclude} ../../examples/edstat2027.py

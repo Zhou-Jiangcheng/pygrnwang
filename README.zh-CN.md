@@ -92,7 +92,9 @@ python examples/finite_fault.py examples/output/qseis2027/library --output-type 
 
 **推荐使用 EDSTAT2027、QSEIS2027 或 QSSP2027 建立新的格林函数库。** pygrnwz 不再为旧后端提供兼容接口，也不自动转换旧库。若已有 EDGRN/EDCMP、早期 QSEIS、早期 QSSP 或 SPGRN 生成的库，请保留原始数据，使用相同的介质模型、震源和接收网格，在[新目录中重新建库](https://zhou-jiangcheng.github.io/pygrnwz/zh/quickstart.html)。
 
-对已用 2027 后端建立的库，可将 Python 导入前缀从 `pygrnwang` 改为 `pygrnwz`。请一起保留元数据与数据文件，复用前核对一条参考波形或一组静态场值。QSSP2027 中的 `basis_mode="spgrn"` 表示该后端的紧凑存储方式。
+对于早期 EDSTAT2027 静态库，请使用更新后的求解器重新建库。新 FULL 库的 `edstat2027.json` 应包含 `"quadrature_revision": 2`，仅修改表头无法修正旧表的远场误差。
+
+对已用 QSEIS2027 或 QSSP2027 建立的动态库，可将 Python 导入前缀从 `pygrnwang` 改为 `pygrnwz`。请一起保留元数据与数据文件，复用前核对一条参考波形或一组静态场值。QSSP2027 中的 `basis_mode="spgrn"` 表示该后端的紧凑存储方式。
 
 ## 引用与许可
 

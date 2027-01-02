@@ -7,12 +7,16 @@ its own directory. The six FULL tables and edstat2027.json form one library.
 from pathlib import Path
 import json
 import subprocess
+import warnings
 
 import numpy as np
 
 from .wrappers import _get_binary_path
 
 
+# The binary layout is unchanged. Only the native table writer can
+# certify which quadrature was used to compute the responses.
+QUADRATURE_REVISION = 2
 _TABLES = (("mss", 1, 10), ("mds", 2, 10), ("mcl", 3, 7),
            ("iso", 0, 7), ("fz", 4, 7), ("fx", 5, 10))
 _FIELDS = {"disp": 3, "strain": 6, "stress": 6, "tilt": 2}
@@ -65,7 +69,14 @@ def _pack(root):
     for name, mode, width in _TABLES:
         table = root / ("edgrn." + name)
         with table.open(encoding="utf-8") as stream:
-            line = next(line for line in stream if not line.lstrip().startswith("#"))
+            marker = f"# EDSTAT2027 quadrature {QUADRATURE_REVISION}"
+            verified = False
+            for line in stream:
+                if not line.lstrip().startswith("#"):
+                    break
+                verified |= line.strip() == marker
+            if not verified:
+                raise ValueError("Recompile EDSTAT2027 with the corrected quadrature and rebuild the FULL tables")
             items = line.split()
             if len(items) != 11 or items[9:] != ["FULL", str(mode)]:
                 raise ValueError(f"Wrong kernel in {table}")
@@ -84,7 +95,8 @@ def _pack(root):
             out.flush()
             del out
     (root / "edstat2027.json").write_text(
-        json.dumps({"format": "EDSTAT2027-FULL-1", "grid": header}, indent=2),
+        json.dumps({"format": "EDSTAT2027-FULL-1", "grid": header,
+                    "quadrature_revision": QUADRATURE_REVISION}, indent=2),
         encoding="utf-8",
     )
 
@@ -106,7 +118,8 @@ def run_edstat2027(path_green, *, model=None, distances_m=None, source_depths_m=
     receiver_depth_m : float
         Non-negative depth for a new library or the Okada half-space.
     sampling_rate : float
-        Positive dimensionless wavenumber oversampling parameter.
+        Positive wavenumber oversampling factor. Compare two values (e.g.
+        12 and 16) at fixed depth and distance spacing for far-field tests.
     sources : sequence, optional
         FULL mappings with position_m and moment_tensor_nm (NN, NE, ND, EE,
         ED, DD in N m) and/or force_n (N, E, D in N). For SHEAR or OKADA
@@ -238,6 +251,12 @@ def _full_grid(root):
     meta = json.loads((root / "edstat2027.json").read_text(encoding="utf-8"))
     if meta.get("format") != "EDSTAT2027-FULL-1":
         raise ValueError("Expected an EDSTAT2027 FULL binary library")
+    if meta.get("quadrature_revision") != QUADRATURE_REVISION:
+        warnings.warn(
+            "Unverified EDSTAT2027 quadrature. Rebuild the FULL tables before "
+            "using far-field stresses. Changing the header cannot correct the data.",
+            RuntimeWarning, stacklevel=2,
+        )
     grid = _array(meta["grid"], (9,), "header")
     nr, r0, r1, nz, z0, z1, zr, lam, mu = grid
     if (nr != int(nr) or nz != int(nz) or min(nr, nz) < 2

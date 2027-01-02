@@ -1,5 +1,6 @@
 """Static SI basis, rotation, interpolation and self-interaction checks."""
 
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -53,6 +54,42 @@ class TestStatic(unittest.TestCase):
             for name, values in zip(("disp", "strain", "stress", "tilt"),
                                     zip(*(exact(r, a) for r in XY))):
                 self.assertLess(relative(result[name], values), .0007, name)
+
+    def test_far_field_sampling(self):
+        # These radii were sensitive to the old lookup-table period. Test
+        # the signed stress, including weak terms, after removing radial decay.
+        r = np.arange(10., 1001.) * 1000
+        stations = np.column_stack((r, np.zeros_like(r)))
+        model = [[h, 5691.579224966835, 3395.3213997215944, 2700.] for h in (0., 30500.)]
+        previous = None
+        for rate in (12, 16):
+            run_edstat2027(self.root, model=model, distances_m=(1001, 0., 1e6),
+                           source_depths_m=(2, 14500., 15500.), receiver_depth_m=15000.,
+                           sampling_rate=rate)
+            fields = []
+            for depth in (14500., 15500.):
+                for j, unit in enumerate(np.eye(9)):
+                    response = seek_edstat2027(self.root, [source(unit, (0, 0, depth))], stations)
+                    fields.append(response["stress"] * r[:, None] ** (3 if j < 6 else 2))
+            fields = np.array(fields)
+            self.assertTrue(np.isfinite(fields).all())
+            self.assertLess(np.abs(fields).max(), 1.)
+            # M_NE at 15.5 km, sigma_NE at 880 km. DC3D0 averaged with
+            # the table's horizontal Gaussian gives +0.15918169.
+            self.assertAlmostEqual(fields[10, 870, 3], .15918169, delta=2e-6)
+            if previous is not None:
+                np.testing.assert_allclose(fields, previous, rtol=0., atol=2e-6)
+            previous = fields
+
+    def test_unverified_quadrature(self):
+        run_edstat2027(self.root, model=MODEL, distances_m=(3, 0, 10000),
+                       source_depths_m=(2, 6000, 6050))
+        path = self.root / "edstat2027.json"
+        info = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(info.pop("quadrature_revision"), 2)
+        path.write_text(json.dumps(info), encoding="utf-8")
+        with self.assertWarnsRegex(RuntimeWarning, "quadrature"):
+            seek_edstat2027(self.root, [source(np.eye(9)[1])], XY)
 
     def test_buried(self):
         src = [source([1e15, -2e15, 3e15, 2e15, 5e15, 8e15, 2e11, -1e11, 0.],

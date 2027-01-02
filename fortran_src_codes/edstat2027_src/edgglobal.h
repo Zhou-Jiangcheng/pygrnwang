@@ -11,12 +11,9 @@ c
       integer nzmax,lmax,nrmax,nzsmax
       parameter(nzmax=1002,lmax=1000,nrmax=10001,nzsmax=402)
 c
-c	index parameters for bessel function table
-c
-      integer nbess,ndbess
-      parameter(nbess=2048,ndbess=128)
-      integer nnbess,nnbess1
-      parameter(nnbess=nbess*ndbess,nnbess1=nnbess+ndbess)
+c     The taper cutoff k*a <= 7 and a >= .001*r bound x=k*r.
+c     The Bessel expansion centers are spaced by 1/4 in x.
+      integer, parameter :: maxbess=4*7000
 c
 c	earth gravity in cm/s^2
 c

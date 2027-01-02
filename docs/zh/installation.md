@@ -75,7 +75,9 @@ print(pygrnwz.__version__)
 
 旧后端的库请保留原目录，按[快速入门](quickstart.md)在空目录重新计算。比较结果前，请核对介质模型、震源归一化方式、分量符号、网格覆盖范围和时间采样。重命名目录或修改元数据不能转换库格式。
 
-若原库由 pygrnwang 4.0.0 中的 2027 后端生成，可将导入前缀更新为 `pygrnwz`。请保留完整的[库目录结构](storage.md)、元数据和已有走时表，复用前选取一个已知台站核对结果。
+对于早期 EDSTAT2027 静态库，请使用更新后的求解器重新建库。新 FULL 库的 `edstat2027.json` 应包含 `"quadrature_revision": 2`，仅修改表头无法修正旧表的远场误差。
+
+若原库由 pygrnwang 4.0.0 中的 QSEIS2027 或 QSSP2027 生成，可将导入前缀更新为 `pygrnwz`。请保留完整的[库目录结构](storage.md)、元数据和已有走时表，复用前选取一个已知台站核对结果。
 
 ```python
 from pygrnwz.edstat2027 import seek_edstat2027

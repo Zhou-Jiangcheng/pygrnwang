@@ -28,6 +28,10 @@ FULL 和 SHEAR 可以把 RUN 改为 BUILD，输入写到速度模型为止。改
 
 Python 在 FULL 建库后保留 `edgrn.mss`、`edgrn.mds`、`edgrn.mcl`、`edgrn.iso`、`edgrn.fz`、`edgrn.fx` 六张表供独立程序复用。每张表另存为按震源深度、水平距离和物理量排列的 float32 NumPy 数组，共用 `edstat2027.json` 表头。读取器用双精度累加，返回 float32。
 
+**重建静态库。** 更新或重新编译 EDSTAT2027，给 `run_edstat2027` 传入原模型、距离网格、源深网格和接收深度，在新目录建库。打包前程序检查六张 FULL 文本表的 `# EDSTAT2027 quadrature 2` 标记，在 `edstat2027.json` 写入 `"quadrature_revision": 2`。直接读取未确认积分版本的旧库时会发出警告。
+
+**检查远场。** 固定网格，分别设置 `sampling_rate=12` 和 `sampling_rate=16`（Python 接口默认 16）。比较带符号的 $r^3\sigma$（矩张量）和 $r^2\sigma$（单力），再单独加密网格。增大采样系数无法可靠修复旧查表算法的尖峰。参见[远场误差与积分公式](edstat2027-derivation.md)。
+
 下面的示例先比较直接计算与查表结果，再复用同一个库合成有限断层的应力。
 
 ```{literalinclude} ../../examples/edstat2027.py

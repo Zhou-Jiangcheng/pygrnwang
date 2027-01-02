@@ -92,7 +92,9 @@ python examples/finite_fault.py examples/output/qseis2027/library --output-type 
 
 **Build new libraries with EDSTAT2027, QSEIS2027 or QSSP2027.** pygrnwz does not provide compatibility wrappers for earlier backends or convert their files. For EDGRN/EDCMP, earlier QSEIS or QSSP versions, and SPGRN, keep the original data and [rebuild in a fresh directory](https://zhou-jiangcheng.github.io/pygrnwz/quickstart.html) using the same model, source and receiver grid.
 
-For a library already built with a 2027 solver, change the Python import prefix from `pygrnwang` to `pygrnwz`. Keep the metadata and data files together and verify a reference trace or static field before reuse. In QSSP2027, `basis_mode="spgrn"` selects compact storage within QSSP2027.
+Rebuild older EDSTAT2027 static libraries with the updated solver. New FULL libraries include `"quadrature_revision": 2` in `edstat2027.json`. Editing the header alone cannot correct far-field errors in the stored values.
+
+For a dynamic library already built with QSEIS2027 or QSSP2027, change the Python import prefix from `pygrnwang` to `pygrnwz`. Keep the metadata and data files together and verify a reference trace or static field before reuse. In QSSP2027, `basis_mode="spgrn"` selects compact storage within QSSP2027.
 
 ## Citation and licenses
 

@@ -10,6 +10,8 @@ EDSTAT2027 RUN FULL
 # BUILD/RUN only: receiver depth, radius grid (count min max),
 # source depth grid (count min max), positive wavenumber oversampling.
 # Include every source and range. A coincident point is singular.
+# For far-field checks compare 12 and 16 at fixed grids and examine
+# r^3 times stress for moments, r^2 times stress for forces.
 0
 101 0 10000
 5 5900 6300

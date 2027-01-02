@@ -61,7 +61,7 @@ print(stress[1])
 
 The second row gives stress at 5 km horizontal distance in Pa. The **output** order is `NN, EE, DD, NE, ED, DN`. Each row is one station, with no time axis. The same dictionary contains `disp` in metres, `strain` (dimensionless) and `tilt` in radians. See [EDSTAT2027](backends/edstat2027.md) for the equivalent standalone calculation.
 
-At the 5 km station, `stress[1]` should be close to `[-770, -3445, 0, 884, 0, 0]` Pa. The last two shear components and the vertical normal stress vanish at a free surface.
+At the 5 km station, `stress[1]` should be close to `[-770, -3446, 0, 884, 0, 0]` Pa. The last two shear components and the vertical normal stress vanish at a free surface.
 
 (quick-model)=
 ## Prepare the model for either dynamic solver

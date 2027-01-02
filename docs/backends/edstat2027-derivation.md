@@ -343,7 +343,7 @@ $$
 
 The SH problem uses the same construction with two rows and right-hand side $([W],[G])^{\mathsf T}$. `gemp.f` solves both linear systems. Equal source and receiver depths select the upper trace of the solution. This choice is distinct from the material index at an interface.
 
-For efficiency, the code accumulates $k|h|$ outwards from the source. Where $\exp(-\sum k|h|)\le10^{-8}$, the remote stack can be replaced by locally decaying solutions. A receiver outside the retained interval contributes zero at this $k$. This attenuation criterion gives no relative error bound for the final integral.
+For efficiency, the code accumulates $k|h|$ outwards from the source. Where $\exp(-\sum k|h|)\le10^{-15}$, the remote stack can be replaced by locally decaying solutions. A receiver outside the retained interval contributes zero at this $k$. This attenuation criterion gives no relative error bound for the final integral.
 
 ### 7. Recovering the ten radial functions
 
@@ -406,51 +406,93 @@ At a free surface away from a source, these equations provide checks. Both verti
 
 ### 8. Numerical integration and the same-depth limit
 
-#### Smoothing and sampling
+#### Wavenumber sampling and far-field stress
 
-A nonzero vertical separation $d=|z_s-z_r|$ damps high wavenumbers through $e^{-kd}$. SHEAR additionally smooths the numerically integrated spectrum. With table spacings $\Delta r$ and $\Delta z_s$ it uses
-
-$$
-\begin{aligned}
-a_0&=\tfrac12\max(\Delta z_s,\Delta r),\\
-a(r)&=\max(a_0,0.01d,0.01r),\\
-\mathcal I_a[g]&\simeq
- \Delta k\sum_{j=1}^{N_k} k_j e^{-[k_j a(r)]^2}g(k_j),\\
-k_j&=j\Delta k .
-\end{aligned}
-$$
-
-At fixed $a$ this multiplier is the horizontal Fourier transform of $e^{-r^2/(4a^2)}/(4\pi a^2)$. Thus decreasing the table spacing can change the near-source kernel itself. At each distance the same weight is applied to each derivative kernel, without differentiating $a(r)$.
-
-Write $\mathbf v=(U,V,W)$ and $\mathbf v_\infty$ for the subtracted constant described below, zero when no subtraction is used. With $r_1,r_2$ the minimum and maximum distances, `edgwvint.f` monitors
-
-$$
-D(k)=k^{3/2}\|\mathbf v-\mathbf v_\infty\|_2
-             e^{-[ka(r_1)]^2}.
-$$
-
-It starts at $10^{-8}2\pi/(a_0+d+r_2)$, increases $k$ by a factor of 1.2 and stops at $k_{\max}$ when $D$ is at most $10^{-3}$ of its running maximum. For the input sampling factor $s$ (`wavenumber_sampling_rate`),
+Let $d=|z_s-z_r|$, let $r_1,r_2$ bound the radial grid and write $g$ for one Hankel kernel including its Bessel factors. The numerical part of the integral uses
 
 $$
 \begin{aligned}
-\Delta k_*&=\frac{2\pi}{s[a(r_1)+r_2]+d},\\
-N_k&=500+\operatorname{nint}(k_{\max}/\Delta k_*),\\
-\Delta k&=k_{\max}/N_k .
+ a_0&=\tfrac12\max(\Delta z_s,\Delta r),\\
+ a_{\rm FULL}(r)&=\max(a_0,0.001r),\\
+ a_{\rm SHEAR}(r)&=\max(a_0,0.01d,0.01r),\\
+ F(k)&=k\,e^{-[ka(r)]^2}g(k).
 \end{aligned}
 $$
 
-`edgbstab.f` tabulates $\sqrt q(J,D_m,P_m)$ using $2D_m=J_{m-1}-J_{m+1}$ and $2P_m=J_{m-1}+J_{m+1}$. Linear interpolation at spacing $2\pi/128$ and multiplication by $\sqrt{k/r}$ restore the factor $k$. Beyond 2048 periods the code reuses a final period and corrects the extra $1/q$ in $P_m$. To test convergence, vary $s$ at fixed grids and then refine the grids separately.
+At fixed $a$ the Gaussian corresponds to a horizontal convolution with $\exp[-|\mathbf x|^2/(4a^2)]/(4\pi a^2)$. The solver applies it to each derivative kernel without differentiating $a(r)$. Changing a table spacing can therefore change the near-source response. To isolate quadrature error, vary the sampling factor $s$ with both grids fixed.
+
+**Why the far field is sensitive.** In a uniform half-space the leading stress scales as $r^{-3}$ for a moment and $r^{-2}$ for a force. The oscillating terms of the integral are much larger than their sum. For $q=kr$, linear interpolation of $f(q)=\sqrt q\,J_m(q)$ on a grid of spacing $b$ introduces the leading error
+
+$$
+ I_b f-f=\tfrac12 b^2 f''(q)\,\theta(1-\theta)+O(b^3),
+ \qquad \theta=q/b-\lfloor q/b\rfloor .
+$$
+
+The periodic factor mixes the Bessel oscillation with harmonics of $2\pi/b$. At the former spacing $b=2\pi/128$, errors add coherently when $(128p\pm1)r\,\Delta k\approx2\pi l$ for integers $p,l$. Changing the sampling factor moves the peaks. For example, $\Delta k=5.0599158\times10^{-7}$ m$^{-1}$ and $(128p-1,l)=(127,9)$ predict a peak at 879.985 km.
+
+**Bessel evaluation.** Below $q=2$ the solver uses intrinsic Bessel functions, with separate limits on the axis. Otherwise `edgbstab.f` expands $J_m(q)=\sum_j c_j(q-t)^j$ about $t=\operatorname{nint}(4q)/4$. Substituting into $q^2J_m''+qJ_m'+(q^2-m^2)J_m=0$ gives
+
+$$
+\begin{aligned}
+ c_{-2}&=c_{-1}=0,\quad c_0=J_m(t),\quad c_1=mc_0/t-J_{m+1}(t),\\
+ t^2(j+1)(j+2)c_{j+2}
+ & =-(j+1)(2j+1)t\,c_{j+1}\\
+ &\quad -(t^2+j^2-m^2)c_j-2tc_{j-1}-c_{j-2}.
+\end{aligned}
+$$
+
+For $j=0,\ldots,8$ this gives a degree-ten polynomial on $|q-t|\le1/8$. `edgwvint.f` evaluates $J_m$, its derivative and $mJ_m/q$ consistently. Terms with $ka>7$ have a Gaussian factor below $e^{-49}$. The retained range has $q\le7000$ because $a\ge0.001r$.
+
+**Upper limit and step.** With $\mathbf v=(U,V,W)$ and the same-depth moment limit $\mathbf v_\infty$ (zero if no subtraction is used), monitor
+
+$$
+ D(k)=k^{3/2}\|\mathbf v-\mathbf v_\infty\|_2 e^{-[ka(r_1)]^2}.
+$$
+
+Start at $10^{-8}2\pi/(a_0+d+r_2)$, multiply $k$ by 1.2 and stop at $k_{\max}$ when $D$ falls to $10^{-13}$ of its running maximum. The layer propagation threshold is $10^{-15}$. Neither threshold bounds the final relative error. Adjacent radii share a grid in blocks of $\max(128\min(n_0,8),\lceil n_r/8\rceil)$ nodes, with $n_0$ material layers after subdivision and $n_r$ radii. For the last radius $R$ of each block,
+
+$$
+ h_*=\frac{2\pi}{s[a(r_1)+R]+d},\qquad
+ N=\max(500,\lceil k_{\max}/h_*\rceil),\qquad h=k_{\max}/N .
+$$
+
+**Low-wavenumber endpoint.** A force spectrum can scale as $1/k$, so $F(0)$ need not vanish. The shifted Euler–Maclaurin expansion for the midpoint tail, with $\alpha=13/2$ and Bernoulli polynomials $B_j$, is
+
+$$
+ h\sum_{j=0}^{\infty} F((j+\alpha)h)
+ \sim \int_0^\infty F(k)\,dk -
+ \sum_{p=0}^{\infty}\frac{B_{p+1}(\alpha)}{(p+1)!}
+ h^{p+1}F^{(p)}(0).
+$$
+
+Expanding $F(t_i h)$ about zero shows how to cancel the first 16 endpoint terms for smooth kernels. Replace the first six midpoints with eight nodes and weights satisfying
+
+$$
+ \sum_{i=1}^8 w_i t_i^p=\frac{B_{p+1}(13/2)}{p+1},
+ \qquad 0\le p\le15 .
+$$
+
+The weights sum to six. With the upper tail truncated, the implemented sum is
+
+$$
+ h\left[\sum_{i=1}^8 w_i F(t_i h)+
+ \sum_{j=6}^{N-1} F((j+1/2)h)\right].
+$$
+
+**Check the sign as well as the amplitude.** Set $\lambda=25.21168$ GPa, $\mu=31.12616$ GPa, $\rho=2700$ kg/m³, $z_r=15$ km, $z_s=14.5,15.5$ km and $r=0,1,\ldots,1000$ km due north. At 880 km for the deeper source, $r^3\sigma_{NE}/M_{NE}$ is about $+0.159182$ for a pure NE moment. Compare against the Okada point solution averaged with the same horizontal Gaussian. With $s=12$, the relative $L_2$ error of $r^3\sigma$ across 10–1000 km, both depths, six unit moments and six stress components is about $1.0\times10^{-7}$ on this grid. Check force convergence separately using $r^2\sigma$.
+
+For forces, keep the same material properties and radial grid, use source depths of 0.5 and 1.5 km and place receivers on the free surface. Apply the same horizontal Gaussian to the reciprocal surface-load solution below. With $s=12$, the relative $L_2$ error of $r^2\sigma$ over 10–1000 km, all three unit forces and six stress components is about $4.0\times10^{-8}$. Both tests divide the norm of the residual by the norm of the reference across all samples. These values do not bound the relative error of an individual near-zero component.
 
 #### Analytical high-wavenumber contribution
 
-`edbuild.f` snaps $z_r$ to a source depth node when the separation is at most $0.01\Delta z_s$. At $d=0$ displacement spectra can approach constants and tractions can grow as $k$. Test the scaled vector
+Only SHEAR snaps $z_r$ to a source depth node within $0.01\Delta z_s$. FULL keeps the specified depth. At $d=0$ displacement spectra can approach constants and tractions can grow as $k$. Test the scaled vector
 
 $$
 \mathbf b_k=\left(U,\frac{E}{k\mu_r},V,\frac{F}{k\mu_r},
                     W,\frac{G}{k\mu_r}\right)^{\mathsf T}.
 $$
 
-The preliminary scan starts at $10^{-3}2\pi/(a_0+r_2)$ with ratio 1.25. Its limit comes from the same envelope test using $a_0$ and the full displacement spectrum. If consecutive samples satisfy $\|\mathbf b_k-\mathbf b_{\rm prev}\|^2\le10^{-8}\|\mathbf b_k\|^2$ by the end of the scan, the code estimates $\mathbf v_\infty$ and the traction slopes $(E,F,G)/k$ from that sample. Otherwise it integrates the full smoothed kernel.
+The preliminary scan starts at $10^{-3}2\pi/(a_0+r_2)$ with ratio 1.25. The envelope computed with $a_0$ and the full displacement spectrum sets the limit $k_0$ when it falls to $10^{-3}$ of its running maximum. If consecutive samples satisfy $\|\mathbf b_k-\mathbf b_{\rm prev}\|^2\le10^{-8}\|\mathbf b_k\|^2$, the sample gives $\mathbf v_\infty$ and the traction slopes $(E,F,G)/k$. SHEAR can accept an earlier plateau. FULL tests at $k_0$ to avoid accepting a low-wavenumber plateau. If the test fails, the solver integrates the full smoothed spectrum.
 
 When the estimate is accepted, subtract the constant displacement and linear traction terms before numerical integration. Add their **unsmoothed** inverse transforms analytically for $r>0$. To derive the weights, use the Abel limit of the Laplace transform
 
@@ -634,7 +676,7 @@ Each station row starts with north and east in metres. Displacement is N, E, D i
 
 ### Resolution and numerical checks
 
-In FULL the numerical taper is $\exp[-(k a_r)^2]$ with $a_r=\max(\Delta r/2,\Delta z_s/2,10^{-3}r)$. A force has $U$ or $V$ of order $1/k$ at small $k$. The product with the measure need not vanish there, so force integration samples interval midpoints. At equal depths a moment may have a constant high-wavenumber displacement limit. After a plateau check the solver subtracts that limit, integrates the residual and restores the analytic inverse. This subtraction does not apply to the force spectrum. Refine both grids and vary the sampling parameter, particularly when the distance is only a few cells. Coincidence is singular. FULL rejects requests whose interpolation needs that node, including requests inside its cell.
+FULL applies the low-wavenumber endpoint correction to both forces and moments. At equal depths a moment may have a constant high-wavenumber displacement limit. After a plateau check the solver subtracts that limit, integrates the residual and restores the analytic inverse. This subtraction does not apply to the force spectrum. Refine both grids and vary the sampling parameter, particularly when the distance is only a few cells. Coincidence is singular. FULL rejects requests whose interpolation needs that node, including requests inside its cell.
 
 An independent check uses surface-load reciprocity in a uniform half-space. Let $B$ give displacement at $x=(x_s-x_r,y_s-y_r,h)$ from a unit surface load, $R=|x|$, $d=1-2\nu$, $C_0=4\pi\mu$. The surface response to a buried force is $G=B^{\mathsf T}$. Differentiating with respect to **source** coordinates gives the moment response.
 
@@ -649,7 +691,7 @@ $$
 \end{aligned}
 $$
 
-The numerical check evaluates source derivatives by complex steps and receiver derivatives by centered fourth-order differences. At the surface $\varepsilon_{az}=0$ and $\varepsilon_{zz}=-\lambda(\varepsilon_{NN}+\varepsilon_{EE})/L$. With a source at 6 km, eight receivers at ranges up to 10 km and 50 m spacing in both table axes, the largest relative $L_2$ errors over the nine unit sources were 0.030% for displacement, 0.049% for strain, 0.049% for stress and 0.052% for tilt. These values characterize that grid and model.
+The numerical check evaluates source derivatives by complex steps and receiver derivatives by centered fourth-order differences. At the surface $\varepsilon_{az}=0$ and $\varepsilon_{zz}=-\lambda(\varepsilon_{NN}+\varepsilon_{EE})/L$. With a source at 6 km, eight receivers at ranges up to 10 km and 50 m spacing in both table axes, the largest relative $L_2$ errors over the nine unit sources were 0.025% for displacement, 0.046% for strain, 0.047% for stress and 0.050% for tilt. These values characterize that grid and model.
 
 (edstat-shear)=
 ## SHEAR · From fault slip to deformation

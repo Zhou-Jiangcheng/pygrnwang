@@ -5,12 +5,14 @@
 ### English
 
 - Use EDSTAT2027 for static libraries, QSEIS2027 for a layered half-space and QSSP2027 for a spherical Earth. The package provides no adapters for earlier solvers or their library formats.
-- Clarify when an existing 2027 library can be reused and how to rebuild other libraries in a new directory. The 2027 file formats and numerical methods are unchanged.
+- Correct far-field stress spikes in EDSTAT2027 by evaluating Bessel functions with local series and correcting the low-wavenumber endpoint. Rebuild static tables with the updated executable. FULL metadata records `quadrature_revision=2`.
+- Keep the existing QSEIS2027 and QSSP2027 library formats and numerical methods.
 
 ### 简体中文
 
 - 推荐使用 EDSTAT2027 建立静态库，使用 QSEIS2027 和 QSSP2027 分别建立分层半空间和球形地球的动态库。软件不再为旧后端及其库格式提供兼容接口。
-- 说明已有 2027 库的复用条件和旧库的重建步骤。2027 后端的库格式和数值算法保持不变。
+- 修正 EDSTAT2027 的远场应力尖峰，采用局部级数计算贝塞尔函数并校正低波数端点。请用更新后的可执行文件重建静态库。FULL 元数据记录 `quadrature_revision=2`。
+- QSEIS2027 和 QSSP2027 的库格式和数值算法保持不变。
 
 ## 4.0.0
 

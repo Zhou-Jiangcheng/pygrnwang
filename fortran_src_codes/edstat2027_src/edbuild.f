@@ -49,12 +49,6 @@ c
         double precision sfct(6)
         common /source/ zs,r0,sfct,ls,ms,ics,kpower
 c
-c 	table of J_n(x), dJ_n(x)/dx and n*J_n(x)/x
-c	all multiplied by sqrt(x)
-c
-	double precision bsdx,bsfct(0:nnbess1,3)
-	common /bessels/ bsdx,bsfct
-c
 c       work space
 c
         integer i,j,l,itty,ierr,izs,nzs,istype,len,unit
@@ -249,6 +243,7 @@ c
 	  write(unit,'(a,$)')'nzs, zs1[m], zs2[m]; obs.depth[m];'
 	  write(unit,'(a)')' lambda[Pa], mu[Pa] (at obs. depth)'
 	  write(unit,'(a)')'#'
+          write(unit,'(a)')'# EDSTAT2027 quadrature 2'
           if(full)then
             if(isrc.ge.4)then
               write(unit,'(a)')'# Response per newton'
