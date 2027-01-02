@@ -7,12 +7,11 @@ import unittest
 
 import numpy as np
 
-from pygrnwang import read_qssp2027 as q27
-from pygrnwang._qssp2027 import component_groups, pack_basis, trace_names
-from pygrnwang.create_qssp2020 import mt_com_list, output_type_list
-from pygrnwang.read_qssp2020 import _synthesize_qssp
-from pygrnwang.read_spgrn2020 import synthesize_spgrn
-from pygrnwang.read_syn import read_syn
+from pygrnwz import read_qssp2027 as q27
+from pygrnwz._qssp2027 import component_groups, pack_basis, trace_names
+from pygrnwz.create_qssp2027 import mt_com_list, output_type_list
+from pygrnwz.read_qssp2027 import _synthesize_qssp, _synthesize_polar
+from pygrnwz.read_syn import read_syn
 
 
 class QsspBasisTests(unittest.TestCase):
@@ -40,7 +39,7 @@ class QsspBasisTests(unittest.TestCase):
                         self.assertEqual(y.dtype, np.float32)
                         np.testing.assert_array_equal(y, internal.astype(np.float32))
                         if count == 10 and not rotate:
-                            np.testing.assert_array_equal(y, synthesize_spgrn(az, block, fm).astype(np.float32))
+                            np.testing.assert_array_equal(y, _synthesize_polar(az, block, fm).astype(np.float32))
 
     def test_fixed_time_grid_and_cache(self):
         with tempfile.TemporaryDirectory() as tmp:

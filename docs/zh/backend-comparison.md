@@ -48,34 +48,21 @@ $$
 | 震源深度、接收深度 | 10 km、3 km |
 | 震中距与方位角 | 300、600、900 km，自北顺时针 30° |
 | 标量矩、走向、倾角、滑动角 | $10^{15}$ N m、30°、45°、90° |
-| 介质参数 | AK135 波速与密度，常数 $Q_P=600$、$Q_S=300$ |
+| 介质参数 | AK135-FC 波速与密度，常数 $Q_P=600$、$Q_S=300$ |
 | 矩率函数 | 单位面积正弦平方脉冲，持续 32 s，质心 16 s |
 | 原生时间网格 | 512 点，间隔 2 s，0–1022 s，不作时间归算 |
 | FFT 周期、奈奎斯特频率、混叠抑制因子 | 1024 s、0.25 Hz、0.01 |
 
-[QSEIS2027](qseis2027.md) 将前 24 行数值模型展平，809.5 km 以下为均匀半空间。源圆盘半径比为零，波数采样倍率为 12。
+[QSEIS2027](qseis2027.md) 将前 24 行数值模型展平，809.5 km 以下为均匀半空间。点源取 `source_radius_ratio=0`，波数采样倍率为 12。
 [QSSP2027](qssp2027.md) 保留完整球形地球，源半径为零，同时计算球型和环型波。慢度和两个球谐度界限自动估算，设 `harmonic_tolerance=1e-4`，关闭自引力耦合和物理频散。两者均保留自由表面，但地球几何、深部边界及数值积分方式不同。
 
 ## 统一震源时间函数
 
-在 $0\le t\le T$ 内取 $s(t)=2\sin^2(\pi t/T)/T$，区间外取零。以无量纲频率 $x$ 表示其频谱，
-
-$$
-W(x)=\frac{e^{-i\pi x}\,\mathrm{sinc}(x)}{1-x^2},
-\qquad \mathrm{sinc}(x)=\frac{\sin(\pi x)}{\pi x}.
-$$
-
-QSEIS2027 先用持续 $2\Delta t$ 的 1 型短脉冲计算速度、应变率和应力率。脚本对完整记录重新施加数值阻尼，做 FFT 后将保留的各频点乘以 $W(32(f+i f_i))/W(2\Delta t f)$，其中 $f_i=\ln(0.01)/(2\pi\cdot1022)$ Hz。短脉冲可以避免分母接近零。奈奎斯特频点保持为零。逆变换并去除阻尼后，将各速率 $v$ 积分为
-
-$$
-a_0=0,\qquad a_j=\Delta t\sum_{k=1}^{j}v_k.
-$$
-
-QSSP2027 在自身的复频率网格上施加 32 s 脉冲，并在程序内部按同一规则积分。脚本直接读取其位移、应变和应力，最后将两个后端的结果裁剪到相同时窗。详见[震源与时间约定](conventions.md)。
+QSEIS2027 脚本先将短脉冲的速率记录换算到 32 s 目标脉冲，再积分。QSSP2027 在频域直接施加该脉冲。两者都在积分后截取同一时窗。频谱、阻尼修正与积分公式见{ref}`震源时间函数 <regional-pulse>`。
 
 ## 复算与重画
 
-按[区域波形算例](quickstart.md)可从头建立两个库。若只需重画，下载{download}`波形数组 <../_static/comparisons/2027/waves.npz>`、{download}`统计表 <../_static/comparisons/2027/comparison.json>`和{download}`绘图脚本 <../../examples/plot_documented_comparison.py>`，安装 NumPy 与 Matplotlib 后，在下载目录执行以下命令。
+按{ref}`区域波形算例 <quick-regional>`可从头建立两个库。若只需重画，下载{download}`波形数组 <../_static/comparisons/2027/waves.npz>`、{download}`统计表 <../_static/comparisons/2027/comparison.json>`和{download}`绘图脚本 <../../examples/plot_documented_comparison.py>`，安装 NumPy 与 Matplotlib 后，在下载目录执行以下命令。
 
 ```console
 python plot_documented_comparison.py --data waves.npz --output-dir redrawn

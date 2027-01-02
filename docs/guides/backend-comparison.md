@@ -48,34 +48,21 @@ QSSP2027 supplies the denominator. Neither solver provides a known exact solutio
 | Source and receiver depth | 10 km and 3 km |
 | Epicentral distance and azimuth | 300, 600 and 900 km, 30° clockwise from north |
 | Scalar moment, strike, dip, rake | $10^{15}$ N m, 30°, 45°, 90° |
-| Material properties | AK135 velocities and densities, constant $Q_P=600$, $Q_S=300$ |
+| Material properties | AK135-FC velocities and densities, constant $Q_P=600$, $Q_S=300$ |
 | Moment rate | Unit-area squared sine, duration 32 s, centroid 16 s |
 | Time samples | 512 at 2 s intervals, 0–1022 s, no time reduction |
 | FFT period, Nyquist, alias suppression | 1024 s, 0.25 Hz, 0.01 |
 
-[QSEIS2027](../backends/qseis2027.md) uses the first 24 numeric rows of the model, Earth flattening and a half-space below 809.5 km. The disk radius ratio is zero. The wavenumber sampling factor is 12.
+[QSEIS2027](../backends/qseis2027.md) uses the first 24 numeric rows of the model, Earth flattening and a half-space below 809.5 km. The point source uses `source_radius_ratio=0`. The wavenumber sampling factor is 12.
 [QSSP2027](../backends/qssp2027.md) uses the full sphere, a zero source radius and both wave families. The slowness and both degree bounds are automatic, with `harmonic_tolerance=1e-4`. Self-gravity and physical dispersion are disabled. Both calculations include the free surface. They differ in geometry, deep structure and numerical integration.
 
 ## Matching the source pulse
 
-For $0\le t\le T$ use $s(t)=2\sin^2(\pi t/T)/T$ and zero elsewhere. Its spectrum at dimensionless frequency $x$ is
-
-$$
-W(x)=\frac{e^{-i\pi x}\,\mathrm{sinc}(x)}{1-x^2},
-\qquad \mathrm{sinc}(x)=\frac{\sin(\pi x)}{\pi x}.
-$$
-
-The QSEIS2027 script reads velocity, strain rate and stress rate for a short type-1 pulse of duration $2\Delta t$. It restores the numerical damping, takes the FFT of the complete record and multiplies each retained bin by $W(32(f+i f_i))/W(2\Delta t f)$, where $f_i=\ln(0.01)/(2\pi\cdot1022)$ Hz. The short pulse keeps the denominator away from zero. The Nyquist bin stays zero. After inverse transformation and damping removal, each rate $v$ is integrated as
-
-$$
-a_0=0,\qquad a_j=\Delta t\sum_{k=1}^{j}v_k.
-$$
-
-QSSP2027 applies the 32 s pulse at its own complex frequencies and uses the same accumulation convention internally. The script reads its displacement, strain and stress directly. Only then are both results cropped. See [source and time conventions](../conventions.md) for details.
+The QSEIS2027 script converts the short-pulse rate records to the target 32 s pulse before integration. QSSP2027 applies that pulse directly in the frequency domain. Both scripts crop the time series only after integration. The {ref}`source-time conventions <regional-pulse>` give the spectrum, damping correction and integration rule.
 
 ## Reproduce the comparison
 
-Follow the [regional example](../quickstart.md) to build both libraries. To inspect the curves without running Fortran, download the {download}`waveforms <../_static/comparisons/2027/waves.npz>`, {download}`metrics <../_static/comparisons/2027/comparison.json>` and {download}`plotting script <../../examples/plot_documented_comparison.py>`. With NumPy and Matplotlib installed, run the following in the download directory.
+Follow the {ref}`regional example <quick-regional>` to build both libraries. To inspect the curves without running Fortran, download the {download}`waveforms <../_static/comparisons/2027/waves.npz>`, {download}`metrics <../_static/comparisons/2027/comparison.json>` and {download}`plotting script <../../examples/plot_documented_comparison.py>`. With NumPy and Matplotlib installed, run the following in the download directory.
 
 ```console
 python plot_documented_comparison.py --data waves.npz --output-dir redrawn

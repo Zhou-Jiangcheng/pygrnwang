@@ -3,7 +3,7 @@ import argparse
 
 import numpy as np
 
-from pygrnwang.finite_fault import synthesize_finite_fault
+from pygrnwz.finite_fault import synthesize_finite_fault
 
 
 # The tutorial has one source depth, so the two cells lie in a horizontal plane.

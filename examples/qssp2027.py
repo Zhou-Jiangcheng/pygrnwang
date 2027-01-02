@@ -1,6 +1,6 @@
 """Build QSSP2027 spectra and synthesize three observables for a point source."""
 from regional import DT, WINDOW, DURATION, run
-from pygrnwang.create_qssp2027_bulk import (
+from pygrnwz.create_qssp2027_bulk import (
     pre_process_qssp2027, create_grnlib_qssp2027_sequential, check_grnlib_qssp2027,
 )
 

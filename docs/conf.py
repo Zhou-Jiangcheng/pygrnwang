@@ -1,41 +1,28 @@
 """Build directly from source without invoking package build hooks."""
 from pathlib import Path
-import os
-import sys
 import tomllib
 
 from docutils import nodes
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-os.environ.setdefault("MPLBACKEND", "Agg")
 metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-project = "pygrnwang"
-author = "Jiangcheng Zhou"
-copyright = "2026, Jiangcheng Zhou"
+project = "pygrnwz"
+author = "Zhou Jiangcheng"
+copyright = "2026, Zhou Jiangcheng"
 release = metadata["version"]
 version = release
 language = "en"
 root_doc = "index"
 extensions = [
-    "myst_parser", "sphinx.ext.autodoc", "sphinx.ext.autosummary",
-    "sphinx.ext.napoleon", "sphinx.ext.mathjax", "sphinx.ext.viewcode",
-    "sphinx.ext.githubpages", "sphinx_design", "sphinx_copybutton",
+    "myst_parser", "sphinx.ext.mathjax", "sphinx_design", "sphinx_copybutton",
 ]
 myst_enable_extensions = ["colon_fence", "dollarmath", "amsmath", "deflist"]
 myst_heading_anchors = 3
 exclude_patterns = ["_build", "zh", "requirements*.txt", "requirements.in", "README.md"]
-autosummary_generate = True
-autodoc_member_order = "bysource"
-autodoc_typehints = "description"
-napoleon_numpy_docstring = True
-napoleon_google_docstring = False
-napoleon_use_param = True
-napoleon_use_rtype = False
 html_theme = "sphinx_rtd_theme"
-html_title = f"pygrnwang {release}"
-html_short_title = "pygrnwang"
-html_baseurl = "https://zhou-jiangcheng.github.io/pygrnwang/"
+html_baseurl = "https://zhou-jiangcheng.github.io/pygrnwz/"
+html_title = f"pygrnwz {release}"
+html_short_title = "pygrnwz"
 templates_path = [str(ROOT / "docs" / "_templates")]
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
@@ -54,40 +41,29 @@ html_theme_options = {
 # Preserve the reader's topic when switching manuals, including offline.
 PAGE_PAIRS = {
     name: name for name in (
-        "index", "installation", "first-library", "quickstart", "conventions", "cli",
-        "validation", "development", "references", "search", "genindex",
+        "index", "installation", "quickstart", "conventions",
+        "validation", "references", "search", "genindex",
     )
 }
-PAGE_PAIRS.update({
-    "backends/index": "backends",
-    "backends/qseis2025-multidepth": "qseis2025-multidepth",
-    "backends/qseis2027-derivation": "qseis2027-derivation",
-    "backends/qssp2027-derivation": "qssp2027-derivation",
-    "backends/edgrn_edcmp": "edgrn-edcmp",
-    "backends/edstat2027": "edstat2027",
-    "backends/finite-fault": "finite-fault",
-    "backends/edgrn-derivation": "edgrn-derivation",
-    "backends/edcmp-derivation": "edcmp-derivation",
-    "guides/index": "guides",
-    "api/index": "api",
-    "changelog": "changes",
-})
-for backend in ("qseis06", "qseis2025", "spgrn2012", "spgrn2020", "qssp2020", "qseis2027", "qssp2027"):
-    PAGE_PAIRS[f"backends/{backend}"] = backend
+for chapter in (
+    "qseis2027", "qseis2027-derivation", "qssp2027", "qssp2027-derivation",
+    "edstat2027", "edstat2027-derivation", "finite-fault",
+):
+    PAGE_PAIRS[f"backends/{chapter}"] = chapter
 for guide in (
     "models", "parallel", "reading", "storage", "taup", "troubleshooting",
     "backend-comparison",
 ):
     PAGE_PAIRS[f"guides/{guide}"] = guide
 
-html_context = {
-    "alternate_pages": {
-        **PAGE_PAIRS,
-        **{f"api/{page}": "api" for page in (
-            "advanced", "builders", "readers", "science", "traveltimes"
-        )},
-    },
+# Keep bookmarks working without indexing the former chapters as separate pages.
+REDIRECTS = {
+    "first-library": "quickstart.html",
+    "backends/edstat2027-kernels": "edstat2027-derivation.html#edstat-kernels",
+    "backends/edstat2027-shear": "edstat2027-derivation.html#edstat-shear",
 }
+html_additional_pages = {page: "redirect.html" for page in REDIRECTS}
+html_context = {"alternate_pages": PAGE_PAIRS, "redirects": REDIRECTS}
 html_show_sourcelink = False
 html_last_updated_fmt = None
 linkcheck_anchors = False

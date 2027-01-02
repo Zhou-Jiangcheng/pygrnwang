@@ -4,17 +4,10 @@
 
 ## Python 能导入，求解器却无法启动
 
-1. 确认运行脚本的 Python 环境与安装环境一致。`import pygrnwang` 成功只说明 Python 包可导入。源码安装还要有可用的 `gfortran`，原生求解器运行时需要相应的动态库。修改 Fortran 源码后应重新编译。
-2. Windows 下先激活 Conda 环境，或使用下列命令。直接运行未激活环境内 `python.exe` 的绝对路径可能找不到 DLL。将环境名换成自己的安装环境。
-3. 在 Linux 和 macOS 上，先检查 `<环境>/bin/<求解器>.bin`。QSEIS2027 和 QSSP2027 仅在该文件不存在时查找包内的 `pygrnwang/exec/`，升级后请核对环境中可执行程序的版本。其他后端即使命令行能运行，建库时也可能找不到文件。遇到这种情况，请按[安装说明](installation.md)从源码安装。
-4. 使用本地可写的短路径。部分后端调用会改变当前工作目录，建议在第一次调用前用 `Path.resolve()` 取得模型和输出目录的绝对路径。检查 QSEIS2027 的 `grn.inp` 和 QSSP2027 的 `qssp2027.inp` 中的实际路径，尤其是迁移旧库后。路径长度限制还包括自动生成的子目录和文件名。
+1. 确认运行脚本的 Python 环境与安装环境一致。`import pygrnwz` 成功只说明 Python 包可导入。源码安装还要有可用的 `gfortran`，原生求解器运行时需要相应的动态库。修改 Fortran 源码后应重新编译。
+2. 用 `pygrnwz --list` 核对三个可执行文件的路径。若有文件缺失，请在同一环境中按[安装指南](installation.md)重新安装。
 
-```powershell
-conda run -n pygrnwang python -c "import sys, pygrnwang; print(sys.executable, pygrnwang.__version__)"
-conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, create_qssp2027_bulk"
-```
-
-导入成功后，再用[入门示例](first-library.md)验证求解器。单独运行生成的 `qssp2027.inp` 时，应从库根目录启动，以便解析输入文件中的相对路径。
+导入成功后，再用[快速入门](quickstart.md)验证求解器。单独运行生成的 `qssp2027.inp` 时，应从库根目录启动，以便解析输入文件中的相对路径。
 
 ## 模型解析或走时计算失败
 
@@ -27,14 +20,15 @@ conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, c
 
 | 现象 | 优先检查 |
 | --- | --- |
-| 找不到 `green_lib_info.json` | `path_green` 应指向库根目录。入门示例使用 `qseis-demo/` 或 `qssp-demo/`，命令行脚本使用输出目录下的 `library/`。 |
+| 找不到 `edstat2027.json` | `seek_edstat2027` 读取 FULL 库，目录中应有该文件及六个 `.npy` 数组。SHEAR 与 OKADA 不生成该文件。 |
+| 动态库找不到 `green_lib_info.json` | `path_green` 应指向库根目录。入门示例使用 `qseis-demo/` 或 `qssp-demo/`，命令行脚本使用输出目录下的 `library/`。 |
 | 找不到某个分量 | 核对建库时的 `output_observables`。QSEIS2027 按五类选择，QSSP2027 按 11 项分别选择。启用位移不等于启用应力。 |
 | QSSP 频谱缺失或不兼容 | 首次建库或修改频谱输入后用 `cal_spec=True`。QSSP2027 支持一次完成 MPI 建库，若分阶段运行则应先算频谱。复用时保持接收深度批次和顺序不变。 |
 | QSSP2027 报告 `harmonic tolerance unmet` | 在 `GreenSpec/<震源深度>/<首个接收深度>/qssp2027.log` 中查看未通过检查的频点。程序仍会保留结果。检查球谐度上限、路径滤波，调整后复算并比较波形。 |
 | 收到接收点与点源重合的警告 | 插值时避开与震源同深度且震中距为零的节点，该处的截断值会随球谐度上限变化。 |
 | 缺少 `tp_table.bin` 或 `ts_table.bin` | QSEIS2027 在库根目录下查找深度组合，QSSP2027 在 `GreenFunc/` 下查找。先核对模型和距离网格，再[重新建立走时表](taup.md)。 |
 | `reshape` 报错、记录过短或少一个点 | 核对原始采样率、时间窗是否含两端、最后一组实际距离数、元数据和转换是否完整。QSSP 恰好半个间隔时按求解器规则向上取整。 |
-| EDCMP 单点可读，批量查询报错 | 检查根目录是否有合并网格 `edcmp2_<物理量>.bin`。串行建库后按需调用 `convert_pd2bin_edcmp2_all`。 |
+| [EDSTAT2027](edstat2027.md) 插值失败 | 静态库至少需要两个源深节点。检查网格是否覆盖源深及水平距离。FULL 模式下点源与接收点重合的节点不能参与非零权重的插值。 |
 | 所选区间没有信号 | 检查记录起始时间、P/S 走时、裁剪范围、频带、震源机制和所选分量。用另一方位角或机制复核。 |
 | 出现非有限值、异常振幅或量纲不对 | 查看求解器日志、材料参数、震源时间函数及地震矩缩放。检查是否重复积分、微分或乘地震矩，再做数值收敛检验。 |
 
@@ -42,11 +36,11 @@ conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, c
 
 ## 建库中断后如何检查与续算
 
-先运行只读的完整性检查。下面使用[入门示例](first-library.md)中的 QSEIS2027 库。`check_values=True` 还会遍历二进制格林函数，检查 NaN 和无穷大，大库需要额外的磁盘读取时间。
+先运行只读的完整性检查。下面使用[快速入门](quickstart.md)中的 QSEIS2027 库。`check_values=True` 还会遍历二进制格林函数，检查 NaN 和无穷大，大库需要额外的磁盘读取时间。
 
 ```python
 from pathlib import Path
-from pygrnwang.create_qseis2027_bulk import check_grnlib_qseis2027
+from pygrnwz.create_qseis2027_bulk import check_grnlib_qseis2027
 
 path_green = str(Path("qseis-demo").resolve())
 problems = check_grnlib_qseis2027(path_green, check_values=True)
@@ -64,18 +58,11 @@ for problem in problems[:10]:
 ## 两条波形错开一个样点
 
 1. 先统一模型、机制、震源时间函数、输出物理量、分量方向、有效频带和采样率。选择共同的库节点，暂时关闭插值、滤波和 `shift`。
-2. 核对每条原始记录的起点。[入门示例](first-library.md)中，QSEIS2027 设 `time_reduction_velo=0`，从发震时刻开始。QSSP2027 设 `time_reduction=-8`，从发震前 8 s 开始。`before_p` 和 `pad_zeros=True` 不能同时使用。
+2. 核对每条原始记录的起点。[快速入门](quickstart.md)中，QSEIS2027 设 `time_reduction_velo=0`，从发震时刻开始。QSSP2027 设 `time_reduction=-8`，从发震前 8 s 开始。`before_p` 和 `pad_zeros=True` 不能同时使用。
 3. 检查时间窗是否包含两个端点。QSSP2027 入门示例的时间窗为 124 s，采样间隔为 4 s，共 32 点，末点为发震后 116 s。
 4. 在两条记录都含真实样本的共同时间窗内，比较零时差和前后各一个样点的误差与互相关，排除窗外补零。平缓极值附近即使峰值下标不同，整段记录也可能在零时差时最吻合。
 
-旧 QSSP 时域输出可能存在速度样点漏写或重复，位移又受积分过程影响。不要统一平移旧记录来补偿。升级后先备份旧库并核实频谱是否兼容，再按[旧库处理说明](changes.md)重新生成时域输出。
-
 ## 振幅、符号和边界问题
 
-- **张量分量。** [QSEIS2027](qseis2027.md) 的第三类输出为应变（`e*`），第四类为应力（`s*`）。两个 2027 读取器都设 `rotate=True`，再按[读取指南](reading.md)核对单位和分量顺序。复核旧库时需另查差分偏移样点和旋转符号。QSEIS06 差分张量读取器使用 `-az_deg`，QSEIS2025 直接张量读取器使用 `+az_deg`。
-- **EDGRN 深度。** 求解器要求至少两个震源深度样点。即使只查询 10 km，也可像[静态示例](edgrn-edcmp.md)一样先计算 10 和 11 km。EDCMP 会归一化机制，需要单独核对地震矩或滑移缩放。
+- **张量分量。** [QSEIS2027](qseis2027.md) 的第三类输出为应变（`e*`），第四类为应力（`s*`）。两个 2027 读取器都设 `rotate=True`，再按[读取指南](reading.md)核对单位和分量顺序。
 - **网格和滤波。** 在实际计算范围内查询。边界截取行为因读取器而异，不能依赖外推。若短记录出现填充错误或边缘振铃，扩大时间窗，保留首尾余量，检查未滤波波形，并将有效频带限制在原始及输出的奈奎斯特频率以下。`shift=True` 的分段插值应先与直接计算对照。
-
-## 怎样提交可复现的问题
-
-请提供包版本或提交号、操作系统、Python 版本、安装方式、相关编译器与 JDK 或 MPI 版本、后端名称、最小运行脚本、模型、`green_lib_info.json`、生成的输入及求解器错误日志。说明期望的物理量、单位、分量顺序、震源振幅和时间参考，附上最小失败数据或生成步骤。可参照[库文件结构](storage.md)和[读取指南](reading.md)标明受影响的距离、深度及样点。

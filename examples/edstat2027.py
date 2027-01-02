@@ -3,8 +3,8 @@
 from pathlib import Path
 import numpy as np
 
-from pygrnwang.edstat2027 import run_edstat2027, seek_edstat2027
-from pygrnwang.finite_fault import synthesize_finite_fault
+from pygrnwz.edstat2027 import run_edstat2027, seek_edstat2027
+from pygrnwz.finite_fault import synthesize_finite_fault
 
 
 def main():

@@ -1,117 +1,85 @@
 # Installation
 
-## Choose an installation route
+Use a separate Python environment for pygrnwz. The package installs three solver commands that other packages may also provide.
 
-The QSEIS2027 and QSSP2027 tutorials require pygrnwang 4.0.0 or later. To use the version documented here, [install from the repository](#run-the-examples-from-this-repository).
-
-| Route | Python | Fortran compiler | Java | MPI |
-|---|---|---|---|---|
-| Install a matching wheel | 3.9+ | Not needed for pygrnwang | Optional JDK for TauP | Optional, for multi-node workflows |
-| Build from source | 3.9+ | `gfortran` on PATH | Optional JDK for TauP | Optional |
-
-Check for a wheel matching your Python version and platform. The main platforms are Linux x86-64, Windows x86-64 and macOS Apple Silicon. If no wheel matches, use the source installation below.
-
+(install-pypi)=
 ## Install from PyPI
 
-Check that the published version supports the solver you need. In an activated environment, run the following commands to install the latest published release.
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install --upgrade "pygrnwang>=4.0.0"
-python -c "import pygrnwang; print(pygrnwang.__version__)"
+```console
+python -m pip install pygrnwz
+pygrnwz --version
+pygrnwz --list
 ```
 
-To require a wheel for pygrnwang and fail immediately if none is available, add `--only-binary=pygrnwang`. Otherwise pip may attempt a source build, which needs `gfortran`.
+A compatible [wheel](https://pypi.org/project/pygrnwz/#files) includes EDSTAT2027, QSEIS2027 and QSSP2027. If pip selects a source archive, it will need the compiler described below. The [quickstart](quickstart.md) uses the installed package. The optional regional and standalone examples also use files in the [source repository](https://github.com/Zhou-Jiangcheng/pygrnwz).
 
-The Python dependencies are NumPy, SciPy, pandas, ObsPy and tqdm. Matplotlib is used by the example plots. MPI needs both `mpi4py` and a working MPI runtime.
+Install `"pygrnwz[plot]"` for plotting or `"pygrnwz[mpi]"` for MPI support with a compatible MPI runtime. Use the same `python -m pip install` command as above.
 
-```{important}
-On Linux and macOS, the QSEIS2027 and QSSP2027 builders look for
-`<solver>.bin` in the active environment's `bin` directory first, then in
-`pygrnwang/exec` inside the package. If a backend cannot find its
-executable, see [troubleshooting](guides/troubleshooting.md).
+(install-source)=
+## Build from source
+
+Source builds require Python 3.9 or newer and GNU Fortran (`gfortran`).
+
+| System | Compiler setup |
+| --- | --- |
+| Windows x86-64 | Use a 64-bit MinGW-w64 toolchain and put the directory containing `gfortran.exe` on `PATH`. |
+| Linux x86-64 | Install GNU Fortran and the static runtime libraries required by the linker. |
+| macOS Apple silicon | Use an arm64 Python interpreter and a matching GNU Fortran compiler. Check that the compiler is available as `gfortran`. |
+
+Clone the [source repository](https://github.com/Zhou-Jiangcheng/pygrnwz) and create a virtual environment. If you already have an isolated Python environment, skip the virtual environment commands.
+
+```console
+git clone https://github.com/Zhou-Jiangcheng/pygrnwz.git
+cd pygrnwz
+python -m venv .venv
 ```
 
-## Run the examples from this repository
+Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash or Zsh. Run the following commands from the directory containing `pyproject.toml`.
 
-The example scripts live in the Git repository. Check out the revision matching the package you want to use. To use the current documentation and source together:
-
-```bash
-git clone https://github.com/Zhou-Jiangcheng/pygrnwang.git
-cd pygrnwang
-conda create -n pygrnwang -c conda-forge python=3.12 numpy scipy pandas obspy tqdm matplotlib
-conda activate pygrnwang
+```console
+gfortran --version
+python -m pip install .
+pygrnwz --version
+pygrnwz --list
 ```
 
-Install the compiler for your platform. On **Windows**, use the toolchain build
-validated for this tutorial:
+To edit the Python code in place, use `python -m pip install -e .` instead. For the [regional examples](quickstart.md), install plotting support with `python -m pip install -e ".[plot]"`. For [MPI builds](guides/parallel.md), install `python -m pip install -e ".[mpi]"` and a compatible MPI runtime. Reinstall the package after editing Fortran.
 
-```powershell
-conda install -c conda-forge "gfortran=15.2.0=hf1b5d6d_19"
+## Check the installation
+
+`pygrnwz --help` lists the package options. The `--list` output should show the three executables inside `pygrnwz/exec`. The Python builders use those binaries directly. A separate installation of a solver elsewhere on `PATH` cannot supply a missing executable.
+
+Run this Python check from outside the source directory for a regular installation. It prints the imported package location and version.
+
+```python
+import pygrnwz
+
+print(pygrnwz.__file__)
+print(pygrnwz.__version__)
 ```
 
-On **Linux or macOS**:
+[TauP](guides/taup.md) uses the bundled Java archive with a JDK or runs through ObsPy for dynamic travel times. Static calculations require no travel-time tables.
 
-```bash
-conda install -c conda-forge gfortran
+## Reuse a 2027 library from pygrnwang
+
+For scripts using EDSTAT2027, QSEIS2027 or QSSP2027 in pygrnwang 4.0.0, change the import prefix from `pygrnwang` to `pygrnwz`. Keep each [library directory](guides/storage.md) intact, including the JSON metadata and arrival tables. You can use the same paths and arguments when reading these libraries.
+
+```python
+from pygrnwz.edstat2027 import seek_edstat2027
+from pygrnwz.read_syn import read_syn
+from pygrnwz.finite_fault import synthesize_finite_fault
 ```
 
-Then install the checkout in the same activated environment:
+Only the three 2027 solvers are included. In a QSSP2027 library, `basis_mode="spgrn"` selects a compact set of records. This mode runs entirely within QSSP2027. Keep an environment with the original package for libraries built with other solvers.
 
-```bash
-python -m pip install -e .
+## Run a solver directly
+
+Create a fresh working directory for each calculation. Check the output paths in the input file before running. The dynamic programs read a filename on standard input. The static program also accepts a filename as an argument. Use the appropriate command below with a copy of the corresponding `.inp` file from `fortran_src_codes/<solver>_src/`.
+
+```console
+edstat2027 edstat2027.inp
+echo qseis_multi.inp | qseis2027
+echo qssp_multi.inp | qssp2027
 ```
 
-If the linker cannot find `crt2.o` or `default-manifest.o` with Conda
-gfortran 16.2.0 build 4 on Windows, use the 15.2.0 build above and reinstall
-the checkout.
-
-`setuptools>=77` is required for source builds; pip installs the build requirements in its isolated build environment. The setup hook compiles ten Fortran executables, including EDSTAT2027, QSEIS2027 and QSSP2027. An editable installation makes Python source changes visible without reinstalling; changes to Fortran still require rebuilding.
-
-On Windows, keep the Conda environment activated when running Python. For a non-interactive import check, run
-
-```powershell
-conda run -n pygrnwang python -c "from pygrnwang import create_qseis2027_bulk, create_qssp2027_bulk"
-```
-
-The active environment supplies compiler and numerical-library DLL directories. A bare path to an inactive Conda environment's `python.exe` does not provide this setup.
-
-## Source-build prerequisites by platform
-
-- **Linux:** install GCC/gfortran through the system package manager or Conda. The current setup requests static linking; the corresponding static runtime libraries must be available.
-- **Windows:** use the activated Conda environment above or a compatible MinGW-w64 toolchain. Confirm `gfortran --version` works in the same terminal as the build command.
-- **macOS:** install GCC/gfortran through Homebrew or Conda. Build for your machine's architecture and ensure the resulting Fortran runtime libraries are available.
-
-Compilation flags can be extended through `PYGRNWANG_FFLAGS`. Prefer the release wheels when available; compiler versions and static-library availability affect source builds.
-
-## Optional Java travel times
-
-Install a **JDK** and make both `java` and `javac` available on PATH:
-
-```bash
-java -version
-javac -version
-```
-
-The bundled TauP version is 2.6.1. Its small bridge is compiled on the first query and cached for the current Python process. JPype is not used. If the JDK or JAR cannot be found at module import, the general arrival-time functions use ObsPy. An explicitly requested `taup_time_java` call requires the Java backend.
-
-Wheels retain `TauP.jar` in the package's `exec` directory and install another copy in the environment's `Scripts` directory on Windows or `bin` on Unix. Lookup prefers the package copy. See the [TauP guide](guides/taup.md) for custom models and batching.
-
-## Optional MPI
-
-For multi-node work, install `mpi4py` against your cluster's MPI implementation. Verify the same environment, solver binaries and shared paths on all nodes. Use the site-provided job launcher; a workstation installation of `mpi4py` alone does not configure a cluster. See the [parallel execution guide](guides/parallel.md).
-
-## Confirm the installation
-
-The `pygrnwang` command checks the console entry point. To verify the
-solvers, run either example from the repository root after installing the
-checkout.
-
-```bash
-python examples/qseis2027.py
-python examples/qssp2027.py
-```
-
-See the [command-line guide](cli.md) for output directories and reuse, or
-build the [first library](first-library.md) step by step. If a solver,
-compiler or model is missing, see [troubleshooting](guides/troubleshooting.md).
+For native binary waveforms, append `--binary` to the dynamic solver command. The [QSEIS2027](backends/qseis2027.md) and [QSSP2027](backends/qssp2027.md) manuals describe the compiler commands for standalone use, grids and output filenames.

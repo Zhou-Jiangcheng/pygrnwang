@@ -1,6 +1,6 @@
 # Executable examples
 
-Install the package from the repository root with a Fortran compiler and Java available.
+Install the package from the repository root with gfortran available.
 Use the same Python environment for installation, calculation and plotting.
 
 ```console
@@ -19,8 +19,8 @@ python examples/compare_backends.py
 [QSEIS2027](qseis2027.py) models a layered half-space and [QSSP2027](qssp2027.py) a spherical Earth.
 Both use the same point source, receiver depth and distances (300, 600 and 900 km).
 [The shared calculation](regional.py) matches the 32 s moment-rate pulse before cropping.
-See the [comparison](https://zhou-jiangcheng.github.io/pygrnwang/guides/backend-comparison.html)
-or [中文对比](https://zhou-jiangcheng.github.io/pygrnwang/zh/backend-comparison.html) for the physical and numerical settings.
+See the [comparison](../docs/guides/backend-comparison.md)
+or [中文对比](../docs/zh/backend-comparison.md) for the physical and numerical settings.
 
 Each solver writes `output/<backend>/` beside the scripts. The folder contains
 `ak135_tutorial.nd`, `library/`, `summary.json`, figures and NPZ arrays.
@@ -42,18 +42,22 @@ To redraw the bundled waveforms without solving either model, run the following 
 python examples/plot_documented_comparison.py
 ```
 
-For small multi-depth libraries, see the [multi-depth tutorial](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html).
-The [archived scripts](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/0cdb7b8b27ab2739993a2ef5eb542c7a46cf75f8/examples) reproduce the earlier solver comparison.
-
-## Static deformation
+## Static deformation and finite faults
 
 ```console
-python examples/edgrn_edcmp.py
 python examples/edstat2027.py
 ```
 
-[EDSTAT2027](edstat2027.py) builds a six-table static library and computes stress from a full moment, a force and a dipping finite fault. The fault call shares its source format with the [dynamic example](finite_fault.py).
+[EDSTAT2027](edstat2027.py) builds six tables in `edstat-example/` and compares
+the cached and direct solutions for a full moment tensor and a single force.
+The script then computes static stress from a dipping finite fault.
 
-[EDGRN and EDCMP](edgrn_edcmp.py) return static displacement at 30, 60 and 90 km.
-See the [static tutorial](https://zhou-jiangcheng.github.io/pygrnwang/backends/edgrn_edcmp.html)
-for the model, interpolation grid and finite dislocation.
+[The dynamic fault example](finite_fault.py) uses the same fault convention.
+Run either command after building the corresponding library above.
+
+```console
+python examples/finite_fault.py examples/output/qseis2027/library --output-type stress
+python examples/finite_fault.py examples/output/qssp2027/library --output-type stress
+```
+
+See the [finite-fault guide](../docs/backends/finite-fault.md) or [有限断层合成](../docs/zh/finite-fault.md) for input units and component order.

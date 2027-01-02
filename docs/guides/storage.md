@@ -1,54 +1,61 @@
-# Library layout and data formats
+# Library files and data formats
 
-Keep each backend and numerical configuration in a separate library root.
-`green_lib_info.json` describes the grid, sample interval, time window and
-other parameters required by the corresponding reader. It is part of the
-data, not a disposable cache.
+Give every backend, Earth model and numerical configuration a separate library root. The [quickstart](../quickstart.md) uses these paths relative to the working directory.
 
-## Recommended 2027 layouts
+| Backend | Root | Metadata | Data read by Python |
+| --- | --- | --- | --- |
+| {ref}`EDSTAT2027 FULL <quick-edstat>` | `edstat-example/` | `edstat2027.json` | Six `.npy` tables |
+| {ref}`QSEIS2027 <quick-qseis>` | `qseis-demo/` | `green_lib_info.json` | A waveform file per component and distance group |
+| {ref}`QSSP2027 <quick-qssp>` | `qssp-demo/` | `green_lib_info.json` | A waveform file per retained moment basis and component |
 
-The [2027 builders](../api/builders.md) write native-endian `float32` waveform streams directly. There are no record markers, time columns or headers. Keep the timing and geometry metadata with the library. For `numpy.fromfile`, reshape in C order.
+## EDSTAT2027 · Static tables
 
-| Backend | File within a job | Shape |
-| --- | --- | --- |
-| QSEIS2027 | `grn_<component>.bin` | `(distances, bases, samples)`. The basis order is `ex, ss, ds, cl` for P–SV or `ss, ds` for SH. |
-| QSSP2027 | One `.bin` per retained moment and component | `(distances, samples)`. The native Green spectra keep their own double-precision complex format. |
+Each FULL build fixes one receiver depth. `run_edstat2027` writes `edstat2027.inp`, runs Fortran and packs the six `edgrn.*` text tables into little-endian `float32` NumPy arrays. The metadata is written after all six tables pass the packing checks. `seek_edstat2027` uses the JSON and arrays. Keep the text tables for independent Fortran synthesis.
 
-[QSEIS2027](../backends/qseis2027.md) groups distances within each pair of source and receiver depths. Its time sample count is dynamic. [QSSP2027](../backends/qssp2027.md) retains `GreenSpec` and `GreenFunc` with six RTP directories per depth pair. The default `basis_mode="spgrn"` stores only the independent components, while `"full"` retains all components. An unmarked library is full. Keep the JSON file with the data so the reader can distinguish structural zeros from missing traces.
+The nine grid entries give the radial count and bounds, source-depth count and bounds, receiver depth, and receiver-layer Lamé constants. Lengths are in metres and moduli in Pa. Arrays are indexed by **source depth, distance, field**.
 
-For each polar vector the four directories mrr, mtt, mpp and mrt contain N and Z. The other two, mrp and mtp, contain E only. This gives ten records per distance. Each stored record has the original `time_reduction` and float32 sample order. The ten SPGRN basis rows are formed when reading. Rebuilding with a different basis replaces the existing waveforms.
+| Tables | Source family | Fields per node |
+| --- | --- | ---: |
+| `mss.npy`, `mds.npy` | Horizontal and vertical shear moments | 10 |
+| `mcl.npy`, `iso.npy` | Compensated vertical dipole and isotropic moment | 7 |
+| `fz.npy` | Vertical force | 7 |
+| `fx.npy` | Horizontal force | 10 |
 
-## Backend directories
+```python
+from pathlib import Path
+import json
+import numpy as np
 
-| Backend | Important paths beneath its library root |
-| --- | --- |
-| QSEIS2027 | `<source:.2f>/<receiver:.2f>/<group>_<offset>/grn.inp` and basis output files |
-| QSSP2027 | `GreenSpec/<source:.2f>/<receiver:.2f>/` contains the spectra. The first receiver folder of each batch holds `qssp2027.inp` and the job log. `GreenFunc/<source:.2f>/<receiver:.2f>/<tensor-source>/` contains waveforms. |
-| EDGRN | `edgrn2/<receiver:.2f>/`, including `edgrn.ss`, `edgrn.ds` and `edgrn.cl` |
-| EDCMP | `edcmp2/<source:.2f>/<receiver:.2f>/<basis-index>/`, with five basis indices |
-| Library metadata | `green_lib_info.json` describes the grid. QSEIS2027 also writes `group_list.pkl`. QSSP2027 stores the receiver batches in the JSON file and writes `qssp2027_model.dat`. Both retain `noQ.nd` for travel times. |
+root = Path("edstat-example")
+meta = json.loads((root / "edstat2027.json").read_text(encoding="utf-8"))
+assert meta["format"] == "EDSTAT2027-FULL-1"
+nr, r0, r1, nz, z0, z1, zr, lam, mu = meta["grid"]
+assert (nr, r0, r1, nz, z0, z1, zr) == (101, 0, 10000, 5, 5900, 6300, 0)
+widths = {"mss": 10, "mds": 10, "mcl": 7, "iso": 7, "fz": 7, "fx": 10}
+for name, width in widths.items():
+    a = np.load(root / f"{name}.npy", mmap_mode="r", allow_pickle=False)
+    assert a.shape == (nz, nr, width) and a.dtype == np.dtype("<f4")
+    assert np.isfinite(a).all()
+    print(name, a.shape, a.nbytes)
+```
 
-Depth directory names have two decimal places. Choose depths that remain
-distinct after this formatting; otherwise separate requested depths can
-refer to the same directory. QSEIS distances are grouped to limit one
-backend job's receiver count. The first group is `0_0`.
+The six arrays contain `5 × 101 × 51 × 4 = 103020` bytes of values plus their NumPy headers. A `.npy` header carries the shape and dtype, so use `np.load`. A full scan for nonfinite entries can be expensive for large tables. The [static derivation](../backends/edstat2027-derivation.md) explains the radial fields and their azimuthal weights.
 
-The actual sampled distance grid can extend beyond an input upper bound
-when the interval does not divide the range exactly. Query the computed
-grid recorded in metadata rather than inferring a different grid with an
-unmatched `linspace`.
+SHEAR uses three text tables (`edgrn.ss`, `edgrn.ds` and `edgrn.cl`) for dislocations. OKADA evaluates an analytical solution without a grid. Use [`run_edstat2027`](../backends/edstat2027.md) for these modes.
 
-## Check a binary record
+## QSEIS2027 · Distance groups
 
-In the QSEIS2027 [first library](../first-library.md), `grn_tr.bin` holds
-three distances, four basis sources and 64 samples, or 3,072 bytes. The
-tangential file `grn_tt.bin` holds two basis sources and uses 1,536 bytes.
+Dynamic depth directories use km with two decimals. Choose depths that remain distinct at this precision. In both dynamic libraries, use the recorded sampling interval and actual grid. A final distance may exceed the requested upper bound when the step does not divide the interval exactly.
+
+QSEIS2027 writes `group_list.pkl` at the root. Beneath each `<source>/<receiver>/` pair, `0_0/` is the first distance group. Each group contains `grn.inp` and `grn_<component>.bin`. The last group may contain fewer distances than `N_each_group`.
+
+The default dynamic waveform files are headerless native-endian `float32` streams in C order. For QSEIS2027 the axes are **distance, basis, time**. The basis order is `ex, ss, ds, cl` for P–SV and `ss, ds` for SH. In the small example, three distances and 64 samples give 3072 bytes for `grn_tr.bin` and 1536 bytes for `grn_tt.bin`.
 
 ```python
 import json
 from pathlib import Path
 
-from pygrnwang.create_qseis2027_bulk import check_grnlib_qseis2027
+from pygrnwz.create_qseis2027_bulk import check_grnlib_qseis2027
 
 root = Path("qseis-demo").resolve()
 info = json.loads((root / "green_lib_info.json").read_text(encoding="utf-8"))
@@ -59,9 +66,17 @@ if problems:
     raise RuntimeError("\n".join(problems))
 ```
 
-In the QSSP2027 example, each displacement file contains three distances
-and 32 samples, or 384 bytes. Inspect the north component of the `mrr`
-basis before [synthesizing a waveform](reading.md) for a specific source.
+The sample count includes both endpoints. Use `time_window / (sampling_num - 1)` for the actual spacing. The builder stores this in `sampling_interval` and keeps the original request in `requested_sampling_interval`.
+
+## QSSP2027 · Spectra and waveforms
+
+- `qssp2027_model.dat` holds the propagation model. `green_lib_info.json` records the receiver batches.
+- `GreenSpec/<source>/<receiver>/` holds the double-precision complex spectra. The first receiver directory of each batch also contains `qssp2027.inp` and the job log.
+- `GreenFunc/<source>/<receiver>/<basis>/` holds waveform files ordered by **distance, time**. Each sample occupies four bytes. The native start time is `time_reduction` in seconds.
+
+The default `basis_mode="spgrn"` omits symmetry zeros. For displacement, `mrr`, `mtt`, `mpp` and `mrt` each retain N and Z, while `mrp` and `mtp` each retain E. The [reader](reading.md) transforms these ten records into the independent basis. Mode `"full"` retains all 18 displacement records. Libraries without a mode field are read as full. Changing the mode replaces the previous waveforms.
+
+The solver rounds `time_window / sampling_interval` to the nearest integer with ties rounded up, then adds one. The small example has three distances and 32 samples per trace, giving 384 bytes per displacement file. Inspect the north component of `mrr` before applying a source mechanism.
 
 ```python
 from pathlib import Path
@@ -74,66 +89,20 @@ assert np.isfinite(north).all()
 print(north.shape, north.nbytes)
 ```
 
-## ASCII and binary
+## Dynamic travel times and output formats
 
-QSEIS ASCII files use source-type prefixes such as `ex`, `ss`, `ds`, `cl`
-and observable extensions. Conversion writes `grn_<component>.bin`.
-These binary arrays use `float32`, grouped by distance, basis source and
-time as expected by the matching reader.
+Both dynamic libraries keep `noQ.nd` for [travel times](taup.md). Each `tp_table.bin` and `ts_table.bin` contains one `float32` arrival time in seconds per sampled distance. QSEIS2027 stores these under `<source>/<receiver>/` and QSSP2027 under `GreenFunc/<source>/<receiver>/`.
 
-In full mode, QSSP2027 writes each selected component for
-all six spherical moment bases, `mrr, mtt, mpp, mrt, mrp, mtp`. In compact
-mode QSSP2027 omits the symmetry zeros. Text conversion removes the time
-column and writes receiver-major `float32` data.
+| Dynamic builder options | Waveforms |
+| --- | --- |
+| `convert_pd2bin=True, remove_pd=True` (default) | Fortran writes binary records directly |
+| `convert_pd2bin=True, remove_pd=False` | Retain text and convert to binary |
+| `convert_pd2bin=False` | Text only |
 
-EDCMP `hs.disp`, `hs.strain`, `hs.stress` and `hs.tilt` are static output
-tables. Conversion writes `float32` component arrays and, where the bulk
-converter is used, combined grids for efficient bulk lookup. The main
-reader can read the per-basis data.
+QSEIS2027 text files such as `ex.tr` contain a time column followed by the stations. The reader prefers binary per component and uses text when the corresponding binary file is absent. Check record sizes, finite values and representative waveforms before removing intermediate files.
 
-Use the matching package converter and reader. Raw `numpy.fromfile`
-without the exact layout can silently produce plausible but incorrectly
-ordered data. Binary files are not self-describing, and native Fortran
-record structure/byte order can depend on how a backend was built. Keep
-the executable/package version and metadata with archived data.
+## Archive and reuse
 
-## Conversion and cleanup
+Keep the model, solver inputs, metadata, tables, basis responses, package version and processing scripts together. Check absolute paths before [resuming a moved library](parallel.md). Load task lists only from trusted libraries because pickle can execute Python code.
 
-For QSEIS2027 and QSSP2027, `convert_pd2bin=True, remove_pd=True` selects
-direct binary output. To retain both formats, set `remove_pd=False` and
-leave conversion enabled. Use `convert_pd2bin=False` for text only.
-
-EDCMP sequential creation does not perform the bulk conversion automatically;
-call `convert_pd2bin_edcmp2_all` explicitly if it is required. Its tutorial
-shows the complete sequence.
-
-Before removing ASCII, confirm that the binary reader reproduces the expected
-array shape, finite values and representative traces. Do not move only the
-`.bin` files while leaving the metadata or required travel-time tables behind.
-
-## Travel-time files and trusted libraries
-
-Python-created `tp_table.bin`/`ts_table.bin` store one `float32` time per
-distance. Look under `<source:.2f>/<receiver:.2f>/` for QSEIS2027 and
-`GreenFunc/<source:.2f>/<receiver:.2f>/` for QSSP2027. SPGRN2020 `tptable.dat`/`tstable.dat` instead contain native
-Fortran onset/takeoff/slowness records; use their designated reader.
-
-The task-group `.pkl` files are internal serialized Python task lists.
-Only run preprocessing/creation against libraries you created or trust,
-because loading pickle can execute Python code. For sharing scientific
-results, include neutral arrays, model text and JSON metadata alongside
-the full library when practical.
-
-## Tutorial artifacts
-
-The [command-line examples](../cli.md) use `examples/output/qseis2027/`
-and `examples/output/qssp2027/` by default. Each directory contains the
-`library/` subdirectory, saved arrays, PNG figures and `summary.json`.
-Use `--output-dir` to select a separate location and `--reuse` to read a
-completed tutorial run. Reuse writes `summary-reuse.json` and preserves
-the original construction report. Figures show the saved arrays; the summary
-reports shape, finite-value checks, elapsed time and output size.
-
-The shorter [first-library examples](../first-library.md) use the roots
-`qseis-demo/` and `qssp-demo/` directly. Their distance grids and sampling
-intervals differ from those of the command-line examples.
+The {ref}`regional examples <quick-regional>` use `examples/output/qseis2027/library/` and `examples/output/qssp2027/library/` by default. Their grids and sampling differ from the small examples. The scripts write synthesized arrays, figures and `summary.json` beside the library. Use `--output-dir` to change the destination or `--reuse` to read a completed build and write `summary-reuse.json`. Keep the original library to model a new source.

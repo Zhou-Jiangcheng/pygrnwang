@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from regional import run
-from pygrnwang.create_qseis2027_bulk import (
+from pygrnwz.create_qseis2027_bulk import (
     pre_process_qseis2027, create_grnlib_qseis2027_sequential, check_grnlib_qseis2027,
 )
 

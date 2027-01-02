@@ -5,7 +5,11 @@ from some coordinate systems and component orders used by the Fortran programs.
 Keep the model, source convention, source time function, units and time origin
 with every exported array.
 
-## Distances, models and units
+## Static libraries and units
+
+`run_edstat2027` and `seek_edstat2027` take distances in metres. A FULL library has one receiver depth. Each point returns displacement in m, dimensionless strain, stress in Pa and tilt in rad. The {ref}`static example <quick-edstat>` reads one row per station. The [finite-fault interface](backends/finite-fault.md) takes distances in km and returns ENU components.
+
+## Dynamic libraries, distances and units
 
 | Quantity | Python convention |
 | --- | --- |
@@ -18,8 +22,8 @@ with every exported array.
 | Model `Qp`, `Qs` | Dimensionless quality factors |
 | Scalar moment and moment tensor | N m |
 | Elastic moduli `lam`, `mu` | Pa |
-| Source radius | km for SPGRN/QSSP; QSEIS2027 and QSEIS2025 expose dimensionless `source_radius_ratio` |
-| Slowness | s/km for spherical backend input; SPGRN2020 native arrival tables use s/m; TauP ray parameter uses s/radian |
+| Source radius | Both solvers take `source_radius` in km for `disk` and `gaussian`. QSEIS2027 also supports the dimensionless `source_radius_ratio` for adaptive smoothing. |
+| Slowness | s/km in the spherical model. TauP ray parameter is in s/radian |
 
 For moment-scaled dynamic synthetics, displacement is in m, velocity in m/s,
 acceleration in m/s², strain is dimensionless, stress is in Pa, and rotation is
@@ -28,10 +32,9 @@ per N m. QSSP `gravitation` is a three-component acceleration; `gravimeter` is
 scalar gravity change with **downward positive**, including ground acceleration
 and the free-air-gradient effect.
 
-QSEIS2027 and QSEIS2025 `volume` is the fractional volume-change observable (volumetric
+QSEIS2027 `volume` is the fractional volume-change observable (volumetric
 strain), not a volume in cubic metres. Its source-time-function handling follows
-the strain family. The wrappers convert EDGRN/EDCMP inputs to SI internally;
-do not pre-convert a `.nd` model to metres or kg/m³.
+the strain family. Keep six-column model files in the units above.
 
 ## Source mechanisms and amplitude
 
@@ -60,31 +63,9 @@ $$
 The seven-element form requires a nonzero tensor shape. An `M0` parameter
 does not interpret its input as moment magnitude.
 
-### EDCMP normalization
+### Static moments and forces
 
-`seek_edcmp2` and its bulk counterpart normalize the mechanism to unit scalar
-moment, even if an amplitude was supplied. `check_convert_pure_dp=True` also
-projects the shape onto a double couple. With `False`, the normalized tensor
-is synthesized from the five available deviatoric basis sources; this is not
-a full isotropic-source library.
-
-The basis dislocations use unit slip and unit area. By default,
-`times_mu=False` divides the result by source-layer shear modulus, giving a
-kernel per N m. Multiply this default output by `M0` to obtain physical static
-deformation. Supplying `[M0, strike, dip, rake]` alone does **not** scale EDCMP
-output.
-
-`times_mu=True` leaves the raw unit-slip, unit-area normalization.
-`area_km_sq` always multiplies by `area_km_sq * 1e6`, whichever normalization
-was selected. Thus `times_mu=True, area_km_sq=A` yields the unit-slip response
-for area `A`; multiply by slip in metres. Do not also multiply that result by
-seismic moment.
-
-The modulus lookup uses `rho * vs**2 * 1e9` for model units. Pass the same
-material model used to build the library. The lookup accepts `ak135fc` or a
-four-column model filename such as `noQ.nd`. Do not pass the six-column
-propagation input to the material reader. `ak135` is a TauP model name,
-not a built-in material-model option.
+For [EDSTAT2027](backends/edstat2027.md), `seek_edstat2027` takes NED coordinates in metres and accepts a moment tensor (N m), a force (N), or both. The source uses the six NED entries above. The native result uses N, E, D for displacement, NN, EE, DD, NE, ED, DN for strain and stress, and N, E for tilt. The [finite-fault interface](backends/finite-fault.md) uses positions in km and returns ENU results. For a uniform slip $D$ on area $A$, $M_0=\mu A D$ with $\mu$ in Pa, $A$ in m² and $D$ in m.
 
 ## Vector components
 
@@ -100,9 +81,7 @@ $$
 E=R\sin a-T\cos a,\qquad N=R\cos a+T\sin a,\qquad Z=Z.
 $$
 
-This order also applies to QSEIS2027, QSEIS2025 and QSSP rotation observables. EDCMP
-displacement is a one-dimensional vector of length 3; its tilt has length 2,
-ordered E/N when rotated and R/T otherwise.
+QSEIS2027 and QSSP2027 also use this order for the rotation vector.
 
 ## Six-component tensors
 
@@ -112,15 +91,13 @@ strains, not engineering shear strains; stress conversion uses
 
 | Reader | `rotate=True` | `rotate=False` |
 | --- | --- | --- |
-| QSEIS2027 and QSEIS2025 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
-| QSSP2027 and QSSP2020 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
-| EDCMP strain/stress | EE, EN, EZ, NN, NZ, ZZ | RR, RT, RZ, TT, TZ, ZZ |
-| QSEIS06 main reader; SPGRN2012/2020 | No tensor observable | No tensor observable |
+| QSEIS2027 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
+| QSSP2027 strain/stress and rates | EE, EN, EZ, NN, NZ, ZZ | North-reference ENZ basis |
 
 The **north-reference basis** is the synthesized tensor before the final
 azimuthal rotation. It differs from the vector reader's RTZ output.
 Expressed in the reader's local RTZ axes, its entries correspond to
-`[TT, -TR, -TZ, RR, RZ, ZZ]`. In QSEIS2027 and QSEIS2025 source-file notation the actual
+`[TT, -TR, -TZ, RR, RZ, ZZ]`. In QSEIS2027 source-file notation the actual
 assembled array is `[s_tt, s_rt, -s_zt, s_rr, -s_zr, s_zz]`, with `e_*`
 instead for strain. Fortran uses downward z and north-to-east transverse t.
 
@@ -128,20 +105,13 @@ Use `rotate=True` for tensor comparisons between backends. Do not apply a
 vector rotation to six components or assume `rotate=False` has one universal
 tensor order.
 
-The separate QSEIS06 finite-difference readers construct strain-rate and
-stress-rate from extra receiver-depth and distance samples. They have no
-`rotate` argument and use their own azimuthal transformation. Their accuracy
-and signs need a dedicated convergence check. For an introductory tensor
-calculation, use the [QSEIS2027 stress example](first-library.md).
-
 ## Source time functions
 
 | Backend | Parameter and unit | Interpretation |
 | --- | --- | --- |
-| QSEIS06/2025/2027 | `wavelet_duration`, **number of sampling intervals** | Integer duration; multiply by `sampling_interval` to interpret in seconds |
-| SPGRN2012/2020 | `source_duration`, seconds | Squared half-sinusoid duration |
-| QSSP2020/2027 | `source_duration`, seconds | Squared half-sinusoid moment-rate duration |
-| EDGRN/EDCMP | None | Static response |
+| QSEIS2027 | `wavelet_duration`, **number of sampling intervals** | Integer duration; multiply by `sampling_interval` to interpret in seconds |
+| QSSP2027 | `source_duration`, seconds | Squared half-sinusoid moment-rate duration |
+| EDSTAT2027 | None | Static response |
 
 QSEIS `wavelet_type=1` selects a normalized squared half-sinusoid approximating
 a delta impulse; stored vector kernels represent velocity. Type 2 selects its
@@ -150,7 +120,7 @@ Type 0 supplies custom wavelet samples, which the readers treat as a
 moment-rate function: its kernels represent velocity, as for type 1.
 The reader integrates/differentiates to obtain the requested observable.
 The same distinction applies to rate/non-rate strain, stress, volume and
-rotation kernels in QSEIS2027 and QSEIS2025. A nonpositive duration requests the Fortran
+rotation kernels in QSEIS2027. A nonpositive duration requests the Fortran
 default of two samples, not an infinitely short physical source. The writer
 formats duration as an integer.
 
@@ -162,6 +132,7 @@ If the custom samples describe the moment itself, request the corresponding
 rate (for example `velo`) to obtain the stored response without integrating
 it again. Check the normalization of the supplied samples.
 
+(regional-pulse)=
 ### Matching the regional source
 
 The [regional comparison](guides/backend-comparison.md) uses a point source
@@ -208,7 +179,7 @@ $$
 
 Crop the integrated series only after source matching. The comparison
 keeps samples 0–255, spanning 0–510 s. This processing is specific to
-the regional scripts. The QSEIS2027 [first library](first-library.md)
+the regional scripts. The QSEIS2027 {ref}`quickstart example <quick-qseis>`
 uses a built-in type-2 pulse and a shorter time window.
 
 ### Sampling band and spatial source
@@ -232,16 +203,11 @@ At the native sampling interval `dt`, unadjusted sample `i` represents
 
 | Backend | Native `t_start` relative to source origin |
 | --- | --- |
-| QSEIS06/2025/2027 | Distance written to the solver divided by positive `time_reduction_velo`, otherwise zero |
-| SPGRN2012 | Nearest integer second to `t0 + distance / v0` |
-| SPGRN2020 | Nearest integer second to direct-P onset minus `green_before_p` |
-| QSSP2020/2027 | `time_reduction`, in seconds |
+| QSEIS2027 | Distance written to the solver divided by positive `time_reduction_velo`, otherwise zero |
+| QSSP2027 | `time_reduction`, in seconds |
 
-Both SPGRN readers read the actual start time from each binary record
-header. When interpolating, they first reference neighboring records to
-the nearest node's time grid, or to source-origin time for `pad_zeros=True`.
 A negative QSSP reduction starts the record before source origin.
-For both QSSP and SPGRN, `pad_zeros=True` uses linear interpolation for
+For QSSP2027, `pad_zeros=True` uses linear interpolation for
 fractional sample offsets and zeros outside the original record.
 
 In QSEIS with Earth flattening, the solver distance in km is
@@ -266,13 +232,10 @@ With `only_seismograms=False`, main dynamic readers return
 The last three values identify nearest library nodes even with waveform
 interpolation. `first_p` and `first_s` remain `None` when `shift=False`,
 including with `before_p`. QSEIS/QSSP also leave `tpts_table=None` unless a
-timing operation needs it. SPGRN reads its table on every query. A missing
+timing operation needs it. A missing
 physical arrival in TauP is `NaN`, distinct from `None`.
 
-See [reading](guides/reading.md) before assigning plot time axes. These
-conventions were checked against current Python assembly/rotation code and
-Fortran input/output routines. Inconsistencies are recorded in
-[known limitations](guides/troubleshooting.md#known-implementation-limitations).
+See [reading](guides/reading.md) before assigning plot time axes.
 
 ## Convergence and reproducibility
 

@@ -1,102 +1,53 @@
-# pygrnwang documentation ({sub-ref}`release`)
+# pygrnwz
 
-```{figure} _static/pygrnwang.svg
-:alt: pygrnwang
-:align: center
-:width: 52%
-:target: https://github.com/Zhou-Jiangcheng/pygrnwang
+[Source code](https://github.com/Zhou-Jiangcheng/pygrnwz) · [Examples](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/examples) · [Report an issue](https://github.com/Zhou-Jiangcheng/pygrnwz/issues)
 
-Build Green’s function libraries in Python for static deformation, synthetic seismograms and stress histories.
-```
+pygrnwz computes static deformation and dynamic wavefields from Green functions. Start with [installation](installation.md) and the [quickstart](quickstart.md) to build a small library, read it and check the result.
 
-::::{grid} 1 1 2 3
-:gutter: 3
+| Computation | User guide | Mathematical derivation |
+| --- | --- | --- |
+| Static deformation in a layered half-space | [EDSTAT2027](backends/edstat2027.md) | [Equilibrium, moments, forces and slip](backends/edstat2027-derivation.md) |
+| Seismic waves in a layered half-space | [QSEIS2027](backends/qseis2027.md) | [Wavenumber integration and stress](backends/qseis2027-derivation.md) |
+| Seismic waves and gravity in a spherical Earth | [QSSP2027](backends/qssp2027.md) | [Self-gravity and spherical harmonics](backends/qssp2027-derivation.md) |
 
-:::{grid-item-card} Getting started
-
-- [Installation](installation.md)
-- [Choose a backend](backends/index.md)
-- [Build and read a library](first-library.md)
-- [QSEIS2027 · Half-space](backends/qseis2027.md) · [Theory](backends/qseis2027-derivation.md)
-- [QSSP2027 · Spherical Earth](backends/qssp2027.md) · [Theory](backends/qssp2027-derivation.md)
-- [Static and dynamic finite faults](backends/finite-fault.md) · [Static moments and forces](backends/edstat2027.md)
-- [Static deformation](backends/edgrn_edcmp.md) · [EDGRN](backends/edgrn-derivation.md) · [EDCMP](backends/edcmp-derivation.md)
-- [Earth models](guides/models.md)
-:::
-
-:::{grid-item-card} User guide
-
-- [Compare QSEIS2027 and QSSP2027](guides/backend-comparison.md)
-- [Components, units and time](conventions.md)
-- [Parallel builds](guides/parallel.md)
-- [Storage formats](guides/storage.md)
-- [Reading and synthesis](guides/reading.md)
-- [Command line](cli.md)
-- [Troubleshooting](guides/troubleshooting.md)
-:::
-
-:::{grid-item-card} Reference
-
-- [Python API](api/index.md)
-- [Validation](validation.md)
-- [Check your installation](development.md)
-- [Release notes](changelog.md)
-- [References](references.md)
-- [Source on GitHub](https://github.com/Zhou-Jiangcheng/pygrnwang)
-:::
-::::
-
-**Static calculations.** We recommend [EDGRN/EDCMP](backends/edgrn_edcmp.md) for displacement, strain, stress and tilt due to fault slip in a layered elastic half-space.
-
-**Dynamic calculations.** We recommend [QSEIS2027](backends/qseis2027.md) for a layered half-space and [QSSP2027](backends/qssp2027.md) for a spherical Earth. Both compute multiple receiver depths together and write `float32` binary waveforms directly.
-
-QSEIS06, QSEIS2025, SPGRN2012, SPGRN2020 and QSSP2020 are **not recommended for new dynamic calculations**. See [migration notes](backends/index.md) for existing libraries.
+If you already have a library, go to [reading and interpolation](guides/reading.md) or [finite-fault synthesis](backends/finite-fault.md). To compare the two dynamic solvers, see the [regional waveforms](guides/backend-comparison.md).
 
 ```{toctree}
 :caption: Getting started
-:hidden:
 :maxdepth: 1
 
-Installation <installation>
-Choose a backend <backends/index>
-Build and read a library <first-library>
-Regional examples <quickstart>
-QSEIS2027 <backends/qseis2027>
-QSSP2027 <backends/qssp2027>
-Finite faults <backends/finite-fault>
-EDSTAT2027 <backends/edstat2027>
-EDGRN/EDCMP <backends/edgrn_edcmp>
+installation
+quickstart
+conventions
 ```
 
 ```{toctree}
-:caption: Mathematical derivations
-:hidden:
+:caption: Solvers and derivations
 :maxdepth: 1
 
-QSEIS2027 <backends/qseis2027-derivation>
-QSSP2027 <backends/qssp2027-derivation>
-EDGRN <backends/edgrn-derivation>
-EDCMP <backends/edcmp-derivation>
+backends/edstat2027
+backends/qseis2027
+backends/qssp2027
+backends/finite-fault
 ```
 
 ```{toctree}
-:caption: User guide
-:hidden:
+:caption: Building and reading libraries
 :maxdepth: 1
 
-Conventions <conventions>
-Workflows <guides/index>
-Command line <cli>
+guides/models
+guides/storage
+guides/reading
+guides/parallel
+guides/taup
 ```
 
 ```{toctree}
-:caption: Reference
-:hidden:
+:caption: Validation and references
 :maxdepth: 1
 
-Python API <api/index>
-Validation <validation>
-Check your installation <development>
-Release notes <changelog>
-References <references>
+validation
+guides/backend-comparison
+guides/troubleshooting
+references
 ```

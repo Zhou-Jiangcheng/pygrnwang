@@ -6,15 +6,13 @@ import importlib.util
 from pathlib import Path
 import shutil
 import subprocess
-import sys
-import sysconfig
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 
-from pygrnwang import pytaup as taup
+from pygrnwz import pytaup as taup
 
 
 class BackendTests(unittest.TestCase):
@@ -37,14 +35,11 @@ class BackendTests(unittest.TestCase):
         with patch.object(taup.shutil, "which", side_effect=lambda n: None if n == "javac" else n):
             self.assertEqual(taup._detect_java_backend(), (False, None))
 
-    def test_environment_jar_fallback(self):
-        expected = str(Path(sys.exec_prefix) / (
-            "Scripts" if sys.platform == "win32" else "bin"
-        ) / "TauP.jar")
+    def test_missing_package_jar_selects_obspy(self):
         with patch.object(taup.shutil, "which", return_value="java"), patch.object(
-            taup.os.path, "isfile", side_effect=lambda path: path == expected
+            taup.os.path, "isfile", return_value=False
         ):
-            self.assertEqual(taup._detect_java_backend(), (True, expected))
+            self.assertEqual(taup._detect_java_backend(), (False, None))
 
     def test_obspy_fallback(self):
         original_run = subprocess.run
@@ -61,13 +56,10 @@ class BackendTests(unittest.TestCase):
             self.assertAlmostEqual(p, 129.8924, delta=0.02)
             self.assertAlmostEqual(s, 231.2147, delta=0.02)
 
-    def test_installed_wheel_contains_both_jar_copies(self):
+    def test_package_includes_taup_resources(self):
         package = Path(taup.__file__).parent
-        if (package.parent / "pyproject.toml").is_file():
-            self.skipTest("Run against an installed wheel to check its scripts directory")
-        installed = Path(sysconfig.get_path("scripts")) / "TauP.jar"
-        self.assertEqual(installed.read_bytes(), (package / "exec" / "TauP.jar").read_bytes())
-        self.assertTrue((package / "java" / "PygrnwangTauPBatch.java").is_file())
+        self.assertTrue((package / "exec" / "TauP.jar").is_file())
+        self.assertTrue((package / "java" / "PygrnwzTauPBatch.java").is_file())
 
 
 @unittest.skipUnless(taup._USE_JAVA, "A JDK is needed for Java integration tests")

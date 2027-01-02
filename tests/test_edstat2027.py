@@ -5,8 +5,8 @@ import tempfile
 import unittest
 import numpy as np
 
-from pygrnwang.edstat2027 import run_edstat2027, seek_edstat2027
-from pygrnwang.wrappers import _get_binary_path
+from pygrnwz.edstat2027 import run_edstat2027, seek_edstat2027
+from pygrnwz.wrappers import _get_binary_path
 
 
 MODEL = [(0, 6000, 3464, 2700), (12000, 6000, 3464, 2700)]

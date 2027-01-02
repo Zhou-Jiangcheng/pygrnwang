@@ -3,7 +3,11 @@
 本页以 Python 读取接口为准。Fortran 原始文件可能采用不同的轴向和分量顺序。
 导出数组时，建议同时保存地球模型、震源机制、震源时间函数、单位、分量名和每道记录的时间坐标。
 
-## 距离、时间与单位
+## 静态库与单位
+
+`run_edstat2027` 和 `seek_edstat2027` 使用米作为长度单位。每个 FULL 库对应一个接收深度。{ref}`静态示例 <quick-edstat>`按台站逐行返回位移（m）、应变（无量纲）、应力（Pa）和倾斜（rad）。[有限断层接口](finite-fault.md)的位置单位为 km，结果使用 ENU 坐标。
+
+## 动态建库的距离、时间与单位
 
 | 物理量或参数 | Python 接口约定 |
 | --- | --- |
@@ -16,17 +20,17 @@
 | `Qp`、`Qs` | 无量纲品质因子 |
 | 标量地震矩、矩张量 | N·m |
 | 拉梅参数 `lam`、`mu` | Pa |
-| 空间震源尺度 | SPGRN、QSSP 的 `source_radius` 用 km，QSEIS2027 和 QSEIS2025 的 `source_radius_ratio` 为无量纲比值 |
-| 慢度与射线参数 | 球形地球后端输入为 s/km，SPGRN2020 原生走时表为 s/m，TauP 射线参数为 s/rad |
+| 空间震源尺度 | 两个动态后端的 `disk` 与 `gaussian` 均使用 `source_radius`（km）。QSEIS2027 自适应平滑另用无量纲的 `source_radius_ratio`。 |
+| 慢度与射线参数 | 球形地球后端输入为 s/km，TauP 射线参数为 s/rad |
 
 按实际地震矩缩放后，位移、速度、加速度的单位分别为 m、m/s、m/s²，应变无量纲，应力用 Pa，旋转用 rad。相应变化率的单位再乘以 s⁻¹。单位地震矩的响应按每 N·m 计。
-[EDGRN 与 EDCMP](edgrn-edcmp.md) 的输入由程序换算为国际单位制，无需预先修改 [ND 模型](models.md)的单位。
+六列 [ND 模型](models.md)应使用表中的单位。
 
 有三类输出需要特别区分。
 
 - QSSP 的 `gravitation` 是三分量引力加速度，单位为 m/s²。
 - QSSP 的 `gravimeter` 是标量重力变化，**向下为正**，包含地面加速度和自由空气重力梯度的影响，单位也为 m/s²。
-- QSEIS2027 和 QSEIS2025 的 `volume` 是体积相对变化量，即无量纲体积应变。其震源时间函数的处理与应变相同。
+- QSEIS2027 的 `volume` 是体积相对变化量，即无量纲体积应变。其震源时间函数的处理与应变相同。
 
 ## 震源机制与振幅
 
@@ -52,22 +56,15 @@ $$
 
 ```python
 import numpy as np
-from pygrnwang.focal_mechanism import check_convert_fm, moment_from_moment_tensor
+from pygrnwz.focal_mechanism import check_convert_fm, moment_from_moment_tensor
 
 mt = check_convert_fm([1e15, 30.0, 45.0, 90.0])
 np.testing.assert_allclose(moment_from_moment_tensor(mt), 1e15)
 ```
 
-### EDCMP 的归一化
+### 静态矩张量和单力
 
-静态接口 `seek_edcmp2` 和 `seek_edcmp2_bulk` 会重新把机制归一化到单位标量矩。
-即使提供四项或七项输入，也要另行指定物理缩放。默认的 `check_convert_pure_dp=True` 还会把机制投影到双力偶。
-设为 `False` 后，程序用五个偏矩张量基元合成归一化后的响应，不能独立表示各向同性源。
-
-- **已知标量矩。** 采用默认的 `times_mu=False`，不传面积或滑动量。程序将单位面积、单位滑动量的基元响应除以震源层剪切模量 $\mu$。再将返回值乘以 $M_0$，得到实际静态形变。
-- **已知面积和滑动量。** 采用 `times_mu=True`，保留单位面积、单位滑动量的响应。`area_km_sq=A` 将结果乘以 $A\times10^6$，换算为面积为 $A$ km² 时的单位滑动响应。再乘以用 m 表示的滑动量即可。批量接口可直接传入 `area_km_sq_arr` 和 `slip_m_arr`。这条路径无需再乘 $M_0$。
-
-无论 `times_mu` 取何值，指定面积都会触发面积换算。对均匀滑动，$M_0=\mu A D$，其中 $\mu$ 用 Pa、$A$ 用 m²、滑动量 $D$ 用 m。归一化时按 $\mu=\rho v_s^2\times10^9$ 从模型单位换算为 Pa。`model_name` 应提供与建库一致的四列 `noQ.nd` 或内置 `ak135fc`。材料查询不接受六列传播模型或 TauP 的 `ak135` 名称。
+[EDSTAT2027](edstat2027.md) 的 `seek_edstat2027` 使用以米为单位的北、东、下坐标，可以输入上述六分量矩张量（N·m）、力（N）或两者的组合。原生结果中，位移按 N、E、D，张量按 NN、EE、DD、NE、ED、DN，倾斜按 N、E 排列。[有限断层接口](finite-fault.md)的坐标以 km 为单位，结果采用 ENU 坐标。均匀滑动时 $M_0=\mu A D$，其中 $\mu$ 用 Pa、面积 $A$ 用 m²、滑动量 $D$ 用 m。
 
 ## 矢量与张量分量
 
@@ -84,7 +81,7 @@ N=R\cos a+T\sin a,\qquad
 Z_{\mathrm{out}}=Z_{\mathrm{in}} .
 $$
 
-QSEIS2027、QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP 的单点位移是长度为 3 的一维数组，倾斜为长度为 2 的数组，旋转后按 E、N 排列，未旋转时按 R、T 排列。
+QSEIS2027 和 QSSP2027 的旋转量也遵循这一矢量顺序。
 
 ### 六分量对称张量
 
@@ -92,24 +89,20 @@ QSEIS2027、QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP �
 
 | 读取接口 | `rotate=True` | `rotate=False` |
 | --- | --- | --- |
-| QSEIS2027、QSSP2027、QSEIS2025、QSSP2020 的应变、应力及变化率 | EE、EN、EZ、NN、NZ、ZZ | 以正北为参考方位的 ENZ 张量 |
-| EDCMP 应变和应力 | EE、EN、EZ、NN、NZ、ZZ | RR、RT、RZ、TT、TZ、ZZ |
-| QSEIS06 主读取接口、SPGRN2012 和 SPGRN2020 | 无张量输出 | 无张量输出 |
+| QSEIS2027、QSSP2027 的应变、应力及变化率 | EE、EN、EZ、NN、NZ、ZZ | 以正北为参考方位的 ENZ 张量 |
 
 以正北为参考方位的 ENZ 张量，是完成合成但尚未做最终方位角旋转的张量。用读取程序的局部 RTZ 坐标表示，它的六项对应 `[TT, -TR, -TZ, RR, RZ, ZZ]`。
-以 QSEIS2027 和 QSEIS2025 文件中的符号表示，实际组合为 `[s_tt, s_rt, -s_zt, s_rr, -s_zr, s_zz]`，应变将前缀换为 `e_`。原始 Fortran 的 z 轴向下，横向 t 取从北向东的方向。
+以 QSEIS2027 文件中的符号表示，实际组合为 `[s_tt, s_rt, -s_zt, s_rr, -s_zr, s_zz]`，应变将前缀换为 `e_`。原始 Fortran 的 z 轴向下，横向 t 取从北向东的方向。
 
 比较不同后端的张量时建议统一使用 `rotate=True`。对称张量应同时变换两个指标，不能把六个分量当作两组三分量矢量旋转。
-旧版 QSEIS06 的独立有限差分接口还可利用额外的接收深度和距离节点构造应变率及应力率。它有自己的方位变换，不提供 `rotate` 参数。使用前要针对空间导数、符号和收敛性单独验证。首次计算张量可使用 [QSEIS2027 应力示例](first-library.md)。
 
 ## 震源时间函数
 
 | 后端 | 参数与单位 | 含义 |
 | --- | --- | --- |
-| QSEIS06、QSEIS2025、QSEIS2027 | `wavelet_duration`，采样间隔的个数 | 取整数，乘以 `sampling_interval` 得到持续时间（s） |
-| SPGRN2012、SPGRN2020 | `source_duration`，s | 平方正弦脉冲的持续时间 |
-| QSSP2020、QSSP2027 | `source_duration`，s | 平方正弦矩率脉冲的持续时间 |
-| EDGRN、EDCMP | 无 | 静态形变 |
+| QSEIS2027 | `wavelet_duration`，采样间隔的个数 | 取整数，乘以 `sampling_interval` 得到持续时间（s） |
+| QSSP2027 | `source_duration`，s | 平方正弦矩率脉冲的持续时间 |
+| EDSTAT2027 | 无 | 静态形变 |
 
 ### QSEIS 如何处理存储的响应
 
@@ -119,13 +112,14 @@ QSEIS2027、QSEIS2025 和 QSSP 的旋转量也遵循这一矢量顺序。EDCMP �
 | `2` | 上述脉冲的积分，即平滑阶跃 | 位移 |
 | `0` | 自定义样本，读取程序按矩率函数处理 | 按速度处理 |
 
-读取程序按所需输出进行积分或微分。QSEIS2027 和 QSEIS2025 的应变、应力、体积应变、旋转及相应变化率也遵循同一规则。
+读取程序按所需输出进行积分或微分。QSEIS2027 的应变、应力、体积应变、旋转及相应变化率也遵循同一规则。
 内置震源的持续时间写成整数。非正值会使用 Fortran 默认的两个采样间隔，不能据此指定无限短的物理震源。
 
 `wavelet_type=0` 要在底层输入文件中提供完整的样本段。高层预处理器没有自定义数组参数。
 读取程序无法推断自定义样本是否已归一化。请求 `disp`、`strain`、`stress`、`volume` 或 `rota` 时，它按 `cumsum * dt` 积分一次。
 若自定义输入本身是矩函数，想直接取得库中存储的响应，应请求对应的速率选项，例如 `velo`，并根据实际输入解释其物理量。
 
+(regional-pulse)=
 ### 区域对比如何统一物理震源
 
 [区域对比](backend-comparison.md)使用深度为 10 km 的点源，接收深度为 3 km。标量地震矩为 $10^{15}$ N·m，走向、倾角和滑动角依次为 30°、45°、90°。三个台站的方位角均为 30°，震中距分别为 300、600、900 km。取 $T=32$ s，归一化矩率脉冲为
@@ -152,7 +146,7 @@ $$
 u_0=0,\qquad u_n=\Delta t\sum_{j=1}^{n}v_j .
 $$
 
-完成震源匹配和积分后，才截取下标 0–255 的 256 个样点，覆盖发震后 0–510 s。上述处理仅用于区域对比。[入门示例](first-library.md)中的 QSEIS2027 采用内置第 2 类震源和较短时窗。
+完成震源匹配和积分后，才截取下标 0–255 的 256 个样点，覆盖发震后 0–510 s。上述处理仅用于区域对比。{ref}`快速入门 <quick-qseis>`中的 QSEIS2027 采用内置第 2 类震源和较短时窗。
 
 ### 采样频带与空间震源
 
@@ -166,21 +160,16 @@ $$
 
 | 后端 | 相对发震时刻的原生记录起点 |
 | --- | --- |
-| QSEIS06、QSEIS2025、QSEIS2027 | `time_reduction_velo` 为正时，求解器实际使用的距离除以约化速度，否则为 0 |
-| SPGRN2012 | `t0 + distance / v0` 取最近整数秒 |
-| SPGRN2020 | 直达 P 波到时减去 `green_before_p`，取最近整数秒 |
-| QSSP2020、QSSP2027 | `time_reduction`，单位为 s。负值表示记录从发震前开始 |
+| QSEIS2027 | `time_reduction_velo` 为正时，求解器实际使用的距离除以约化速度，否则为 0 |
+| QSSP2027 | `time_reduction`，单位为 s。负值表示记录从发震前开始 |
 
 启用地球展平变换后，QSEIS 实际使用的距离为 `grn_dist * (6371 - receiver_depth_km) / 6371`，单位为 km，约化速度用 km/s。
 原生时间步长为 `time_window / (sampling_num - 1)`。库信息将实际值存入 `sampling_interval`，用户请求值另存入 `requested_sampling_interval`。
 
-两版 SPGRN 均从每条二进制记录头读取实际起点。**整数秒未必是整数个采样间隔。** 例如采样间隔为 4 s，起点为 2 s，发震后 4 s 的取值需在原记录的 2 s 和 6 s 两点之间插值。
-空间插值时，程序先将相邻记录对齐到最近节点的时间网格，指定 `pad_zeros=True` 时则对齐到发震时刻。旧版 QSSP 的速率输出与当前版本存在采样起点差异，复用时请先核对[建库版本](changes.md)。
-
 | 读取参数 | 对时间轴和数据的影响 |
 | --- | --- |
-| `before_p` | 指定返回窗口在库中 P 波到时之前保留的秒数。SPGRN 按最近的整采样点调整窗口 |
-| `pad_zeros=True` | 以发震时刻为首点，将记录外的时刻补零。QSSP、SPGRN 在非整采样点处使用线性插值 |
+| `before_p` | 指定返回窗口在库中 P 波到时之前保留的秒数 |
+| `pad_zeros=True` | 以发震时刻为首点，将记录外的时刻补零。QSSP2027 在非整采样点处使用线性插值 |
 | `shift=True` | 在查询位置重算 P、S 走时，按两个到时的差值分别校正，在 P 与 S 之间沿原时间轴插值 |
 
 `before_p` 与 `pad_zeros=True` 不能同时使用。两种窗口调整都保留数组长度，可能舍弃另一端的样本，超出部分不会循环移到另一端。
@@ -192,7 +181,7 @@ $$
 (seismograms, tpts_table, first_p, first_s, source_depth, receiver_depth, distance)
 ```
 
-即使对波形进行了空间插值，最后三个值仍指向最近的库节点。`shift=False` 时 `first_p` 和 `first_s` 均为 `None`，即使设置了 `before_p` 也一样。QSEIS 和 QSSP 仅在时间操作需要时读取走时表，否则 `tpts_table=None`。SPGRN 每次查询都读取走时表。
+即使对波形进行了空间插值，最后三个值仍指向最近的库节点。`shift=False` 时 `first_p` 和 `first_s` 均为 `None`，即使设置了 `before_p` 也一样。QSEIS 和 QSSP 仅在时间操作需要时读取走时表，否则 `tpts_table=None`。
 `None` 表示没有请求该项，[TauP](taup.md) 查询不到物理到时时返回的是 `NaN`。绘图前还应核对[读取与后处理](reading.md)中的重采样和时间轴设置。
 
 ## 收敛与复现

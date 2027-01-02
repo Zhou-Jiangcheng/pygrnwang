@@ -1,0 +1,181 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: ${{ matrix.os }} / ${{ matrix.pair.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        pair:
+          - {name: cp39-310, select: "cp39-* cp310-*"}
+          - {name: cp311-312, select: "cp311-* cp312-*"}
+          - {name: cp313-314, select: "cp313-* cp314-*"}
+        include:
+          - {os: ubuntu-latest, arch: x86_64}
+          - {os: windows-latest, arch: AMD64}
+          - {os: macos-latest, arch: arm64}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v5
+        if: runner.os != 'Linux'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install wheel builder
+        run: python -m pip install cibuildwheel==4.1.0
+
+      # ---- gfortran ----
+      - name: Install gfortran (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc-fortran
+
+      - name: Add MSYS2 gfortran to PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "D:/a/_temp/msys64/ucrt64/bin" >> "$GITHUB_PATH"
+
+      - name: Install gfortran and detect macOS deployment target
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          brew install gcc
+
+          # Prefer the gfortran that belongs to the Homebrew gcc formula just installed.
+          # Do not use `ls ... | head -1`, because it can accidentally select an older
+          # gfortran such as gfortran-13 when multiple versions are present on the runner.
+          GFORTRAN="$(brew --prefix gcc)/bin/gfortran"
+          if [ ! -x "$GFORTRAN" ]; then
+            GFORTRAN="$(ls -1 /opt/homebrew/bin/gfortran-* | sort -V | tail -1)"
+          fi
+
+          ln -sf "$GFORTRAN" /opt/homebrew/bin/gfortran
+          echo "Using gfortran: $(command -v gfortran)"
+          gfortran --version
+
+          LIBQUADMATH="$(gfortran -print-file-name=libquadmath.0.dylib)"
+          if [ ! -f "$LIBQUADMATH" ]; then
+            echo "Could not find libquadmath.0.dylib from gfortran"
+            echo "gfortran returned: $LIBQUADMATH"
+            exit 1
+          fi
+          echo "Using libquadmath: $LIBQUADMATH"
+
+          # Read the dylib's actual minimum supported macOS version and use it as the
+          # deployment target. This avoids hard-coding 15.0 or 16.0 while keeping the
+          # wheel tag consistent with the bundled Homebrew runtime library.
+          TARGET="$({
+            otool -l "$LIBQUADMATH" | awk '
+              /LC_BUILD_VERSION/ { in_lc=1; next }
+              in_lc && /minos/ { print $2; exit }
+            '
+          })"
+
+          if [ -z "$TARGET" ]; then
+            TARGET="$({
+              otool -l "$LIBQUADMATH" | awk '
+                /LC_VERSION_MIN_MACOSX/ { in_lc=1; next }
+                in_lc && /version/ { print $2; exit }
+              '
+            })"
+          fi
+
+          if [ -z "$TARGET" ]; then
+            echo "Could not detect the minimum macOS version required by libquadmath"
+            otool -l "$LIBQUADMATH"
+            exit 1
+          fi
+
+          echo "Detected MACOSX_DEPLOYMENT_TARGET=$TARGET"
+          echo "MACOSX_DEPLOYMENT_TARGET=$TARGET" >> "$GITHUB_ENV"
+
+      - name: Compile and test the installed wheels
+        run: python -m cibuildwheel --output-dir wheelhouse
+        env:
+          CIBW_ARCHS: ${{ matrix.arch }}
+          CIBW_BUILD: ${{ matrix.pair.select }}
+          CIBW_SKIP: "*-musllinux*"
+          CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
+          CIBW_BEFORE_ALL_LINUX: yum install -y gcc-gfortran glibc-static java-17-openjdk-devel
+          CIBW_ENVIRONMENT_WINDOWS: >-
+            PATH="D:/a/_temp/msys64/ucrt64/bin;$PATH"
+          CIBW_ENVIRONMENT_MACOS: >-
+            PATH="/opt/homebrew/bin:$PATH" MACOSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET"
+          # The isolated interpreter prevents imports from the checkout.
+          CIBW_TEST_COMMAND: >-
+            python -I -m pygrnwz.main --list &&
+            python -I -m unittest discover -s "{project}/tests" -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.pair.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+          retention-days: 14
+
+  sdist:
+    name: Build source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build==1.5.1
+      - run: python -m build --sdist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    name: Check release files
+    needs: [wheels, sdist]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: python -m pip install twine
+      - run: python -m twine check --strict dist/*
+      - run: python .github/check_dist.py dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

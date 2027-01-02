@@ -6,30 +6,7 @@ output when reporting a failure.
 
 ## Installation or executable failures
 
-A compatible wheel avoids a local Fortran build. A source installation
-requires gfortran; compiled executables also need their platform runtime
-libraries. A successful `import pygrnwang` alone does not demonstrate that
-a backend executable can run.
-
-On Linux and macOS, check `<environment>/bin/<solver>.bin` first. The QSEIS2027
-and QSSP2027 builders also look in `pygrnwang/exec/` if the
-environment copy is missing. An older executable in the environment takes
-precedence, so check its version after upgrading. For other backends, a
-working command-line wrapper alone does not guarantee that the builder can
-find the binary. If the file is missing, follow the
-[source installation instructions](../installation.md).
-
-Check the active Python environment, package version and backend command.
-On Windows use an activated environment or `conda run -n ENV python ...`;
-launching an environment's `python.exe` directly may omit DLL directories.
-Use short, local, writable paths if a legacy Fortran path-length or input
-filename issue is suspected. For QSEIS, inspect `grn.inp`. QSSP2027
-uses paths relative to the library root in `qssp2027.inp`. Run a generated
-input from that root.
-
-Some backend calls change working directory. Resolve model/output paths
-before the first call and avoid assuming the caller's working directory
-remains unchanged.
+Use `pygrnwz --list` in the environment that runs your scripts. Check that all three paths exist and the compiler runtime is available. If a file is missing, repeat the [source installation](../installation.md) with `gfortran` available. Start QSSP2027 from its library root when replaying a generated input so that relative paths resolve.
 
 ## Java or model failures
 
@@ -47,7 +24,8 @@ wave-propagation model and regenerate tables after a change.
 
 | Symptom | Checks |
 | --- | --- |
-| Missing `green_lib_info.json` | Run preprocessing for this backend in the correct root |
+| Missing `edstat2027.json` | Point `seek_edstat2027` to a FULL library with its six `.npy` files. SHEAR and OKADA do not create this manifest. |
+| Dynamic library missing `green_lib_info.json` | Run preprocessing for this backend in the correct root |
 | Missing requested observable | Confirm its build-time output flag was enabled |
 | Missing or incompatible QSSP spectra | Use `cal_spec=True` for the first build and after changing spectral inputs. For QSSP2027, preserve the receiver batches and their order when reusing spectra. |
 | QSSP2027 reports `harmonic tolerance unmet` | Inspect the affected frequencies in `GreenSpec/<source>/<first receiver>/qssp2027.log`. Check the degree ceiling and path filter, then compare waveforms after refinement. The solver keeps the output. |
@@ -72,7 +50,7 @@ after a change to the model or solver, see [resuming a calculation](parallel.md#
 travel-time calculation (`shift=False`). This is expected. A TauP first
 arrival of `NaN` means the phase query did not supply a usable arrival.
 
-In the [first library](../first-library.md), sample zero is the source
+In the [quickstart](../quickstart.md), sample zero is the source
 origin for QSEIS2027 (`time_reduction_velo=0`) and eight seconds before it
 for QSSP2027 (`time_reduction=-8`). Check the [time origin](../conventions.md#time-origin-reduction-and-arrivals)
 before comparing records.
@@ -93,38 +71,6 @@ nearly identical amplitudes around a broad peak.
 **Tensor orientation and file names.** For [QSEIS2027](../backends/qseis2027.md),
 enable the third output group for strain (`e*`) or the fourth for stress
 (`s*`). Use `rotate=True` in both 2027 readers and check the six-component
-order and units in the [reading guide](reading.md). For legacy QSEIS06
-finite-difference libraries, check offset samples and rotation signs
-separately. The derivative reader uses `-az_deg` and the QSEIS2025 direct
-reader uses `+az_deg`.
+order and units in the [reading guide](reading.md).
 
-**EDGRN source-depth sampling.** The backend requires at least two source
-depth samples; the static tutorial builds 10 and 11 km while demonstrating
-a query at 10 km. A single-depth request does not make that Fortran
-constraint disappear.
-
-**MPI postprocessing.** Wait for all ranks to finish before starting a
-second stage or converting outputs. See [parallel runs](parallel.md) for task
-group sizing, retries and the limits of local validation.
-
-**QSSP2027 sampling.** The waveform reader keeps `time_reduction` as the
-native start time. For a record with `time_window=124` and
-`sampling_interval=4`, expect 32 samples including both endpoints.
-When the window spans an exact half-integer number of intervals, the
-solver rounds the interval count up before adding the last sample.
-
-**Boundary queries and reuse.** Query inside the computed grid. Readers
-handle out-of-range requests differently. QSSP2027 checks signatures for
-spectra and waveforms. For QSEIS2027, a completion marker and the expected
-file sizes cannot establish that the model and parameters still match.
-Use a new directory when changing the physical model.
-
-## Report a reproducible issue
-
-Include the package/commit version, operating system, Python version,
-installation method, relevant compiler/JDK/MPI versions, backend name,
-smallest driver, model, `green_lib_info.json` and executable error output.
-State the expected physical quantity, component order, source amplitude
-and time reference. Attach the smallest failing data subset or describe
-how to generate it; a screenshot alone cannot establish a numerical
-problem.
+**Static depth grid.** [EDSTAT2027](../backends/edstat2027.md) requires at least two source-depth nodes for layered tables. Include all source depths and horizontal distances in the grid. An interpolation cell that gives positive weight to a coincident point source is singular in FULL mode.

@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from pygrnwang import focal_mechanism as fm, geo, pytaup, signal_process, utils
-from pygrnwang.create_nd_by_crust1_ak135 import create_nd_by_crust1_ak135
+from pygrnwz import focal_mechanism as fm, geo, pytaup, signal_process, utils
+from pygrnwz.create_nd_by_crust1_ak135 import create_nd_by_crust1_ak135
 
 
 class ArrivalTests(unittest.TestCase):
@@ -109,7 +109,7 @@ class ModelTests(unittest.TestCase):
               "2891 13 7 5 600 300\nouter-core\n2891 8 0 10 600 0\n"
               "5153 10 0 12 600 0\ninner-core\n5153 11 3 13 600 300\n")
         with tempfile.TemporaryDirectory() as folder, patch(
-            "pygrnwang.create_nd_by_crust1_ak135.CrustModel"
+            "pygrnwz.create_nd_by_crust1_ak135.CrustModel"
         ) as crust:
             source, result = Path(folder, "ak.nd"), Path(folder, "output.nd")
             for moho in (25, 35, 45):

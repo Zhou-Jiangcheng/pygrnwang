@@ -1,48 +1,11 @@
-include README.md
-include README.zh-CN.md
-include LICENSE
-include fortran_src_codes/qseis2025_src/Makefile
-include fortran_src_codes/qseis2025_src/qseis_multi.inp
-include fortran_src_codes/qseis2027_src/Makefile
-include fortran_src_codes/qseis2027_src/qseis.inp
-include fortran_src_codes/qseis2027_src/qseis_multi.inp
-include fortran_src_codes/qseis2027_src/LICENSE
-include fortran_src_codes/qssp2027_src/Makefile
-include fortran_src_codes/qssp2027_src/qssp2027.inp
-include fortran_src_codes/qssp2027_src/qssp_multi.inp
-include fortran_src_codes/edstat2027_src/edstat2027.inp
-include fortran_src_codes/edstat2027_src/edstat_shear.inp
-include fortran_src_codes/qssp2027_src/qssp_fault.inp
-include fortran_src_codes/qseis2027_src/qseis_fault.inp
-include fortran_src_codes/qssp2027_src/LICENSE
-include docs/_templates/language-switcher.html
-include docs/_templates/breadcrumbs.html
-include docs/_static/pygrnwang.svg
-include docs/_static/manuals/QSEIS2025-zh.pdf
-include docs/_static/manuals/QSEIS2025-en.pdf
-include docs/_static/manuals/QSEIS2027-en.pdf
-include docs/_static/manuals/QSEIS2027-zh.pdf
-include docs/_static/manuals/QSSP2027-en.pdf
-include docs/_static/manuals/QSSP2027-zh.pdf
-include docs/_static/comparisons/2026-09-15/model-ak135fc.nd
-include docs/_static/comparisons/2026-09-15/baseline-metrics.csv
-include docs/_static/comparisons/2026-09-15/baseline-waves.npz
-include docs/_static/comparisons/2026-09-15/point-source-metrics.csv
-include docs/_static/comparisons/2026-09-15/point-source-waves.npz
-include docs/_static/comparisons/2026-09-15/qseis06-point-sharded-source.diff
-include docs/_static/comparisons/2026-09-15/qseis2025-sharded-source.diff
-include docs/_static/comparisons/2026-09-15/source-radius-metrics.csv
-include docs/_static/comparisons/2026-09-15/source-radius-waves.npz
-include docs/_static/comparisons/2026-12-30/metrics.csv
-recursive-include docs *.md *.py *.json *.in *.txt *.css *.png
-recursive-include examples *.py *.md
-prune docs/_build
-prune examples/output
-recursive-include fortran_src_codes  *.f *.for *.f90 *.F *.F90
-recursive-include fortran_src_codes  *.inc *.INC *.par *.PAR *.dat *.DAT *.txt *.cfg *.in *.h *.H
-recursive-include pygrnwang/exec *.jar
-#exclude pygrnwang/exec/*.bin
-#exclude pygrnwang/exec/*.exe
-exclude pygrnwang/exec/*.out
-exclude pygrnwang/exec/*.o
-prune test
+include LICENSE README.md README.zh-CN.md CHANGELOG.md THIRD_PARTY_NOTICES.md
+include pygrnwz/exec/TauP.jar pygrnwz/java/PygrnwzTauPBatch.java pygrnwz/java/LICENSE.TauP
+recursive-include fortran_src_codes/edstat2027_src *.f *.h *.inp Makefile LICENSE
+recursive-include fortran_src_codes/qseis2027_src *.f *.h *.inp Makefile LICENSE
+recursive-include fortran_src_codes/qssp2027_src *.f *.inp Makefile LICENSE
+include tests/*.py examples/*.py examples/README.md
+include docs/*.md docs/conf.py docs/requirements.txt docs/zh/*.md docs/zh/conf.py
+include docs/backends/*.md docs/guides/*.md docs/_templates/*.html
+include docs/_static/custom.css docs/_static/models/model-ak135fc.nd
+include docs/_static/comparisons/2027/*.png docs/_static/comparisons/2027/waves.npz
+include docs/_static/comparisons/2027/comparison.json

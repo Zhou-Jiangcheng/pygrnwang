@@ -1,32 +1,15 @@
-# pygrnwang manuals / 使用手册
+# pygrnwz manuals
 
-[English manual](https://zhou-jiangcheng.github.io/pygrnwang/) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwang/zh/)
+[English manual](https://zhou-jiangcheng.github.io/pygrnwz/) · [中文手册](https://zhou-jiangcheng.github.io/pygrnwz/zh/)
 
-Start with the [installation guide](https://zhou-jiangcheng.github.io/pygrnwang/installation.html).
-The [first library examples](https://zhou-jiangcheng.github.io/pygrnwang/first-library.html)
-show how to build and read QSEIS2027 stress and QSSP2027 displacement libraries.
+Read the Markdown sources in [English](index.md) or [简体中文](zh/index.md). The online manuals render the equations, figures and cross-references.
 
-请先阅读[安装说明](https://zhou-jiangcheng.github.io/pygrnwang/zh/installation.html)，
-再按[建库与读取示例](https://zhou-jiangcheng.github.io/pygrnwang/zh/first-library.html)
-计算 QSEIS2027 应力和 QSSP2027 位移。
+Build both languages from the repository root with Python 3.11 or later. Sphinx reads the package version from `pyproject.toml`. The manual uses the bundled examples, model and comparison data and can be built without compiling the solvers.
 
-## Read the manuals offline / 离线阅读
-
-Run these commands from the repository root in a separate Python 3.12 environment.
-Build the English manual first so the Chinese manual can link to the API reference.
-
-在单独的 Python 3.12 环境中，从仓库根目录依次执行下列命令。
-请先构建英文手册，供中文手册解析 API 链接。
-
-```bash
+```console
 python -m pip install -r docs/requirements.txt
-python -m sphinx -b html -W --keep-going docs docs/_build/html
-python -m sphinx -b html -W --keep-going docs/zh docs/_build/html/zh
-python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/html
+python -m sphinx -W -b html -d build/docs/cache-en docs build/docs/html
+python -m sphinx -W -b html -d build/docs/cache-zh docs/zh build/docs/html/zh
 ```
 
-Once the server starts, open `http://127.0.0.1:8000/` for English or
-`http://127.0.0.1:8000/zh/` for Chinese. Press Ctrl+C to stop the server.
-
-启动本地服务器后，在浏览器中打开 `http://127.0.0.1:8000/` 阅读英文手册，
-或打开 `http://127.0.0.1:8000/zh/` 阅读中文手册。按 Ctrl+C 停止服务。
+Open `build/docs/html/index.html` or `build/docs/html/zh/index.html`. Keep both directories together for the language switcher. MathJax requires network access to render formulas in a browser.

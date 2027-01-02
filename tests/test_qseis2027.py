@@ -1,4 +1,4 @@
-"""Check QSEIS2027 dispatch and compatibility with existing QSEIS readers."""
+"""Check QSEIS2027 dispatch, multi-depth synthesis and library formats."""
 
 from pathlib import Path
 import json
@@ -8,14 +8,12 @@ from unittest.mock import patch
 
 import numpy as np
 
-from pygrnwang import create_qseis2025 as shared
-from pygrnwang import create_qseis2025_bulk as shared_bulk
-from pygrnwang import create_qseis2027_bulk as bulk
-from pygrnwang.create_qseis2027 import call_qseis2027
-from pygrnwang.read_qseis2025 import seek_qseis2025
-from pygrnwang.read_qseis2027 import seek_qseis2027
-from pygrnwang.read_syn import read_syn
-from pygrnwang.wrappers import _get_binary_path
+from pygrnwz import create_qseis2027 as backend
+from pygrnwz import create_qseis2027_bulk as bulk
+from pygrnwz.create_qseis2027 import call_qseis2027
+from pygrnwz.read_qseis2027 import seek_qseis2027
+from pygrnwz.read_syn import read_syn
+from pygrnwz.wrappers import _get_binary_path
 
 
 class Qseis2027Tests(unittest.TestCase):
@@ -27,7 +25,7 @@ class Qseis2027Tests(unittest.TestCase):
         model = self.root / "model.nd"
         model.write_text("0 5.8 3.46 2.6 927 600\n20 5.8 3.46 2.6 927 600\n"
                          "20 6.5 3.85 2.9 927 600\n35 6.5 3.85 2.9 927 600\n")
-        with patch.object(shared_bulk, "create_tpts_table"):
+        with patch.object(bulk, "create_tpts_table"):
             bulk.pre_process_qseis2027(
                 processes_num=1, path_green=self.green, event_depth_list=[10],
                 receiver_depth_list=[0, 4], dist_range=[10, 20], delta_dist=10,
@@ -47,7 +45,7 @@ class Qseis2027Tests(unittest.TestCase):
         self.assertEqual(info["source_radius_ratio"], 0.05)
 
     def _window(self, shape, radius):
-        with patch.object(shared_bulk, "create_tpts_table"):
+        with patch.object(bulk, "create_tpts_table"):
             bulk.pre_process_qseis2027(
                 processes_num=1, path_green=self.green, event_depth_list=[10],
                 receiver_depth_list=[0, 4], dist_range=[10, 20], delta_dist=10,
@@ -81,17 +79,15 @@ class Qseis2027Tests(unittest.TestCase):
             self._window(shape, radius)
             run(self.green, check_finished=True, max_retries=0)
             waves.append(path.read_bytes())
-            with patch.object(shared, "call_exe", side_effect=AssertionError("unneeded retry")):
+            with patch.object(backend, "call_exe", side_effect=AssertionError("unneeded retry")):
                 run(self.green, check_finished=True, max_retries=0)
         self.assertEqual(len(set(waves)), len(waves))
 
-    def test_backend_choice_is_local_to_each_call(self):
-        with patch.object(shared, "call_exe", return_value=False) as run:
+    def test_single_and_bulk_jobs_use_packaged_solver(self):
+        with patch.object(backend, "call_exe", return_value=False) as run:
             self.assertFalse(call_qseis2027(10, 0, 0, self.green))
             self.assertEqual(run.call_args.kwargs["name"], "qseis2027")
-            self.assertFalse(shared.call_qseis2025(10, 0, 0, self.green))
-            self.assertEqual(run.call_args.kwargs["name"], "qseis2025")
-            task, = sum(shared_bulk._tasks(self.green, False), [])
+            task, = sum(bulk._tasks(self.green, False), [])
             self.assertTrue(bulk._run_job(task))
             self.assertEqual(run.call_args.kwargs["name"], "qseis2027")
 
@@ -126,7 +122,7 @@ class Qseis2027Tests(unittest.TestCase):
         for kind, expected in traces.items():
             with self.subTest(kind=kind):
                 np.testing.assert_array_equal(
-                    expected, seek_qseis2025(*args, output_type=kind).astype(np.float32)
+                    expected, seek_qseis2027(*args, output_type=kind)
                 )
                 np.testing.assert_array_equal(
                     expected, read_syn("qseis2027", *args, output_type=kind)
@@ -137,7 +133,7 @@ class Qseis2027Tests(unittest.TestCase):
             result = read_syn("qseis2027", *args, output_type=kind, only_seismograms=False)
             self.assertEqual(result[0].dtype, np.float32)
         run = bulk.create_grnlib_qseis2027_sequential
-        with patch.object(shared, "call_exe", side_effect=AssertionError("unexpected solver")):
+        with patch.object(backend, "call_exe", side_effect=AssertionError("unexpected solver")):
             run(self.green, check_finished=True, max_retries=0)
         # A four-digit job can have exactly the same .bin size as a new one.
         (job / ".finished").write_text("Version 2027")
@@ -148,7 +144,7 @@ class Qseis2027Tests(unittest.TestCase):
     def test_native_axial_limit_with_differencing(self):
         # Keep the axis and the 1 cm offset on the same wavenumber grid.
         offset = 1e-5  # km
-        with patch.object(shared_bulk, "create_tpts_table"):
+        with patch.object(bulk, "create_tpts_table"):
             bulk.pre_process_qseis2027(
                 processes_num=1, path_green=self.green, event_depth_list=[10],
                 receiver_depth_list=[0, 4], dist_range=[0, offset], delta_dist=offset,
@@ -191,10 +187,10 @@ class Qseis2027Tests(unittest.TestCase):
                     damaged.write_bytes(b"truncated")
                     build(self.green, remove_pd=False, check_finished=True, max_retries=0)
                     self.assertEqual(damaged.read_bytes(), expected[damaged])
-                    with patch.object(shared, "call_exe", side_effect=AssertionError("unneeded retry")):
+                    with patch.object(backend, "call_exe", side_effect=AssertionError("unneeded retry")):
                         build(self.green, check_finished=True, max_retries=0)
                     self.assertFalse((jobs[0] / "ex.szz").exists())
-                with patch.object(shared_bulk, "convert_pd2bin_qseis2025_all",
+                with patch.object(bulk, "convert_pd2bin_qseis2027_all",
                                   side_effect=AssertionError("unexpected text conversion")):
                     build(self.green, max_retries=0)
                 for job in jobs:
@@ -207,7 +203,7 @@ class Qseis2027Tests(unittest.TestCase):
                 short.write_bytes(expected[short][:-4])
                 build(self.green, check_finished=True, max_retries=0)
                 self.assertEqual(short.read_bytes(), expected[short])
-                with patch.object(shared, "call_exe", side_effect=AssertionError("unneeded retry")):
+                with patch.object(backend, "call_exe", side_effect=AssertionError("unneeded retry")):
                     build(self.green, check_finished=True, max_retries=0)
                 build(self.green, check_finished=True, convert_pd2bin=False, max_retries=0)
                 self.assertTrue(all((job / "ex.szz").is_file() for job in jobs))
@@ -230,7 +226,7 @@ class Qseis2027Tests(unittest.TestCase):
             self.assertTrue(kwargs["binary"])
             (Path(kwargs["cwd"]) / "grn_z0001_tz.bin").write_bytes(b"bad")
             return True
-        with patch.object(shared, "call_exe", side_effect=truncated):
+        with patch.object(backend, "call_exe", side_effect=truncated):
             with self.assertRaisesRegex(RuntimeError, "grn_z0001_tz.bin"):
                 call_qseis2027(10, [0, 4], 0, self.green, binary=True)
         self.assertEqual(path.read_bytes(), b"previous")
@@ -241,7 +237,7 @@ class Qseis2027Tests(unittest.TestCase):
         # A homogeneous half-space and a fixed slowness band keep this
         # odd-length, two-depth FFT regression small.
         nt = 8193
-        with patch.object(shared_bulk, "create_tpts_table"):
+        with patch.object(bulk, "create_tpts_table"):
             bulk.pre_process_qseis2027(
                 processes_num=1, path_green=self.green, event_depth_list=[10],
                 receiver_depth_list=[0, 4], dist_range=[5, 7], delta_dist=2,

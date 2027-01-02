@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from pygrnwang import finite_fault as ff
+from pygrnwz import finite_fault as ff
 
 
 POINT = dict(center=(0, 0, 10), moment_nm=1e16, strike_deg=0, dip_deg=30, rake_deg=90)
@@ -150,8 +150,8 @@ class StaticFaults(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from pygrnwang.edstat2027 import run_edstat2027
-        from pygrnwang.wrappers import _get_binary_path
+        from pygrnwz.edstat2027 import run_edstat2027
+        from pygrnwz.wrappers import _get_binary_path
         if not Path(_get_binary_path("edstat2027")).is_file():
             raise unittest.SkipTest("Build EDSTAT2027 first")
         tmp = TemporaryDirectory()
@@ -162,8 +162,8 @@ class StaticFaults(unittest.TestCase):
                        source_depths_m=(5, 5000, 7000))
 
     def test_tilted_uniform_and_nonuniform_fault(self):
-        from pygrnwang.edstat2027 import run_edstat2027
-        from pygrnwang.focal_mechanism import plane2mt
+        from pygrnwz.edstat2027 import run_edstat2027
+        from pygrnwz.focal_mechanism import plane2mt
         # A 2 by 2 grid. Independent coordinates at strike zero and dip 30.
         fault = dict(shape="rectangle", center=(0, 0, 6), length_km=4, width_km=2,
                      n_strike=2, n_dip=2, strike_deg=0, dip_deg=30,
@@ -191,7 +191,7 @@ class StaticFaults(unittest.TestCase):
             np.testing.assert_array_equal(got[1], single)
 
     def test_force_tensor_and_geographic_crossing(self):
-        from pygrnwang.edstat2027 import seek_edstat2027
+        from pygrnwz.edstat2027 import seek_edstat2027
         src = dict(center=(0, 179.999, 6), tensor_nm=[1e15, 0, 0, 1e15, 0, 1e15],
                    force_n=[1e11, -2e11, 3e11])
         _, disp = ff.synthesize_finite_fault(self.folder, [src], [[0, -179.999, 2]],

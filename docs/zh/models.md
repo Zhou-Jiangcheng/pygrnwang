@@ -2,11 +2,17 @@
 
 一次建库可能同时用到传播模型、材料参数表和走时模型。三者应描述相同的介质。给预处理器指定 `path_nd` 后，仍要检查读取函数的 `model_name` 和已有走时表是否与它一致。
 
-## 根据用途选择文件
+## EDSTAT2027 静态模型
+
+FULL 和 SHEAR 模式通过 `run_edstat2027(model=...)` 传入数组，每行依次为**深度（m）、P 波与 S 波速度（m/s）、密度（kg/m³）**。模型从地表开始，共 2–1000 行，深度不递减，波速与密度均须为正。在材料间断处重复同一深度，最后一种材料向下延伸至无穷远。
+
+{ref}`静态示例 <quick-edstat>`使用两种材料。若从动态模型转换，先选定固体剖面，将前四个数值列分别乘以 1000，去掉衰减参数列。OKADA 模式仅传入两个拉梅常数（Pa）。静态计算无需走时模型。
+
+## QSEIS2027 与 QSSP2027 动态模型
 
 | 用途 | 输入 | 说明 |
 | --- | --- | --- |
-| 格林函数建库 | 六列 `.nd`，传给 `path_nd` | 深度、P 波速度、S 波速度、密度、Qp、Qs |
+| 动态格林函数建库 | 六列 `.nd`，传给 `path_nd` | 深度、P 波速度、S 波速度、密度、Qp、Qs |
 | 查询材料参数 | 四列 `noQ.nd` 或内置 `ak135fc` | `read_material_nd` 返回深度、两种波速和密度 |
 | 计算走时 | 四列 `.nd` 或 TauP 内置模型名，例如 `ak135` | Java 可直接读取 `.nd`，ObsPy 还会生成同目录的 `.npz` |
 
@@ -27,23 +33,23 @@ mantle
 
 深度从浅到深排列。20 km 出现两次，第一行是界面上侧的材料，第二行是界面下侧的材料。保留这两行及其顺序。TauP 使用的 `mantle`、`outer-core`、`inner-core` 等界面标记各占一行。转换程序按字段数区分数值行和单词标签，请勿添加表头、行尾注释或其他列。
 
-[入门示例](first-library.md)使用包内 AK135-FC 的弹性波速和密度，另加固定的 `Qp=600`、`Qs=300`，无需下载模型。固定 Q 值是教程设置，与原始 AK135-F 的衰减参数不同。EDGRN 会自行转换为国际单位制，不需要预先把深度、速度和密度改为 m、m/s 和 kg/m³。
+[快速入门](quickstart.md)使用包内 AK135-FC 的弹性波速和密度，另加固定的 `Qp=600`、`Qs=300`，无需下载模型。固定 Q 值是教程设置，与原始 AK135-F 的衰减参数不同。
 
 ## 检查模型范围与数值行数
 
-- QSEIS2027 使用分层半空间，可选地球展平变换。QSEIS2027 和 EDGRN 示例取前 24 个数值行，末行深度为 809.5 km。
+- QSEIS2027 使用分层半空间，可选地球展平变换。QSEIS2027 示例取前 24 个数值行，末行深度为 809.5 km。
 - QSSP2027 采用径向分层的球形地球。入门示例保留完整地球模型。只含浅部地壳的片段不能直接代替全球模型。
 - `earth_model_layer_num` 按**数值行数**计数。它包括界面两侧重复深度的行，跳过单词标签。使用文件的全部数值行时保留 `None`。截取模型后，核对 QSEIS2027 的 `grn.inp` 或 QSSP2027 的 `qssp2027_model.dat` 中声明的行数、实际行数和底界深度。走时模型 `noQ.nd` 保留完整深度范围。
 
 在启动求解器之前，把 `path_nd` 和 `path_green` 解析为绝对路径。有些底层调用会改变工作目录，相对路径可能在第二个任务开始时失效。
 
-按[入门示例](first-library.md)准备 `ak135-demo.nd` 后，在同一目录中运行以下代码，检查传给 QSEIS2027 或 QSSP2027 的六列模型和深度顺序。
+按[快速入门](quickstart.md)准备 `ak135-demo.nd` 后，在同一目录中运行以下代码，检查传给 QSEIS2027 或 QSSP2027 的六列模型和深度顺序。
 
 ```python
 from pathlib import Path
 
 import numpy as np
-from pygrnwang.utils import read_nd
+from pygrnwz.utils import read_nd
 
 path_nd = str(Path("ak135-demo.nd").resolve())
 model = read_nd(path_nd, with_Q=True)
@@ -70,16 +76,16 @@ $$
 ```python
 from pathlib import Path
 
-from pygrnwang.utils import read_material_nd
+from pygrnwz.utils import read_material_nd
 
-model_name = str(Path("examples/output/edgrn_edcmp/library/noQ.nd").resolve())
+model_name = str(Path("qseis-demo/noQ.nd").resolve())
 depth_row, vp, vs, rho = read_material_nd(model_name, depth=10.0)
 mu = rho * vs**2 * 1e9
 lam = rho * (vp**2 - 2 * vs**2) * 1e9
 print(depth_row, mu, lam)
 ```
 
-这段代码使用[静态形变示例](edgrn-edcmp.md)的模型。EDCMP 按地震矩归一化时需要**震源层**剪切模量。$v_s=0$ 表示流体，此时不能除以 $\mu$，应检查震源是否位于合适的固体层。由局部应变求应力时应使用**接收层**的材料参数。
+这段代码使用[快速入门](quickstart.md)生成的四列模型。由面积和滑动量计算地震矩时需要**震源层**剪切模量。$v_s=0$ 表示流体，剪切位错应置于固体层。由局部应变求应力时应使用**接收层**的材料参数。
 
 ## 更新走时模型与建库前检查
 
@@ -87,7 +93,7 @@ print(depth_row, mu, lam)
 
 扩大网格前，先按下列顺序检查。
 
-1. 按[入门示例](first-library.md)建库，记录网格与计算参数。
+1. 按[快速入门](quickstart.md)建库，记录网格与计算参数。
 2. 换用自定义模型和新的输出目录，核对生成的输入文件。
 3. 选择实际使用的深度和距离，检查需要的震相是否有有限走时。
 4. 先计算一组震源与接收深度，检查结果形状、单位及已知到时或极限情况，再扩大计算范围。

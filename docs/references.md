@@ -1,7 +1,7 @@
 # References and citation
 
 Cite the numerical method/backend actually used, and identify the
-`pygrnwang` version or Git commit in the software and data description.
+`pygrnwz` version or Git commit in the software and data description.
 Record the Earth model, source convention, numerical parameters and
 processing steps needed to reproduce the calculation. A package version
 alone does not describe a Green's library.
@@ -14,7 +14,7 @@ computation of Green's functions. *Bulletin of the Seismological Society of
 America*, **89**(3), 733–741.
 [DOI: 10.1785/BSSA0890030733](https://doi.org/10.1785/BSSA0890030733).
 
-**Static layered deformation with EDGRN/EDCMP.**
+**Static layered deformation with EDSTAT2027.**
 Wang, R., Lorenzo-Martín, F., & Roth, F. (2003). Computation of deformation induced by earthquakes in a
 multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP.
 *Computers & Geosciences*, **29**(2), 195–207.
@@ -59,11 +59,10 @@ components and version involved.
 
 ## Software and data
 
-The software source is
-[Zhou-Jiangcheng/pygrnwang](https://github.com/Zhou-Jiangcheng/pygrnwang).
-Record the installed version and a commit for an unreleased checkout.
-When archiving results, include the generated input files, complete model,
-`green_lib_info.json` and a small executable driver.
+Record the package version and, for a source checkout, the commit. Archive the original model, generated inputs and a short script that reproduces the calculation.
+
+- For EDSTAT2027 FULL keep `edstat2027.inp`, `edstat2027.json` and the six `.npy` arrays. Keep the six text tables for standalone reuse.
+- For a dynamic library keep `green_lib_info.json`, source timing, sampling and frequency limits, degree or slowness bounds, filters, rotations and output units.
 
 The [QSEIS2027 and QSSP2027 comparison](guides/backend-comparison.md)
 uses the bundled AK135-FC velocities and densities with constant `Qp=600`
@@ -83,9 +82,6 @@ The Python routines define moment conversion, waveform synthesis, rotation
 and material normalization. For solver-specific conventions, consult the
 following sources.
 
-- [QSEIS2027](backends/qseis2027.md) uses `qswvint.f` for the strain and stress kernels and `qsgetinp.f` for input and output selections.
-- [QSSP2027](backends/qssp2027.md) chooses the harmonic cutoff in `qpgrnspec.f`, sums the angular series in `qpwvint.f` and writes waveforms in `qpfftinv.f`.
-- [EDGRN/EDCMP](backends/edgrn_edcmp.md) input writers specify distance conversion, basis source area and slip, and the static output layout.
-
-Review the [known limitations](guides/troubleshooting.md#known-implementation-limitations)
-before comparing results across solvers.
+- {ref}`EDSTAT2027 <edstat-code>` builds the radial tables in `edbuild.f` and sums sources in `edsynth.f`.
+- {ref}`QSEIS2027 <qseis-code>` implements the strain and stress kernels in `qswvint.f` and the input and output options in `qsgetinp.f`.
+- {ref}`QSSP2027 <qssp-code>` selects the degree cutoff in `qpgrnspec.f`, sums the angular series in `qpwvint.f` and writes traces in `qpfftinv.f`.

@@ -3,14 +3,16 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pygrnwang"
+name = "pygrnwz"
 version = "4.0.0"
-description = "Compute seismic Green's functions, synthetic seismograms and static deformation."
+description = "Static and dynamic Green's functions with EDSTAT2027, QSEIS2027 and QSSP2027."
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MIT"
 license-files = [
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "pygrnwz/java/LICENSE.TauP",
+    "fortran_src_codes/edstat2027_src/LICENSE",
     "fortran_src_codes/qseis2027_src/LICENSE",
     "fortran_src_codes/qssp2027_src/LICENSE",
 ]
@@ -20,37 +22,29 @@ dependencies = [
     "scipy>=1.13.1",
     "pandas>=2.1.4",
     "obspy>=1.5.0",
-    "tqdm>=4.67.1"
+    "tqdm>=4.67.1",
 ]
 
-[project.scripts]
-pygrnwang = "pygrnwang.main:main"
-edgrn2 = "pygrnwang.wrappers:run_edgrn2"
-edcmp2 = "pygrnwang.wrappers:run_edcmp2"
-edstat2027 = "pygrnwang.wrappers:run_edstat2027"
-qssp2020 = "pygrnwang.wrappers:run_qssp2020"
-qssp2027 = "pygrnwang.wrappers:run_qssp2027"
-spgrn2012 = "pygrnwang.wrappers:run_spgrn2012"
-spgrn2020 = "pygrnwang.wrappers:run_spgrn2020"
-qseis06 = "pygrnwang.wrappers:run_qseis06"
-qseis2025 = "pygrnwang.wrappers:run_qseis2025"
-qseis2027 = "pygrnwang.wrappers:run_qseis2027"
+[project.optional-dependencies]
+plot = ["matplotlib>=3.9.2"]
+mpi = ["mpi4py>=3.1"]
 
 [project.urls]
-Homepage = "https://github.com/Zhou-Jiangcheng/pygrnwang"
-Documentation = "https://zhou-jiangcheng.github.io/pygrnwang/"
-Source = "https://github.com/Zhou-Jiangcheng/pygrnwang"
-Issues = "https://github.com/Zhou-Jiangcheng/pygrnwang/issues"
+Homepage = "https://github.com/Zhou-Jiangcheng/pygrnwz"
+Documentation = "https://zhou-jiangcheng.github.io/pygrnwz/"
+Source = "https://github.com/Zhou-Jiangcheng/pygrnwz"
+Issues = "https://github.com/Zhou-Jiangcheng/pygrnwz/issues"
+Changelog = "https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md"
+
+[project.scripts]
+pygrnwz = "pygrnwz.main:main"
+edstat2027 = "pygrnwz.wrappers:run_edstat2027"
+qseis2027 = "pygrnwz.wrappers:run_qseis2027"
+qssp2027 = "pygrnwz.wrappers:run_qssp2027"
 
 [tool.setuptools]
-package-dir = { "" = "." }
-include-package-data = true
-script-files = ["pygrnwang/exec/TauP.jar"]
-
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["pygrnwang*"]
-exclude = ["test*"]
+packages = ["pygrnwz"]
+include-package-data = false
 
 [tool.setuptools.package-data]
-pygrnwang = ["exec/*.jar", "java/*.java"]
+pygrnwz = ["exec/TauP.jar", "java/PygrnwzTauPBatch.java", "java/LICENSE.TauP"]

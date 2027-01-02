@@ -8,12 +8,12 @@ from unittest.mock import patch
 
 import numpy as np
 
-from pygrnwang import create_qssp2027 as backend
-from pygrnwang import create_qssp2027_bulk as bulk
-from pygrnwang.ak135fc import s as AK135
-from pygrnwang.read_qssp2027 import GridGFCache, seek_raw_qssp2027
-from pygrnwang.read_syn import read_syn
-from pygrnwang.wrappers import _get_binary_path
+from pygrnwz import create_qssp2027 as backend
+from pygrnwz import create_qssp2027_bulk as bulk
+from pygrnwz.ak135fc import s as AK135
+from pygrnwz.read_qssp2027 import GridGFCache, seek_raw_qssp2027
+from pygrnwz.read_syn import read_syn
+from pygrnwz.wrappers import _get_binary_path
 
 
 class Qssp2027Tests(unittest.TestCase):
@@ -52,7 +52,8 @@ class Qssp2027Tests(unittest.TestCase):
     def fake_solver(self, path_inp, name, cwd, path_finished, binary=False):
         self.binary_modes.append(binary)
         self.assertEqual(name, "qssp2027")
-        self.assertEqual(Path(cwd), self.root)
+        # macOS symlinks and Windows short paths can alias the temporary directory.
+        self.assertTrue(Path(cwd).samefile(self.root), (cwd, self.root))
         self.assertFalse(Path(path_inp).is_absolute())
         lines = (self.root / path_inp).read_text().splitlines()
         self.inputs.append(lines)
@@ -411,7 +412,7 @@ class Qssp2027Tests(unittest.TestCase):
     @unittest.skipUnless(Path(_get_binary_path("qssp2027")).is_file(), "requires QSSP2027")
     def test_compact_all_physics_and_restart(self):
         import json
-        from pygrnwang.read_qssp2027 import seek_basis_qssp2027
+        from pygrnwz.read_qssp2027 import seek_basis_qssp2027
 
         common = dict(output_observables=[1]*11, gravity_fc=0.012, gravity_harmonic=8)
         self.prepare(**common)

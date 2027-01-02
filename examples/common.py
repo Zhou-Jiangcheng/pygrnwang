@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from pygrnwang.ak135fc import s as AK135_ELASTIC_MODEL
+from pygrnwz.ak135fc import s as AK135_ELASTIC_MODEL
 
 
 MOMENT_NM = 1e15

@@ -9,10 +9,10 @@
 
 ## Static stress on a dipping fault
 
-Run `python examples/edstat2027.py` to build the FULL library. The example uses two receivers, three active cells and a zero-slip cell. The unified interface takes positions in **km** and returns float32 stress in Pa, in **EE, EN, EU, NN, NU, UU** order. The native `seek_edstat2027` interface takes metres and returns NED components.
+Use the FULL library from the {ref}`quickstart <quick-edstat>` or run `python examples/edstat2027.py` from the repository root. The example uses two receivers, three active cells and a zero-slip cell. The unified interface takes positions in **km** and returns float32 stress in Pa, in **EE, EN, EU, NN, NU, UU** order. The native `seek_edstat2027` interface takes metres and returns NED components.
 
 ```python
-from pygrnwang.finite_fault import synthesize_finite_fault
+from pygrnwz.finite_fault import synthesize_finite_fault
 
 fault = dict(
     shape="rectangle", center=(0., 0., 6.1), length_km=2., width_km=0.4,
@@ -25,11 +25,11 @@ time_s, stress = synthesize_finite_fault(
 assert time_s is None and stress.shape == (2, 6)
 ```
 
-Static outputs are `disp` (E, N, U in m), `strain` (tensor shear), `stress` and `tilt` (E, N in radians relative to the downward vertical). For a static point you can add `force_n=(FN, FE, FD)` in newtons, alone or with `tensor_nm`. Time histories, rupture delays and rise times do not affect the static field. Omit `sampling_num` and `start_time_s`. Keep the two manifest types in separate directories. The older five-mechanism EDCMP library cannot replace the six FULL tables.
+Static outputs are `disp` (E, N, U in m), `strain` (tensor shear), `stress` and `tilt` (E, N in radians relative to the downward vertical). For a static point you can add `force_n=(FN, FE, FD)` in newtons, alone or with `tensor_nm`. Time histories, rupture delays and rise times do not affect the static field. Omit `sampling_num` and `start_time_s`. Keep the two manifest types in separate directories.
 
 ## Run a two-cell rupture
 
-Run the [regional examples](../quickstart.md) from the repository root, then reuse either library.
+Run the {ref}`regional examples <quick-regional>` from the repository root, then reuse either library.
 
 ```console
 python examples/qseis2027.py
@@ -39,7 +39,7 @@ python examples/finite_fault.py examples/output/qssp2027/library --output-type s
 ```
 
 ```python
-from pygrnwang.finite_fault import synthesize_finite_fault
+from pygrnwz.finite_fault import synthesize_finite_fault
 
 library = "examples/output/qseis2027/library"
 fault = dict(
@@ -83,7 +83,7 @@ Both dynamic readers support `disp` (m), `velo` (m/s), `acce` (m/s²), `strain` 
 
 ## From the wave equation to the source integral
 
-The [QSEIS2027](qseis2027.md) and [QSSP2027](qssp2027.md) derivations give the linear operators and boundary conditions of each model. Write $\mathcal L$ for the wave operator and $G_{ij}$ for the displacement due to an impulsive unit force. A dislocation on $\Sigma$ gives a distribution of force couples with moment per unit area $m_{jk}$. A star denotes time convolution.
+The {ref}`QSEIS2027 <qseis-finite>` and {ref}`QSSP2027 <qssp-finite>` derivations give the linear operators and boundary conditions of each model. Write $\mathcal L$ for the wave operator and $G_{ij}$ for the displacement due to an impulsive unit force. A dislocation on $\Sigma$ gives a distribution of force couples with moment per unit area $m_{jk}$. A star denotes time convolution.
 
 $$
 \begin{aligned}
@@ -181,7 +181,7 @@ T_{\rm ENU}=BT_{\rm NED}B^{\mathsf T}.
 \end{aligned}
 $$
 
-The displacement gradient gives strain by symmetrization and stress by Hooke's law. The six [EDSTAT2027 radial kernels](edstat2027.md) already include these derivatives. Sum in float64 before converting basis and rounding. The static library interpolates only source depth and radius. Set `interpolate_type=0` for nearest nodes. A positive interpolation weight at a coincident point is invalid. Geographic distances and initial bearings use a 6371 km sphere. EDSTAT2027 uses these offsets in the source's tangent plane, with no additional rotation at the receiver.
+The displacement gradient gives strain by symmetrization and stress by Hooke's law. The six {ref}`EDSTAT2027 radial kernels <edstat-full>` already include these derivatives. Sum in float64 before converting basis and rounding. The static library interpolates only source depth and radius. Set `interpolate_type=0` for nearest nodes. A positive interpolation weight at a coincident point is invalid. Geographic distances and initial bearings use a 6371 km sphere. EDSTAT2027 uses these offsets in the source's tangent plane, with no additional rotation at the receiver.
 
 ## Dynamic receiver rotation
 

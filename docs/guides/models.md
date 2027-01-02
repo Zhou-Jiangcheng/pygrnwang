@@ -3,9 +3,15 @@
 Use the same physical model for Green's functions, material normalization and
 travel times. A model filename in one step does not override all other steps.
 
-## Propagation input
+## Static model for EDSTAT2027
 
-Preprocessors accept `path_nd` containing six numeric columns:
+Pass an array to `run_edstat2027(model=...)` for FULL or SHEAR. Each row contains **depth in m, P and S speeds in m/s, density in kg/m³**. Supply 2–1000 rows starting at the surface, with nondecreasing depths and positive speeds and density. Repeat a depth at a material discontinuity. The last material extends downwards as a half-space.
+
+The {ref}`static example <quick-edstat>` uses two materials. Converting a dynamic model requires a solid profile, the first four numeric columns multiplied by 1000 and no attenuation columns. For OKADA supply only the two Lamé constants in Pa. Static calculations use no TauP model.
+
+## Dynamic models for QSEIS2027 and QSSP2027
+
+The dynamic preprocessors accept `path_nd` containing six numeric columns:
 
 ```text
 depth_km  vp_km_s  vs_km_s  density_g_cm3  Qp  Qs
@@ -17,7 +23,7 @@ on each side. Preserve depth order and named boundaries such as `mantle`,
 arbitrary prose, extra columns or headings: the conversion helpers distinguish
 numeric rows from one-word boundary labels.
 
-The [first library](../first-library.md) uses the AK135-FC velocities and
+The {ref}`quickstart <quick-model>` uses the AK135-FC velocities and
 densities distributed with the package. The example sets `Qp=600` and
 `Qs=300` throughout the model. Use the original depth-dependent Q values
 when you need to reproduce AK135-F attenuation.
@@ -29,7 +35,7 @@ before passing this file to either QSEIS2027 or QSSP2027.
 from pathlib import Path
 
 import numpy as np
-from pygrnwang.utils import read_nd
+from pygrnwz.utils import read_nd
 
 path_nd = str(Path("ak135-demo.nd").resolve())
 model = read_nd(path_nd, with_Q=True)
@@ -47,7 +53,7 @@ relative paths can fail after the first job starts.
 ## Extent and row selection
 
 QSEIS2027 models a layered half-space with optional Earth flattening.
-Its first-library example and the EDGRN tutorial use the first 24 numeric
+Its quickstart example uses the first 24 numeric
 rows, ending at 809.5 km. QSSP2027 models a radially layered sphere and
 uses the full Earth model in the example.
 
@@ -57,8 +63,8 @@ boundary and row count, inspect `grn.inp` for QSEIS2027 or
 `qssp2027_model.dat` for QSSP2027. Selecting fewer rows for propagation
 does not truncate the separate `noQ.nd` travel-time model.
 
-Zero shear velocity represents fluid. EDCMP moment normalization divides by
-shear modulus and therefore requires a suitable solid source layer.
+Zero shear velocity represents fluid. For a shear dislocation,
+choose a solid source layer with a positive shear modulus.
 Strain-to-stress conversion also needs the intended receiver-layer material.
 
 ## Material values
@@ -77,7 +83,7 @@ $$
 \lambda=\rho(v_p^2-2v_s^2)\,10^9
 $$
 
-give Pa. Use source-layer material for EDCMP normalization and receiver-layer
+give Pa. Use source-layer material for slip-to-moment conversion and receiver-layer
 material for local strain-to-stress conversion. At an interface, choose the
 physically relevant side explicitly.
 
@@ -95,7 +101,7 @@ checks only that both files exist. See [TauP](taup.md) and [resuming](parallel.m
 
 ## Before scaling up
 
-1. Build the [first library](../first-library.md) and record the grid and settings.
+1. Build a [small dynamic library](../quickstart.md) and record the grid and settings.
 2. Substitute your model in a new directory and inspect `grn.inp` or
    `qssp2027.inp` and `qssp2027_model.dat`.
 3. Calculate a few P/S times at the intended depths and distances; check

@@ -1,10 +1,12 @@
 # 用 TauP 计算走时
 
+QSEIS2027 和 QSSP2027 可用 P、S 波初至对齐时程。EDSTAT2027 没有时间轴，无需建立走时表。
+
 单个台站可用 `cal_first_p_s` 同时查询 P、S 初至。为一组震源深度和接收深度建立距离表时，用 `create_tpts_table` 一次提交所有震中距。下文的深度和距离均以 km 输入，走时均为相对发震时刻的秒数。
 
 ## 确认使用的后端
 
-导入 `pygrnwang.pytaup` 时，程序检查 `PATH` 中是否同时存在 `java`、`javac`，并查找随包安装的 `TauP.jar`。三者齐备时，公共初至函数用 Java 子进程查询；否则使用 ObsPy。无需 JPype。导入模块本身不会启动 Java 或编译桥接程序。
+导入 `pygrnwz.pytaup` 时，程序检查 `PATH` 中是否同时存在 `java`、`javac`，并查找随包安装的 `TauP.jar`。三者齐备时，公共初至函数用 Java 子进程查询；否则使用 ObsPy。无需 JPype。导入模块本身不会启动 Java 或编译桥接程序。
 
 要使用 Java 模式，请在运行 Python 的同一环境中检查以下两个命令。仅安装含 `java` 的运行时无法编译桥接程序，需要 JDK。
 
@@ -13,7 +15,7 @@ java -version
 javac -version
 ```
 
-程序先查找包内的 `exec/TauP.jar`，再查找 Windows 环境的 `sys.exec_prefix/Scripts/TauP.jar` 或其他系统的 `sys.exec_prefix/bin/TauP.jar`。标准 wheel 包含这两处安装所需的资源。随包版本为 TauP 2.6.1，使用时以本包的 Python 接口为准。修改 `PATH` 后启动新的 Python 进程以重新选择后端。
+程序只读取安装包内的 `pygrnwz/exec/TauP.jar`，不会在环境的 `Scripts` 或 `bin` 目录查找其他副本。随包版本为 TauP 2.6.1。修改 `PATH` 后启动新的 Python 进程以重新选择后端。
 
 每个 Python 进程首次查询时会在临时目录编译桥接程序，此后复用编译结果。每次独立查询仍会启动一个 Java 子进程。若已选中 Java，编译失败、模型加载失败或查询出错会抛出异常，请根据错误信息处理。此类运行时错误不会自动触发 ObsPy 重试。
 
@@ -21,7 +23,7 @@ javac -version
 
 ```python
 import numpy as np
-from pygrnwang.pytaup import cal_first_p_s
+from pygrnwz.pytaup import cal_first_p_s
 
 tp, ts = cal_first_p_s(
     event_depth_km=10.0,
@@ -50,7 +52,7 @@ for phase, arrival in (("P", tp), ("S", ts)):
 
 ```python
 from math import pi
-from pygrnwang.pytaup import taup_time_java
+from pygrnwz.pytaup import taup_time_java
 
 arrivals = taup_time_java(10.0, 300.0, phases_list=["P", "p", "S"])
 for phase, time_s, p_rad in zip(
@@ -63,11 +65,11 @@ for phase, time_s, p_rad in zip(
 
 ## 准备自定义模型
 
-预处理程序会从六列传播模型去掉 Qp、Qs，生成含深度、P 波速度、S 波速度和密度的 `noQ.nd`。详见[地球模型](models.md)。先在主进程中准备模型，再启动并行任务。按[入门示例](first-library.md)建立 QSSP2027 库后，可用库内的模型查询接收深度为 3 km、震中距为 300 km 处的 P、S 初至。
+预处理程序会从六列传播模型去掉 Qp、Qs，生成含深度、P 波速度、S 波速度和密度的 `noQ.nd`。详见[地球模型](models.md)。先在主进程中准备模型，再启动并行任务。按[快速入门](quickstart.md)建立 QSSP2027 库后，可用库内的模型查询接收深度为 3 km、震中距为 300 km 处的 P、S 初至。
 
 ```python
 from pathlib import Path
-from pygrnwang.pytaup import cal_first_p_s, taup_create_npz_file
+from pygrnwz.pytaup import cal_first_p_s, taup_create_npz_file
 
 nd = Path("qssp-demo/noQ.nd").resolve()
 model = taup_create_npz_file(str(nd))
@@ -92,7 +94,7 @@ print(model, tp, ts)
 from pathlib import Path
 
 import numpy as np
-from pygrnwang.pytaup import create_tpts_table
+from pygrnwz.pytaup import create_tpts_table
 
 
 def main():
@@ -128,4 +130,4 @@ Java 用一个子进程加载一次模型并计算整张表，通常比循环调
 
 ## 在 2027 版库中定位走时表
 
-以[入门示例](first-library.md)中 10 km 震源、3 km 接收深度为例，QSEIS2027 将两张表存入 `qseis-demo/10.00/3.00/`，QSSP2027 则存入 `qssp-demo/GreenFunc/10.00/3.00/`。每个文件含三个走时，分别对应 15、30、45 km 与 300、600、900 km 两组距离。旧 SPGRN2020 库内的 Fortran 记录格式另见[库文件说明](storage.md)。
+以[快速入门](quickstart.md)中 10 km 震源、3 km 接收深度为例，QSEIS2027 将两张表存入 `qseis-demo/10.00/3.00/`，QSSP2027 则存入 `qssp-demo/GreenFunc/10.00/3.00/`。每个文件含三个走时，分别对应 15、30、45 km 与 300、600、900 km 两组距离。

@@ -1,67 +1,61 @@
-# 目录结构、文件格式与归档
+# 格林函数库的目录与文件格式
 
-每个后端、模型和数值配置使用独立的库根目录 `path_green`。[入门示例](first-library.md)中两个库的根目录分别为 `qseis-demo/` 和 `qssp-demo/`。根目录下的 `green_lib_info.json` 记录网格、时间窗、采样和模型信息，读取器依靠它定位并解释二进制记录。移动或归档时应保留整个库的相对目录结构。
+为不同后端、地球模型和数值配置分别建立独立的库根目录。[快速入门](quickstart.md)使用以下相对于工作目录的路径。
 
-## 2027 版推荐的建库方式
+| 后端 | 库根目录 | 元数据 | Python 读取的数据 |
+| --- | --- | --- | --- |
+| {ref}`EDSTAT2027 FULL <quick-edstat>` | `edstat-example/` | `edstat2027.json` | 六张 `.npy` 表 |
+| {ref}`QSEIS2027 <quick-qseis>` | `qseis-demo/` | `green_lib_info.json` | 每个距离组按物理分量存放波形 |
+| {ref}`QSSP2027 <quick-qssp>` | `qssp-demo/` | `green_lib_info.json` | 按保留的矩张量基源与物理分量存放波形 |
 
-[2027 建库接口](api.md)默认直接写入本机字节序的 `float32` 波形流，不含记录标记、时间列或表头。请随库保存时间和几何参数。用 `numpy.fromfile` 读取时，按 C 顺序恢复数组形状。
+## EDSTAT2027 · 静态响应表
 
-| 后端 | 每个任务中的文件 | 数组形状 |
-| --- | --- | --- |
-| QSEIS2027 | `grn_<component>.bin` | `(距离数, 基源数, 采样点数)`。P–SV 基源依次为 `ex, ss, ds, cl`，SH 为 `ss, ds`。 |
-| QSSP2027 | 每个保留的矩张量分量和物理分量组合对应一个 `.bin` | `(距离数, 采样点数)`。原生格林函数频谱保持双精度复数格式。 |
+每个 FULL 库固定一个接收深度。`run_edstat2027` 写入 `edstat2027.inp`，运行 Fortran，将六张 `edgrn.*` 文本表转换为小端字节序的 `float32` NumPy 数组。全部六张表通过转换检查后，程序才写入元数据。`seek_edstat2027` 读取 JSON 和数组。若还需独立运行 Fortran 做震源合成，请保留文本表。
 
-[QSEIS2027](qseis2027.md) 延续按深度和距离组划分的目录，FFT 工作数组按时间点数动态分配。[QSSP2027](qssp2027.md) 保留 `GreenSpec`、`GreenFunc` 与六个 RTP 目录。默认的 `basis_mode="spgrn"` 只存独立分量，`"full"` 保留全部分量。缺少该字段的旧库按完整库读取。请保留 JSON 文件，确保程序能区分对称性零道和缺失文件。
+网格的九个数值依次为距离节点数及上下限、震源深度节点数及上下限、接收深度、接收层的两个拉梅常数。长度单位为米，模量单位为 Pa。数组的三个维度依次是**震源深度、水平距离、物理量**。
 
-以位移为例，mrr、mtt、mpp、mrt 各存 N、Z 两道，mrp、mtp 各存 E 一道，共十道。每道仍按原 `time_reduction` 起点和 float32 顺序写入，读取时再变换为十条 SPGRN 基响应。切换模式重建会替换现有波形。
+| 数据表 | 震源类型 | 每个节点的字段数 |
+| --- | --- | ---: |
+| `mss.npy`、`mds.npy` | 水平与垂直剪切矩 | 10 |
+| `mcl.npy`、`iso.npy` | 垂直补偿偶极子和各向同性矩 | 7 |
+| `fz.npy` | 垂直单力 | 7 |
+| `fx.npy` | 水平单力 | 10 |
 
-## 从近距离示例认识库目录
+```python
+from pathlib import Path
+import json
+import numpy as np
 
-下文的文件大小和示例代码对应[入门示例](first-library.md)中的小型网格。命令行脚本使用另一组距离和采样间隔，文件大小随之改变。入门示例的 QSEIS2027 库包含以下文件。
-
-```text
-qseis-demo/
-├── green_lib_info.json
-├── group_list.pkl
-├── noQ.nd
-└── 10.00/
-    └── 3.00/
-        ├── tp_table.bin
-        ├── ts_table.bin
-        └── 0_0/
-            ├── grn.inp
-            ├── grn_tr.bin
-            ├── grn_tz.bin
-            ├── grn_tt.bin
-            └── grn_szz.bin
+root = Path("edstat-example")
+meta = json.loads((root / "edstat2027.json").read_text(encoding="utf-8"))
+assert meta["format"] == "EDSTAT2027-FULL-1"
+nr, r0, r1, nz, z0, z1, zr, lam, mu = meta["grid"]
+assert (nr, r0, r1, nz, z0, z1, zr) == (101, 0, 10000, 5, 5900, 6300, 0)
+widths = {"mss": 10, "mds": 10, "mcl": 7, "iso": 7, "fz": 7, "fx": 10}
+for name, width in widths.items():
+    a = np.load(root / f"{name}.npy", mmap_mode="r", allow_pickle=False)
+    assert a.shape == (nz, nr, width) and a.dtype == np.dtype("<f4")
+    assert np.isfinite(a).all()
+    print(name, a.shape, a.nbytes)
 ```
 
-`10.00` 和 `3.00` 分别是震源深度与接收深度，单位 km。目录名只保留两位小数，网格设计时应确保格式化后仍然互不相同。`0_0` 中第一个数字是从零开始的距离组编号，第二个数字为偏移编号。QSEIS2027 库的偏移编号为 0。
+六张表的数组数据共占 `5 × 101 × 51 × 4 = 103020` 字节，另有 NumPy 文件头。`.npy` 文件头记录了形状和数据类型，可直接用 `np.load` 打开。大库逐项检查非有限值会增加磁盘读取量。各径向函数及其方位权重见[静态数学推导](edstat2027-derivation.md)。
 
-下表中 `<zs>`、`<zr>` 均表示保留两位小数的深度目录名。各路径都相对于相应库根目录。
+SHEAR 为剪切位错建立三张文本表（`edgrn.ss`、`edgrn.ds`、`edgrn.cl`）。OKADA 直接计算解析解，无需建表。这两种模式使用 [`run_edstat2027`](edstat2027.md)。
 
-| 后端 | 主要目录与用途 |
-| --- | --- |
-| QSEIS2027 | `<zs>/<zr>/<组号>_<偏移号>/` 内有 `grn.inp` 和各基震源的响应。 |
-| QSSP2027 | `GreenSpec/<zs>/<zr>/` 保存频谱。每批首个接收深度的目录还保存 `qssp2027.inp` 和任务日志。`GreenFunc/<zs>/<zr>/<矩张量基>/` 保存波形。库根目录中的 `green_lib_info.json` 记录接收深度批次，`qssp2027_model.dat` 保存传播模型。 |
-| EDGRN | `edgrn2/<zr>/` 内有 `edgrn.ss`、`edgrn.ds`、`edgrn.cl` 等静态格林函数。 |
-| EDCMP | `edcmp2/<zs>/<zr>/<基编号>/` 保存五组基位错响应，合并后的批量文件位于库根目录。 |
+## QSEIS2027 · 距离分组
 
-规则距离网格的区间若不能被步长整除，最后一点可能超出请求上限。请按元数据中的实际网格读取。直接按请求上下限调用 `linspace` 可能将整组文件映射到错误的距离。
+两个动态后端的深度目录名均以 km 为单位，保留两位小数。设计网格时应保证格式化后的深度互不相同。读取时以实际采样间隔和网格为准。若请求的距离区间不能被步长整除，最后一个节点可能超出请求上限。
 
-## 各后端如何保存基响应
+QSEIS2027 在根目录写入 `group_list.pkl`。每个 `<震源深度>/<接收深度>/` 目录下的 `0_0/` 是第一个距离组。每组包含 `grn.inp` 和 `grn_<分量>.bin`。最后一组的距离数可能少于 `N_each_group`。
 
-### QSEIS2027
-
-QSEIS2027 默认直接写入二进制文件。若选择文本输出，ASCII 文件以基震源命名，例如 `ex.tr`。第一列为时间，其余列依次对应组内各距离。转换后按分量生成 `grn_<分量>.bin`，数据类型为 `float32`，维度顺序为组内距离、基震源、时间。P–SV 分量依次使用 `ex`、`ss`、`ds`、`cl` 四个基震源，SH 分量使用 `ss`、`ds` 两个。最后一组的距离数可能少于 `N_each_group`。
-
-例如入门示例含 3 个距离，每条记录 64 点。`grn_tr.bin` 应有 `3 * 4 * 64 * 4 = 3072` 字节，`grn_tt.bin` 应有 `3 * 2 * 64 * 4 = 1536` 字节。文件大小只能检查维度，不能确定波形是否正确。
+默认的动态波形文件是本机字节序的 `float32` 数据流，不含文件头，按 C 顺序排列。QSEIS2027 的三个维度依次是**距离、基源、时间**。P–SV 基源依次为 `ex, ss, ds, cl`，SH 基源依次为 `ss, ds`。小网格示例有 3 个距离、每道 64 个样点，因此 `grn_tr.bin` 占 3072 字节，`grn_tt.bin` 占 1536 字节。
 
 ```python
 import json
 from pathlib import Path
 
-from pygrnwang.create_qseis2027_bulk import check_grnlib_qseis2027
+from pygrnwz.create_qseis2027_bulk import check_grnlib_qseis2027
 
 root = Path("qseis-demo").resolve()
 info = json.loads((root / "green_lib_info.json").read_text(encoding="utf-8"))
@@ -72,15 +66,17 @@ if problems:
     raise RuntimeError("\n".join(problems))
 ```
 
-QSEIS 的 `sampling_num` 包含时间窗两端。实际间隔可按 `time_window / (sampling_num - 1)` 恢复。新版库把实际间隔写入 `sampling_interval`，请求值另存为 `requested_sampling_interval`。旧库的 `sampling_interval` 可能仍是请求值。
+采样点数包含时间窗两端，实际间隔为 `time_window / (sampling_num - 1)`。建库程序把实际间隔写入 `sampling_interval`，将请求值另存为 `requested_sampling_interval`。
 
-### QSSP2027
+## QSSP2027 · 频谱与波形
 
-六个球坐标矩张量基目录依次为 `mrr`、`mtt`、`mpp`、`mrt`、`mrp`、`mtp`。完整模式保存已选物理量的全部分量，紧凑模式仅存独立分量。默认的二进制文件按接收点、样点的顺序保存 `float32` 数据。原始时间轴由 `time_reduction` 和 `sampling_interval` 确定。
+- `qssp2027_model.dat` 保存传播模型，`green_lib_info.json` 记录接收深度批次。
+- `GreenSpec/<震源深度>/<接收深度>/` 保存双精度复数频谱。每批首个接收深度的目录还保存 `qssp2027.inp` 和任务日志。
+- `GreenFunc/<震源深度>/<接收深度>/<矩张量基>/` 保存按**距离、时间**排列的波形。每个样点占 4 字节，原始记录起点为 `time_reduction`，单位为秒。
 
-样点数由 `qssp_sampling_num(time_window, sampling_interval)` 按求解器的规则计算。时间窗除以采样间隔后取最近整数，再加 1。恰好半个间隔时向上取整，因此用 Python 的 `round` 推算可能相差一点。
+默认 `basis_mode="spgrn"` 省略对称性为零的分量。以位移为例，`mrr`、`mtt`、`mpp` 和 `mrt` 各存 N、Z 两道，`mrp` 和 `mtp` 各存 E 一道。[读取器](reading.md)将这十道记录变换为独立基。`"full"` 模式保留全部 18 道位移响应。缺少模式字段的库按完整库读取。切换模式重建会替换已有波形。
 
-入门示例中，每个位移文件包含 3 个距离、每道 32 个样点，共 384 字节。下面检查 `mrr` 基源的北向位移。给定震源机制后，还需使用[读取器](reading.md)合成实际波形。
+求解器对 `time_window / sampling_interval` 取最近整数再加 1，恰好半个间隔时向上取整。小网格示例中，每个位移文件含 3 个距离，每道 32 个样点，共 384 字节。下面在合成指定震源前检查 `mrr` 基源的北向位移。
 
 ```python
 from pathlib import Path
@@ -93,26 +89,20 @@ assert np.isfinite(north).all()
 print(north.shape, north.nbytes)
 ```
 
-### EDGRN 和 EDCMP
+## 动态走时表与输出格式
 
-EDCMP 原始输出为静态表 `hs.disp`、`hs.strain`、`hs.stress`、`hs.tilt`，没有时间轴。转换时移除两列坐标，保存各基的 `float32` 分量数组。普通 `seek_edcmp2` 可读单独的基响应。批量读取 `seek_edcmp2_bulk` 要求根目录存在 `edcmp2_<物理量>.bin`，五维顺序为震源深度、接收深度、基编号、距离、分量，其中基编号维度大小为 5。
+两个动态库均保留 `noQ.nd` 用于[计算走时](taup.md)。`tp_table.bin` 和 `ts_table.bin` 为每个采样距离各保存一个 `float32` 到时，单位为秒。QSEIS2027 的走时表位于 `<震源深度>/<接收深度>/` 下，QSSP2027 则存放在 `GreenFunc/<震源深度>/<接收深度>/` 下。
 
-串行 EDCMP 建库完成后，如需批量读取，需显式调用 `convert_pd2bin_edcmp2_all(path_green, remove=False)`。转换会检查所需任务是否齐全。详见[静态形变示例](edgrn-edcmp.md)。
-
-## 走时表
-
-| 后端 | 所在目录与格式 |
+| 动态建库选项 | 波形格式 |
 | --- | --- |
-| QSEIS2027 | `<zs>/<zr>/` 下的 `tp_table.bin`、`ts_table.bin`，分别为 P、S 初至。 |
-| QSSP2027 | `GreenFunc/<zs>/<zr>/` 下的 `tp_table.bin`、`ts_table.bin`。 |
-| SPGRN2020 | `GreenFunc/<zs>/<zr>/` 下的 `tptable.dat`、`tstable.dat`，带 Fortran 记录标记，每个距离含到时、出射角和慢度。慢度单位为 s/m。 |
+| `convert_pd2bin=True, remove_pd=True`（默认） | Fortran 直接写二进制波形 |
+| `convert_pd2bin=True, remove_pd=False` | 保留文本并转换为二进制 |
+| `convert_pd2bin=False` | 仅输出文本 |
 
-Python 生成的 `tp_table.bin` 和 `ts_table.bin` 每个距离各存一个 `float32` 秒数。每个文件的字节数应等于实际距离数乘以 4。SPGRN2020 的原生表使用专用读取器，不能与前两种文件互换。
+QSEIS2027 的文本文件（如 `ex.tr`）第一列为时间，后续各列对应接收点。读取器逐分量优先读取二进制文件，缺失时回读对应文本。清理中间文件前应核对文件大小、有限值和代表性波形。
 
-## 转换、复用与归档
+## 归档与复用
 
-- 两个 2027 后端默认使用 `convert_pd2bin=True, remove_pd=True` 直接写入二进制波形。保留转换并设 `remove_pd=False` 可同时保存文本和二进制文件。设 `convert_pd2bin=False` 则只生成文本。QSEIS 逐分量优先读取已有的二进制文件，仅在该文件缺失时回读对应的 ASCII 文件。损坏但仍存在的二进制文件应先检查并重新转换或计算。
-- 清理前比较两种格式的代表性记录，核对形状、有限值、首末样点和分量顺序。二进制文件本身不记录所有维度和单位。Fortran 的记录标记和字节序还可能随编译选项变化。优先使用配套转换器与读取器。
-- [命令行示例](cli.md)默认将库写入 `examples/output/qseis2027/library/` 或 `examples/output/qssp2027/library/`，也可用 `--output-dir` 更改输出目录。`--reuse` 用于读取已完成、参数匹配的库，并将本次报告另存为 `summary-reuse.json`，保留原 `summary.json`。`.npz` 和 `.png` 是已合成的结果，可能已经裁剪，无法用来替代原始基响应库。
-- 归档时保留模型与 `noQ.nd`、输入文件、元数据、走时表、格林函数、软件版本和处理脚本。若路径发生变化，继续建库前需核对输入和元数据中保存的绝对路径。
-- `.pkl` 文件保存 Python 序列化的任务分组。加载不可信的 pickle 可能执行代码，仅对自己创建或可信来源的库运行相关建库操作。共享结果时可另附通用数组、文本模型和 JSON 说明，便于独立检查。
+请一并保存模型、求解器输入、元数据、表格、基响应、软件版本和处理脚本。移动库后请在[续算](parallel.md)前核对绝对路径。由于加载 pickle 可能执行 Python 代码，请仅从可信的库加载任务列表。
+
+{ref}`区域算例 <quick-regional>`默认将库写入 `examples/output/qseis2027/library/` 和 `examples/output/qssp2027/library/`，其网格和采样与上面的小型示例不同。脚本在库的同级目录写入合成数组、图件和 `summary.json`。可用 `--output-dir` 更换输出目录，或用 `--reuse` 读取已完成的库并生成 `summary-reuse.json`。如需计算新震源，请保留原始格林函数库。

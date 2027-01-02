@@ -3,7 +3,7 @@ import numpy as np
 
 from common import (MECHANISM, MOMENT_NM, finish, parser_for, prepare,
                     require_library_settings, save_waveforms)
-from pygrnwang.read_syn import read_syn
+from pygrnwz.read_syn import read_syn
 
 DISTANCES = [300., 600., 900.]
 DT, N, DURATION = 2., 512, 32.
