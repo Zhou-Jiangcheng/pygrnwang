@@ -55,7 +55,11 @@ def create_dir_qseis2027(
 
 
 def _source_window(source_shape, source_radius, source_radius_ratio):
-    """Return shape, physical width in km and effective legacy ratio."""
+    """Return source shape, width in km and the active radius ratio.
+
+    The 'legacy' option names QSEIS2027's depth-dependent radius rule.
+    A point, disk or fixed Gaussian must disable that extra smoothing.
+    """
     shape = "legacy" if source_shape is None else str(source_shape).strip().lower()
     if shape not in ("legacy", "point", "gaussian", "disk"):
         raise ValueError("source_shape must be legacy, point, gaussian or disk")

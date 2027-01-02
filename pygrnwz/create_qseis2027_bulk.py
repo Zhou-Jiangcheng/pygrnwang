@@ -1,4 +1,9 @@
-"""Build QSEIS2027 float32 libraries directly, or explicitly request text output."""
+"""Build QSEIS2027 libraries in source-depth and distance groups.
+
+Receiver depths in one batch share the propagation calculation. Each depth
+still has its own float32 traces. Keep the metadata and travel-time tables
+with the traces when moving a library.
+"""
 
 import os
 import math

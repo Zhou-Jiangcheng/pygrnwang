@@ -1,4 +1,8 @@
-"""EDSTAT2027 builds and queries static elastic Green functions in SI units."""
+"""Build static tables with run_edstat2027 and read FULL tables with seek_edstat2027.
+
+Coordinates are north, east and down in metres. Each receiver depth has
+its own directory. The six FULL tables and edstat2027.json form one library.
+"""
 
 from pathlib import Path
 import json

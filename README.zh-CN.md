@@ -1,6 +1,6 @@
 # pygrnwz
 
-[![4.0.0](https://img.shields.io/badge/version-4.0.0-006E80)](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md)
+[![4.0.1](https://img.shields.io/badge/version-4.0.1-006E80)](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)](https://zhou-jiangcheng.github.io/pygrnwz/zh/installation.html)
 [![测试](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml)
 [![文档](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/docs.yml)
@@ -20,6 +20,8 @@
 QSEIS2027 和 QSSP2027 可在一次传播计算中求取多个接收深度的结果，直接写出 `float32` 二进制波形，并支持[多进程和 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwz/zh/parallel.html)。
 
 ## 安装
+
+安装 4.0.1 请使用下方的源码安装步骤。PyPI 命令安装的是已发布的最新版本。
 
 建议使用独立的 Python 3.9 或更高版本环境。[PyPI](https://pypi.org/project/pygrnwz/) 上与当前环境匹配的 wheel 包含三个编译好的求解器。
 
@@ -86,13 +88,15 @@ for backend in ("qseis2027", "qssp2027"):
 python examples/finite_fault.py examples/output/qseis2027/library --output-type stress
 ```
 
-## 从 pygrnwang 迁移
+## 后端选择与格林函数库迁移
 
-在 2027 模块的导入语句中将 `pygrnwang` 改为 `pygrnwz`。原有 2027 格林函数库的路径、元数据和二进制格式保持不变，可直接读取。QSSP2027 支持紧凑基底（`basis_mode="spgrn"`）和完整基底，紧凑模式只需 QSSP2027。两个包的求解器命令同名，建议分环境安装。
+**推荐使用 EDSTAT2027、QSEIS2027 或 QSSP2027 建立新的格林函数库。** pygrnwz 不再为旧后端提供兼容接口，也不自动转换旧库。若已有 EDGRN/EDCMP、早期 QSEIS、早期 QSSP 或 SPGRN 生成的库，请保留原始数据，使用相同的介质模型、震源和接收网格，在[新目录中重新建库](https://zhou-jiangcheng.github.io/pygrnwz/zh/quickstart.html)。
+
+对已用 2027 后端建立的库，可将 Python 导入前缀从 `pygrnwang` 改为 `pygrnwz`。请一起保留元数据与数据文件，复用前核对一条参考波形或一组静态场值。QSSP2027 中的 `basis_mode="spgrn"` 表示该后端的紧凑存储方式。
 
 ## 引用与许可
 
-Python 接口源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0)。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。QSEIS2027、EDSTAT2027 和 QSSP2027 的基础方法分别见 Wang（1999）、Wang 等（2003）和 Wang 等（2017）。球谐与柱谐展开的求和方法见 Wang 和 Wang（2007）。QSEIS2027 所用的动态应力计算方法见 Zhou 等（2026）的附录 A。
+Python 接口源自 [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/9fabc3fab3a5f6513c92d1d4f51dc05767878be3)。请注明软件版本，并引用[所用方法的文献](https://zhou-jiangcheng.github.io/pygrnwz/zh/references.html)。QSEIS2027、EDSTAT2027 和 QSSP2027 的基础方法分别见 Wang（1999）、Wang 等（2003）和 Wang 等（2017）。球谐与柱谐展开的求和方法见 Wang 和 Wang（2007）。QSEIS2027 所用的动态应力计算方法见 Zhou 等（2026）的附录 A。
 
 - Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
 - Wang, R., Lorenzo Martín, F., & Roth, F. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.

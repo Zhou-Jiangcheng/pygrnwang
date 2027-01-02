@@ -29,6 +29,9 @@ def read_syn(
 ):
     """Read dynamic synthetic waveforms through an explicit backend selector.
 
+    Match the method to the solver that built the library. Changing this
+    argument cannot convert older binary records to a 2027 format.
+
     Parameters
     ----------
     method : str

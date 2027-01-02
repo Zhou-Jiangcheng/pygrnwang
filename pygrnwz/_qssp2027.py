@@ -73,7 +73,11 @@ def warn_coincident_point():
 
 
 def basis_mode(info):
-    """Unmarked QSSP2027 libraries always contain the original full basis."""
+    """Select the storage layout within QSSP2027.
+
+    Early QSSP2027 builds wrote the full basis without a mode field.
+    The 'spgrn' value denotes compact QSSP records, not a separate solver.
+    """
     mode = info.get("basis_mode", "full")
     if mode not in ("spgrn", "full"):
         raise ValueError("basis_mode must be 'spgrn' or 'full'")

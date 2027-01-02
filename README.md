@@ -1,6 +1,6 @@
 # pygrnwz
 
-[![4.0.0](https://img.shields.io/badge/version-4.0.0-006E80)](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md)
+[![4.0.1](https://img.shields.io/badge/version-4.0.1-006E80)](https://github.com/Zhou-Jiangcheng/pygrnwz/blob/main/CHANGELOG.md)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)](https://zhou-jiangcheng.github.io/pygrnwz/installation.html)
 [![Tests](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml)
 [![Documentation](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/docs.yml)
@@ -20,6 +20,8 @@ All three Fortran backends are modified versions of programs developed by Rongji
 QSEIS2027 and QSSP2027 share propagation calculations across receiver depths and write `float32` waveforms directly. Both support [multiprocessing and MPI](https://zhou-jiangcheng.github.io/pygrnwz/guides/parallel.html).
 
 ## Installation
+
+For version 4.0.1, use the source installation below. The PyPI command installs the latest published version.
 
 Use Python 3.9 or later in an isolated environment. A compatible [PyPI wheel](https://pypi.org/project/pygrnwz/) includes all three solvers.
 
@@ -86,13 +88,15 @@ All three solvers support [`synthesize_finite_fault`](https://zhou-jiangcheng.gi
 python examples/finite_fault.py examples/output/qseis2027/library --output-type stress
 ```
 
-## Migrating from pygrnwang
+## Choosing a backend and migrating libraries
 
-Replace `pygrnwang` with `pygrnwz` in imports of the 2027 modules. Existing 2027 libraries retain their paths, metadata and binary formats. QSSP2027 reads both compact (`basis_mode="spgrn"`) and full libraries. The compact mode requires only QSSP2027. Keep the two packages in separate environments because they provide the same solver commands.
+**Build new libraries with EDSTAT2027, QSEIS2027 or QSSP2027.** pygrnwz does not provide compatibility wrappers for earlier backends or convert their files. For EDGRN/EDCMP, earlier QSEIS or QSSP versions, and SPGRN, keep the original data and [rebuild in a fresh directory](https://zhou-jiangcheng.github.io/pygrnwz/quickstart.html) using the same model, source and receiver grid.
+
+For a library already built with a 2027 solver, change the Python import prefix from `pygrnwang` to `pygrnwz`. Keep the metadata and data files together and verify a reference trace or static field before reuse. In QSSP2027, `basis_mode="spgrn"` selects compact storage within QSSP2027.
 
 ## Citation and licenses
 
-The Python interface derives from [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwang/tree/v4.0.0). Report the package version and cite the [methods you used](https://zhou-jiangcheng.github.io/pygrnwz/references.html). For QSEIS2027, see Wang (1999). For EDSTAT2027, see Wang et al. (2003). For QSSP2027, see Wang et al. (2017). Wang & Wang (2007) describe the harmonic summation method. Appendix A of Zhou et al. (2026) derives the stress calculation used in QSEIS2027.
+The Python interface derives from [pygrnwang 4.0.0](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/9fabc3fab3a5f6513c92d1d4f51dc05767878be3). Report the package version and cite the [methods you used](https://zhou-jiangcheng.github.io/pygrnwz/references.html). For QSEIS2027, see Wang (1999). For EDSTAT2027, see Wang et al. (2003). For QSSP2027, see Wang et al. (2017). Wang & Wang (2007) describe the harmonic summation method. Appendix A of Zhou et al. (2026) derives the stress calculation used in QSEIS2027.
 
 - Wang, R. (1999). [A simple orthonormalization method for stable and efficient computation of Green’s functions](https://doi.org/10.1785/BSSA0890030733). *Bulletin of the Seismological Society of America*, 89(3), 733–741.
 - Wang, R., Lorenzo Martín, F., & Roth, F. (2003). [Computation of deformation induced by earthquakes in a multi-layered elastic crust—FORTRAN programs EDGRN/EDCMP](https://doi.org/10.1016/S0098-3004%2802%2900111-5). *Computers & Geosciences*, 29(2), 195–207.

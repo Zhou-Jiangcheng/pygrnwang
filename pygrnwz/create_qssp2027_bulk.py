@@ -1,4 +1,9 @@
-"""Prepare and execute one QSSP2027 job per source and receiver-depth batch."""
+"""Build QSSP2027 spectra and time series in receiver-depth batches.
+
+The spectral stage depends on the Earth model and harmonic controls.
+Reuse spectra only when those settings match. The compact and full choices
+control which time-domain records the synthesis stage writes.
+"""
 
 import json
 import math

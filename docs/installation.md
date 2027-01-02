@@ -2,6 +2,8 @@
 
 Use a separate Python environment for pygrnwz. The package installs three solver commands that other packages may also provide.
 
+To use 4.0.1, [build from source](#install-source). The commands below install the latest published version from PyPI.
+
 (install-pypi)=
 ## Install from PyPI
 
@@ -60,9 +62,20 @@ print(pygrnwz.__version__)
 
 [TauP](guides/taup.md) uses the bundled Java archive with a JDK or runs through ObsPy for dynamic travel times. Static calculations require no travel-time tables.
 
-## Reuse a 2027 library from pygrnwang
+(library-migration)=
+## Choose a solver for an existing library
 
-For scripts using EDSTAT2027, QSEIS2027 or QSSP2027 in pygrnwang 4.0.0, change the import prefix from `pygrnwang` to `pygrnwz`. Keep each [library directory](guides/storage.md) intact, including the JSON metadata and arrival tables. You can use the same paths and arguments when reading these libraries.
+Identify the program that wrote the files before selecting a reader. pygrnwz supports only the 2027 backends. It has no compatibility layer for earlier executables, Python APIs or library formats.
+
+| Original calculation | Recommended solver for a new library |
+| --- | --- |
+| EDGRN/EDCMP static deformation | [EDSTAT2027](backends/edstat2027.md) with FULL tables for static Python synthesis |
+| Earlier QSEIS waveforms | [QSEIS2027](backends/qseis2027.md) for a layered half-space |
+| Earlier QSSP or SPGRN waveforms | [QSSP2027](backends/qssp2027.md) for a spherical Earth |
+
+For an older backend, keep the original directory intact. Rebuild in an empty directory using the [quickstart](quickstart.md). Check the Earth model, source normalization, component signs, grid coverage and time sampling before comparing results. Renaming a folder or changing a metadata field cannot convert a library.
+
+If the files already came from a 2027 solver in pygrnwang 4.0.0, update the import prefix to `pygrnwz`. Preserve the [library layout](guides/storage.md), including metadata and any arrival tables. Check a known station before reusing the library.
 
 ```python
 from pygrnwz.edstat2027 import seek_edstat2027

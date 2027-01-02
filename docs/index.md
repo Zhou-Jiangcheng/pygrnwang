@@ -4,6 +4,8 @@
 
 pygrnwz computes static deformation and dynamic wavefields from Green functions. Start with [installation](installation.md) and the [quickstart](quickstart.md) to build a small library, read it and check the result.
 
+**Use the 2027 solvers for new libraries.** Earlier backends and their file formats have no compatibility layer. See {ref}`installation and migration <library-migration>` before reusing existing data.
+
 | Computation | User guide | Mathematical derivation |
 | --- | --- | --- |
 | Static deformation in a layered half-space | [EDSTAT2027](backends/edstat2027.md) | [Equilibrium, moments, forces and slip](backends/edstat2027-derivation.md) |

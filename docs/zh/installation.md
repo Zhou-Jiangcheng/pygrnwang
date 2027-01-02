@@ -2,6 +2,8 @@
 
 建议为 pygrnwz 使用独立的 Python 环境，以免其他包提供的同名求解器命令相互影响。
 
+使用 4.0.1 请按下文[从源码安装](#install-source)。以下 PyPI 命令会安装已发布的最新版本。
+
 (install-pypi)=
 ## 从 PyPI 安装
 
@@ -60,9 +62,20 @@ print(pygrnwz.__version__)
 
 动态走时可用 [TauP](taup.md) 配合 JDK 运行包内 Java 程序，也可使用 ObsPy。静态计算无需走时表。
 
-## 复用 pygrnwang 的 2027 格林函数库
+(library-migration)=
+## 已有格林函数库如何迁移
 
-若脚本使用 pygrnwang 4.0.0 的 EDSTAT2027、QSEIS2027 或 QSSP2027 接口，将导入前缀从 `pygrnwang` 改为 `pygrnwz` 即可。保留完整的[格林函数库目录](storage.md)，包括 JSON 元数据和走时表。读取时可以沿用原路径与参数。
+先确认生成数据的程序，再选择读取接口。pygrnwz 只支持三个 2027 后端，不再为旧后端的可执行程序、Python 接口或库格式提供兼容措施。
+
+| 原计算方式 | 新建格林函数库推荐使用的后端 |
+| --- | --- |
+| EDGRN/EDCMP 静态形变 | [EDSTAT2027](edstat2027.md)，Python 静态合成使用 FULL 表 |
+| 早期 QSEIS 波形 | [QSEIS2027](qseis2027.md)，适用于分层半空间 |
+| 早期 QSSP 或 SPGRN 波形 | [QSSP2027](qssp2027.md)，适用于球形地球 |
+
+旧后端的库请保留原目录，按[快速入门](quickstart.md)在空目录重新计算。比较结果前，请核对介质模型、震源归一化方式、分量符号、网格覆盖范围和时间采样。重命名目录或修改元数据不能转换库格式。
+
+若原库由 pygrnwang 4.0.0 中的 2027 后端生成，可将导入前缀更新为 `pygrnwz`。请保留完整的[库目录结构](storage.md)、元数据和已有走时表，复用前选取一个已知台站核对结果。
 
 ```python
 from pygrnwz.edstat2027 import seek_edstat2027

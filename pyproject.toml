@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pygrnwz"
-version = "4.0.0"
+version = "4.0.1"
 description = "Static and dynamic Green's functions with EDSTAT2027, QSEIS2027 and QSSP2027."
 readme = "README.md"
 requires-python = ">=3.9"

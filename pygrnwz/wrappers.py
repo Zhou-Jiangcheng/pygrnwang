@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+# Use the executable shipped with each writer so its input records and
+# binary output layout agree with the corresponding Python reader.
 SOLVERS = ("edstat2027", "qseis2027", "qssp2027")
 
 
