@@ -19,7 +19,18 @@ All three Fortran backends are modified versions of programs developed by Rongji
 
 QSEIS2027 and QSSP2027 share propagation calculations across receiver depths and write `float32` waveforms directly. Both support [multiprocessing and MPI](https://zhou-jiangcheng.github.io/pygrnwz/guides/parallel.html).
 
-## Install from GitHub
+## Installation
+
+Use Python 3.9 or later in an isolated environment. A compatible [PyPI wheel](https://pypi.org/project/pygrnwz/) includes all three solvers.
+
+```bash
+python -m pip install pygrnwz
+pygrnwz --list
+```
+
+The [quickstart](https://zhou-jiangcheng.github.io/pygrnwz/quickstart.html) shows how to build and read small static and dynamic libraries with the installed package.
+
+### Build from source
 
 Use a dedicated Python 3.9+ environment with Git and GNU Fortran (`gfortran`) on your path. The [builds](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml) target Windows x64, Linux x86_64 and macOS on Apple silicon.
 
@@ -30,7 +41,7 @@ python -m pip install -e ".[plot]"
 pygrnwz --list
 ```
 
-This installs the plotting tools and compiles all three solvers. Reinstall after editing Fortran. Travel times use Java TauP with a JDK or fall back to ObsPy. To install a published release from PyPI, run `python -m pip install pygrnwz`. A compatible wheel includes the compiled solvers.
+This installs the plotting tools and compiles all three solvers. Reinstall after editing Fortran. Travel times use Java TauP with a JDK or fall back to ObsPy.
 
 ## Build and read libraries
 
@@ -40,7 +51,7 @@ For a quick check, run the static example from the repository root. It builds si
 python examples/edstat2027.py
 ```
 
-For dynamic calculations, start with the [small multi-depth libraries](https://zhou-jiangcheng.github.io/pygrnwz/first-library.html) or run the regional comparison below. The latter writes to `examples/output/` and requires several GB for the spherical spectra.
+The regional comparison below writes to `examples/output/` and requires several GB for the spherical spectra.
 
 ```bash
 python examples/qseis2027.py

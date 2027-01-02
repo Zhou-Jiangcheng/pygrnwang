@@ -24,7 +24,8 @@ wave-propagation model and regenerate tables after a change.
 
 | Symptom | Checks |
 | --- | --- |
-| Missing `green_lib_info.json` | Run preprocessing for this backend in the correct root |
+| Missing `edstat2027.json` | Point `seek_edstat2027` to a FULL library with its six `.npy` files. SHEAR and OKADA do not create this manifest. |
+| Dynamic library missing `green_lib_info.json` | Run preprocessing for this backend in the correct root |
 | Missing requested observable | Confirm its build-time output flag was enabled |
 | Missing or incompatible QSSP spectra | Use `cal_spec=True` for the first build and after changing spectral inputs. For QSSP2027, preserve the receiver batches and their order when reusing spectra. |
 | QSSP2027 reports `harmonic tolerance unmet` | Inspect the affected frequencies in `GreenSpec/<source>/<first receiver>/qssp2027.log`. Check the degree ceiling and path filter, then compare waveforms after refinement. The solver keeps the output. |
@@ -49,7 +50,7 @@ after a change to the model or solver, see [resuming a calculation](parallel.md#
 travel-time calculation (`shift=False`). This is expected. A TauP first
 arrival of `NaN` means the phase query did not supply a usable arrival.
 
-In the [first library](../first-library.md), sample zero is the source
+In the [quickstart](../quickstart.md), sample zero is the source
 origin for QSEIS2027 (`time_reduction_velo=0`) and eight seconds before it
 for QSSP2027 (`time_reduction=-8`). Check the [time origin](../conventions.md#time-origin-reduction-and-arrivals)
 before comparing records.

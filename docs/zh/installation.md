@@ -1,6 +1,24 @@
-# 从源码安装
+# 安装
 
-请准备 Python 3.9 或更高版本及 GNU Fortran（`gfortran`）。源码安装会编译三个求解器。其他软件包也可能安装同名命令，建议为 pygrnwz 使用独立环境。
+建议为 pygrnwz 使用独立的 Python 环境，以免其他包提供的同名求解器命令相互影响。
+
+(install-pypi)=
+## 从 PyPI 安装
+
+```console
+python -m pip install pygrnwz
+pygrnwz --version
+pygrnwz --list
+```
+
+匹配当前环境的 [wheel](https://pypi.org/project/pygrnwz/#files) 已包含 EDSTAT2027、QSEIS2027 和 QSSP2027。若 pip 选用源码包，需要下节所列的编译环境。[快速入门](quickstart.md)的三个小型算例安装后即可运行。可选的区域对比和独立程序示例还需使用[源码仓库](https://github.com/Zhou-Jiangcheng/pygrnwz)中的文件。
+
+需要绘图时使用 `python -m pip install "pygrnwz[plot]"`。使用 MPI 时安装 `"pygrnwz[mpi]"` 和匹配的 MPI 运行环境。
+
+(install-source)=
+## 从源码编译
+
+从源码安装需要 Python 3.9 或更高版本及 GNU Fortran（`gfortran`）。
 
 | 系统 | 编译环境 |
 | --- | --- |
@@ -40,7 +58,7 @@ print(pygrnwz.__file__)
 print(pygrnwz.__version__)
 ```
 
-[TauP](taup.md) 可借助 JDK 运行包内的 Java 程序，也可使用 ObsPy。初次计算可选择[静态示例](edstat2027.md)，或建立一个[小型动态库](first-library.md)。
+动态走时可用 [TauP](taup.md) 配合 JDK 运行包内 Java 程序，也可使用 ObsPy。静态计算无需走时表。
 
 ## 复用 pygrnwang 的 2027 格林函数库
 

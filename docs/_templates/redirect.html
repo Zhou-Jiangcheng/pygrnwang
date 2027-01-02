@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="{{ 'zh-Hans' if language.startswith('zh') else 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url={{ redirects[pagename] }}">
+  <title>pygrnwz</title>
+</head>
+<body>
+  <a href="{{ redirects[pagename] }}">{{ '打开新版手册' if language.startswith('zh') else 'Open the updated manual' }}</a>
+</body>
+</html>

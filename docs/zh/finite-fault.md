@@ -9,7 +9,7 @@
 
 ## 倾斜断层的静态应力
 
-运行 `python examples/edstat2027.py` 建立 FULL 库。下例有两个接收点、三个有效子断层和一个零滑动单元。统一接口的位置用 **km**，返回 float32 应力，单位为 Pa，按 **EE、EN、EU、NN、NU、UU** 排列。原生 `seek_edstat2027` 接口的位置用米，返回 NED 分量。
+可复用{ref}`快速入门 <quick-edstat>`的 FULL 库，或在源码仓库根目录运行 `python examples/edstat2027.py` 建库。下例有两个接收点、三个有效子断层和一个零滑动单元。统一接口的位置用 **km**，返回 float32 应力，单位为 Pa，按 **EE、EN、EU、NN、NU、UU** 排列。原生 `seek_edstat2027` 接口的位置用米，返回 NED 分量。
 
 ```python
 from pygrnwz.finite_fault import synthesize_finite_fault
@@ -29,7 +29,7 @@ assert time_s is None and stress.shape == (2, 6)
 
 ## 两个子断层的破裂示例
 
-在仓库根目录运行[区域算例](quickstart.md)，随后任选一个点源库合成应力波形。
+在仓库根目录运行{ref}`区域算例 <quick-regional>`，随后任选一个点源库合成应力波形。
 
 ```console
 python examples/qseis2027.py
@@ -83,7 +83,7 @@ time_s, motion_m = synthesize_finite_fault(library, disk, (600., 0., 3.))
 
 ## 从波动方程到震源面积积分
 
-[QSEIS2027 推导](qseis2027.md)和 [QSSP2027 推导](qssp2027.md)给出了各自的线性算子和边界条件。记波动算子为 $\mathcal L$，单位脉冲力产生的位移格林张量为 $G_{ij}$。断层面 $\Sigma$ 上的位错等效为面分布的力偶，$m_{jk}$ 为单位面积的矩张量。星号表示时间卷积。
+{ref}`QSEIS2027 推导 <qseis-finite>`和 {ref}`QSSP2027 推导 <qssp-finite>`给出了各自的线性算子和边界条件。记波动算子为 $\mathcal L$，单位脉冲力产生的位移格林张量为 $G_{ij}$。断层面 $\Sigma$ 上的位错等效为面分布的力偶，$m_{jk}$ 为单位面积的矩张量。星号表示时间卷积。
 
 $$
 \begin{aligned}
@@ -181,7 +181,7 @@ T_{\rm ENU}=BT_{\rm NED}B^{\mathsf T}.
 \end{aligned}
 $$
 
-将位移梯度对称化得到应变，再由胡克定律得到应力。[EDSTAT2027 六张径向表](edstat2027.md)已包含这些导数。双精度累加后转换坐标并舍入。单个静态库仅对源深和距离插值，设 `interpolate_type=0` 可选最近节点。源检重合节点不能获得非零插值权重。地理坐标按半径 6371 km 的球面计算距离和初始方位角，EDSTAT2027 用震源处切平面上的北、东分量计算，无需额外旋转接收端。
+将位移梯度对称化得到应变，再由胡克定律得到应力。{ref}`EDSTAT2027 六张径向表 <edstat-full>`已包含这些导数。双精度累加后转换坐标并舍入。单个静态库仅对源深和距离插值，设 `interpolate_type=0` 可选最近节点。源检重合节点不能获得非零插值权重。地理坐标按半径 6371 km 的球面计算距离和初始方位角，EDSTAT2027 用震源处切平面上的北、东分量计算，无需额外旋转接收端。
 
 ## 动态波形的接收端旋转
 

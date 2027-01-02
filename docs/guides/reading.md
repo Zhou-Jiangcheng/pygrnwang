@@ -1,14 +1,52 @@
-# Read, interpolate and process results
+# Read static fields and waveforms
 
-A Green's library stores basis responses on a depth/distance grid. A reader
-selects or interpolates those responses, combines them for a focal mechanism,
-rotates components and applies requested time/signal processing.
+Run the corresponding [quickstart](../quickstart.md) build first. Use the directory containing the [library metadata](storage.md) as `path_green`. Changing a mechanism or adding a station within the grid only requires a new query.
 
-## Read a three-component record
+| Library | Point-source reader | Result |
+| --- | --- | --- |
+| {ref}`EDSTAT2027 FULL <quick-edstat>` | `seek_edstat2027` | Four arrays, each ordered by station and then component |
+| {ref}`QSEIS2027 <quick-qseis>` | `seek_qseis2027` | One observable, components by time sample |
+| {ref}`QSSP2027 <quick-qssp>` | `seek_qssp2027` | One observable, components by time sample |
 
-Build the QSEIS2027 [first library](../first-library.md) and run this block in
-the same directory. `read_syn(method="qseis2027", ...)` and
-`seek_qseis2027` use the same waveform conventions.
+`read_syn` dispatches to either dynamic reader. For distributed slip, [`synthesize_finite_fault`](../backends/finite-fault.md) accepts all three libraries. That interface uses positions in km and returns east, north, up (ENU) components. The native static reader below uses metres and north, east, down (NED).
+
+## EDSTAT2027 · Static response at several stations
+
+The surface library `edstat-example` covers source depths of 5900–6300 m and horizontal distances of 0–10000 m. This query places a moment halfway between two depth nodes and adds an upward force. Each station receives the **sum** of the two sources.
+
+```python
+import numpy as np
+from pygrnwz.edstat2027 import seek_edstat2027
+
+sources = [
+    {"position_m": (0, 0, 6050), "moment_tensor_nm": (0, 1e15, 0, 0, 0, 0)},
+    {"position_m": (0, 0, 6100), "force_n": (0, 0, -1e11)},
+]
+stations = [(0, 0), (3000, 4000), (0, 10000)]
+fields = seek_edstat2027("edstat-example", sources, stations)
+for name, width in (("disp", 3), ("strain", 6), ("stress", 6), ("tilt", 2)):
+    data = fields[name]
+    assert data.shape == (len(stations), width)
+    assert data.dtype == np.float32 and np.isfinite(data).all()
+print(fields["stress"][1])
+```
+
+Each location in `position_m` gives north, east and depth. Each station is a north/east pair in the same coordinate system. The fixed receiver depth comes from the library. The same source may carry `moment_tensor_nm` in **NN, NE, ND, EE, ED, DD** order (N m), `force_n` in **N, E, D** order (N), or both.
+
+| Key | Columns of one station row | Unit |
+| --- | --- | --- |
+| `disp` | N, E, D | m |
+| `strain` | NN, EE, DD, NE, ED, DN | Dimensionless tensor strain |
+| `stress` | NN, EE, DD, NE, ED, DN | Pa |
+| `tilt` | N, E | rad |
+
+`seek_edstat2027` memory-maps the six FULL arrays, interpolates in source depth and horizontal distance, rotates and sums contributions in double precision, then returns `float32`. The first radial interval uses a quadratic limit for the order-two vertical displacement when the grid starts at zero. The other entries use bilinear interpolation. See the [EDSTAT2027 derivation](../backends/edstat2027-derivation.md).
+
+Keep **every** source–station pair in range. Zero horizontal distance is valid for different depths. The reader rejects coincidence and any interpolation that uses a coincident point with nonzero weight. For a different receiver depth, build a separate library. Static fields have no time axis, travel-time correction or filtering step.
+
+## QSEIS2027 · Displacement and grid metadata
+
+Use the `qseis-demo` library to read a station 30 km from the source at azimuth 37° clockwise from north. The 64 samples span 0–31.5 s after the origin. The rows are east, north and up displacement in metres.
 
 ```python
 from pathlib import Path
@@ -37,21 +75,20 @@ t = np.arange(wave.shape[-1]) / query["srate"]
 print(zs, zr, distance, t[0], t[-1])
 ```
 
-The example has zero time reduction, so the 64 samples span 0–31.5 s after
-source origin. The rows are east, north and up displacement in metres.
+Both dynamic readers default to `only_seismograms=True` and return a `float32` array, including a single row for a scalar. Set it to `False` for the seven values above.
 
-## Choose an observable
+| Value | Meaning |
+| --- | --- |
+| `wave` | Processed series at the requested `srate` in Hz |
+| `table` | Nearest-node `p_onset` and `s_onset` in seconds, loaded only for `before_p`, `pad_zeros` or `shift` |
+| `first_p`, `first_s` | Recomputed arrivals at the requested location, or `None` when `shift=False` |
+| `zs`, `zr`, `distance` | Nearest source depth, receiver depth and distance in km, even for interpolation |
 
-[QSEIS2027](../backends/qseis2027.md) uses five flags for motion, volume
-change, strain, stress and rotation. The reader can derive displacement,
-velocity and acceleration from motion and compute rates for enabled
-strain, stress and rotation outputs. [QSSP2027](../backends/qssp2027.md)
-uses eleven flags and stores each selected quantity separately. Enable
-stress and stress rate independently if you need both.
+[QSEIS2027](../backends/qseis2027.md) enables motion, volume change, strain, stress and rotation with five flags. From the enabled records the reader can obtain displacement, velocity, acceleration and the rates of strain, stress and rotation.
 
-The QSSP2027 [first library](../first-library.md) includes both displacement
-and stress. Here the six stress components are in Pa. The 32 samples run
-from −8 to 116 s relative to the earthquake origin.
+## QSSP2027 · Stress at one station
+
+[QSSP2027](../backends/qssp2027.md) stores each of its eleven observables separately. Enable stress and stress rate independently if both are needed. The `qssp-demo` library contains displacement and stress. This query returns six stress components in Pa at 300 km. The 32 samples cover −8 to 116 s relative to the origin.
 
 ```python
 from pathlib import Path
@@ -71,128 +108,71 @@ time_s = -8.0 + np.arange(stress.shape[-1]) / 0.25
 print(time_s[[0, -1]])
 ```
 
-The dynamic readers' default `only_seismograms=True` returns an array.
-Use `False` to obtain the seven-element tuple described in
-[scientific conventions](../conventions.md#time-origin-reduction-and-arrivals).
-Do not unpack the default return as if it included metadata.
-[EDSTAT2027](../backends/edstat2027.md) returns static fields without a time axis. Pass an array of north and east offsets in metres to `seek_edstat2027` to evaluate several receivers at once.
+The two short examples use different distances and bandwidths. Use the [regional comparison](backend-comparison.md) to compare the same stations with matched source time functions.
 
-## Select a grid point
+## Interpolate dynamic records
 
-The single-query readers default to nearest-neighbor selection
-(`interpolate_type=0`). QSEIS2027 and QSSP2027 accept
-`interpolate_type=1` for linear interpolation across source depth, receiver
-depth and distance. A one-element depth dimension simply contributes that
-one node.
+The two single-station readers default to the nearest node (`interpolate_type=0`). Set `interpolate_type=1` to interpolate basis waveforms across source depth, receiver depth and distance before applying the mechanism. A dimension with one node contributes that node. Arrival metadata still comes from the nearest node.
 
-For a point halfway between 15 and 30 km in the example above, use
+Reuse `query` from the QSEIS2027 example to interpolate halfway between 15 and 30 km.
 
 ```python
 between = {**query, "dist_km": 22.5}
 wave_mid = seek_qseis2027(**between, interpolate_type=1)
 ```
 
-For a QSSP2027 point source, keep the coincident node (zero distance at the
-source depth) out of the interpolation. Even a positive-distance request
-can give that singular node a positive weight. A `RuntimeWarning` reports
-the affected node without changing the interpolation weights.
+Use sorted depth grids and stay inside the sampled range. Endpoint handling differs between readers. For QSSP2027, exclude coincident point-source nodes even at a positive requested distance. A `RuntimeWarning` flags a singular contributor and the weights remain unchanged.
 
-Use sorted depth grids and query within the computed distance/depth extent.
-Some interpolation branches clamp endpoints, but this is not uniform
-validation across all readers and nearest-distance lookup can attempt to read
-beyond the last file. Do not rely on out-of-range extrapolation.
+Wide spacing can smear arrivals across interfaces or phase-branch changes. Compare the interpolated series with an independent calculation at 22.5 km before adopting that spacing for the required band.
 
-The interpolation blends basis waveforms before source synthesis.
-Phase arrivals can still differ. Wide grid spacing
-can smear arrivals or create artifacts, especially across interfaces or
-phase-branch changes. Compare an interpolated waveform with an explicitly
-calculated intermediate point to select a useful grid spacing.
+## Mechanisms and component rotation
 
-Metadata still identifies nearest nodes when interpolation is enabled;
-it is not a report of every contributing node or interpolation weight.
-Travel-time metadata likewise comes from the selected library table rather
-than a weighted average of all neighboring times.
+`focal_mechanism=[M0, strike, dip, rake]` uses N m and degrees. Three angles alone give a unit moment. Six NED tensor components preserve the supplied amplitude. Prefixing those six values with `M0` normalizes a nonzero tensor and scales it to `M0`. See [source and tensor conventions](../conventions.md).
 
-## Rotate components
+With `rotate=True`, vectors use E, N, U and symmetric tensors use EE, EN, EU, NN, NU, UU. The label Z also denotes up. With `rotate=False`, vectors use R, T, Z. At azimuth zero R is north and T is west. Unrotated tensors use the north-reference basis.
 
-Use `rotate=True` to obtain ENZ vectors or tensors in the documented ENZ
-six-component order. `rotate=False` is suitable when a radial/transverse
-vector is desired, but the unrotated tensor convention differs by backend.
-See the [component tables](../conventions.md#six-component-tensors).
+`rotate_rtz_to_enz` takes degrees. `rotate_symmetric_tensor_series` takes radians and an array of shape `(samples, 6)`. Transpose a reader's `(6, samples)` array before applying this helper. It rotates both tensor indices with `R.T @ tensor @ R`.
 
-The lower-level `rotate_rtz_to_enz` takes an azimuth in degrees.
-`rotate_symmetric_tensor_series` takes a rotation angle in radians and
-expects `(n_samples, 6)`, whereas reader output is `(6, n_samples)`.
-It implements `R.T @ tensor @ R`. Transpose explicitly and verify the axis
-convention if using it outside a reader. A tensor cannot be rotated by
-treating its six entries as independent vector channels.
+## Time origin and arrival adjustments
 
-## Time axis and optional arrival adjustment
+For an unshifted trace, sample `i` occurs at `t_start + i / srate` seconds after the origin. Start the index at zero.
 
-For an unshifted trace, construct the time axis from its native start time
-and requested `srate`. `np.arange(n_samples) / srate` alone is time since
-the array start. For QSEIS2027, a positive `time_reduction_velo` sets the
-start to the solver distance divided by that speed. Otherwise the start
-is zero. QSSP2027 uses `time_reduction` in seconds. The two examples use
-different distances and bandwidths. See [backend comparison](backend-comparison.md)
-for the conditions needed to compare the same station.
+| Backend | Native `t_start` |
+| --- | --- |
+| QSEIS2027 | Solver distance divided by a positive `time_reduction_velo`, otherwise zero. With flattening the distance is `grn_dist * (6371 - zr) / 6371` for depth `zr` in km. |
+| QSSP2027 | `time_reduction` in seconds. Negative values start before the event. |
 
-With `before_p=20`, the library P onset is approximately 20 s from array
-start, subject to integer-sample rounding. For a plot relative to library P,
-use `np.arange(n_samples) / srate - 20`. With `shift=False`,
-`first_p`/`first_s` remain `None`; when requested, use the onsets in
-`tpts_table` instead.
+- `before_p=20` places the library P onset approximately 20 s from the start, rounded to whole samples. Plot relative to P with `np.arange(n) / srate - 20`.
+- `pad_zeros=True` aligns to the origin with zero fill. QSEIS2027 rounds the shift to samples. QSSP2027 linearly interpolates fractional shifts. Choose either `before_p` or `pad_zeros`. Both preserve the native sample count and may truncate the opposite end.
+- `shift=True` recomputes P and S at the requested location using `model_name`, or the library's `noQ.nd` with `ak135` as fallback. It keeps the window fixed, translates the signal before P and after S, and interpolates between the new arrivals. Both P times must be finite. If S is missing or either P–S interval is unresolved, the entire trace uses the P shift.
 
-With `shift=True`, the reader recomputes P and S using the library's
-`noQ.nd` when present and `ak135` otherwise. Set `model_name` explicitly to
-override this choice. The reader keeps the window origin fixed, translates
-the signal before P and after S, and interpolates between the new arrivals.
-Both P times must be finite. If the S arrival is missing or either P–S
-interval is unresolved, the whole trace follows the P shift. Check the
-result against a direct calculation for phase-sensitive work.
+Check arrival adjustments against a direct calculation for phase-sensitive work. A recomputed `NaN` denotes an unavailable arrival. See [travel times](taup.md).
 
 ## Filtering and resampling
 
-Reader filter arguments are:
-
-| Argument | Meaning |
+| Argument | Effect |
 | --- | --- |
 | `freq_band=None` or `[None, None]` | No filter |
 | `[low, high]` | Bandpass corners in Hz |
-| `[low, None]` | Highpass |
-| `[None, high]` | Lowpass |
-| `butter_order` | Butterworth order, default 4 |
-| `zero_phase=False` | One-pass causal filtering |
-| `zero_phase=True` | Forward/backward filtering |
+| `[low, None]` or `[None, high]` | Highpass or lowpass |
+| `butter_order=4` | Fourth-order Butterworth filter |
+| `zero_phase=False` or `True` | One causal pass or forward/backward filtering |
 
-Choose positive corners with `low < high` and the upper corner below the
-native Nyquist frequency. The lower-level helper has special behavior at
-or above Nyquist, so invalid corner choices should be corrected by the
-caller rather than used as an implicit filter-selection mechanism.
-Forward/backward filtering changes the effective response and needs a
-trace long enough for padding.
+For the QSEIS2027 query above, keep 0.05–0.35 Hz and return one sample per second.
 
-Readers filter at the library sampling rate, then perform optional time
-adjustments and resample to `srate`. Integer old/new rates use polyphase
-resampling; other rates use the signal-processing helper. QSEIS2027
-integrates or differentiates the selected quantity after resampling.
-Do not manually differentiate velocity a second time when requesting
-`output_type="acce"`.
+```python
+filtered = seek_qseis2027(
+    **{**query, "srate": 1.0},
+    freq_band=[0.05, 0.35],
+    butter_order=4,
+    zero_phase=True,
+)
+```
 
-The low-level `resample` and `taper` helpers operate on one trace at a time;
-`filter_butter` can act on arrays along their last axis. Taper a working
-copy if filtering a sharply truncated trace. Retain enough time before and
-after the useful window to inspect edge effects.
+The readers filter at the native rate, apply timing adjustments, then resample. When both rates are integers they use polyphase resampling. QSEIS2027 integrates or differentiates the requested quantity after resampling. Request `acce` directly for acceleration.
 
-Resampling cannot recover frequencies absent from the computed Green's
-functions. When reducing sample rate, keep the useful band below the new
-Nyquist frequency and validate amplitudes in that band.
+Choose positive ordered corners below both Nyquist frequencies. Upsampling cannot restore missing frequencies. Forward/backward filtering changes the effective response and needs space for padding. Inspect the edges of short records. The low-level `resample` and `taper` operate on one trace at a time. `filter_butter` can act along the last axis of an array.
 
-## Export with meaning
+## Export results
 
-The examples save arrays and component labels in `.npz`, plots in `.png`
-and run metadata in `summary.json`. For a downstream format such as SAC,
-MiniSEED or an application-specific tensor table, also export units, source
-moment, coordinates, channel order, sample rate, absolute/relative start
-time, backend version and processing parameters. A generic channel label
-such as "Z" alone does not encode the physical quantity or its normalization.
+Keep units, mechanism, source moment, station coordinates, component order, model and solver version with the arrays. For waveforms include sampling rate, time reference, start time and processing parameters. The {ref}`regional examples <quick-regional>` save arrays, figures and `summary.json`.

@@ -2,24 +2,21 @@
 
 [Source code](https://github.com/Zhou-Jiangcheng/pygrnwz) · [Examples](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/examples) · [Report an issue](https://github.com/Zhou-Jiangcheng/pygrnwz/issues)
 
-Use **EDSTAT2027** to compute permanent deformation in an elastic half-space. For time histories, choose **QSEIS2027** for a layered half-space or **QSSP2027** for a spherical Earth with self-gravity. All three solvers support Green's function libraries and finite-fault synthesis.
+pygrnwz computes static deformation and dynamic wavefields from Green functions. Start with [installation](installation.md) and the [quickstart](quickstart.md) to build a small library, read it and check the result.
 
-[Install from source](installation.md) and try a [static calculation](backends/edstat2027.md) or [build your first waveform library](first-library.md). To compare the dynamic solvers on the same source and stations, use the [regional example](quickstart.md).
+| Computation | User guide | Mathematical derivation |
+| --- | --- | --- |
+| Static deformation in a layered half-space | [EDSTAT2027](backends/edstat2027.md) | [Equilibrium, moments, forces and slip](backends/edstat2027-derivation.md) |
+| Seismic waves in a layered half-space | [QSEIS2027](backends/qseis2027.md) | [Wavenumber integration and stress](backends/qseis2027-derivation.md) |
+| Seismic waves and gravity in a spherical Earth | [QSSP2027](backends/qssp2027.md) | [Self-gravity and spherical harmonics](backends/qssp2027-derivation.md) |
 
-| Task | Start here |
-| --- | --- |
-| Calculate displacement, strain, stress or tilt from a moment tensor or force | [Static deformation](backends/edstat2027.md) |
-| Synthesize stress at several receiver depths | [QSEIS2027](backends/qseis2027.md) |
-| Include Earth curvature, gravity and spherical harmonic truncation | [QSSP2027](backends/qssp2027.md) |
-| Combine subfaults with a common Python interface | [Finite faults](backends/finite-fault.md) |
-| Check units, signs, record times and tensor order | [Scientific conventions](conventions.md) |
+If you already have a library, go to [reading and interpolation](guides/reading.md) or [finite-fault synthesis](backends/finite-fault.md). To compare the two dynamic solvers, see the [regional waveforms](guides/backend-comparison.md).
 
 ```{toctree}
 :caption: Getting started
 :maxdepth: 1
 
 installation
-first-library
 quickstart
 conventions
 ```
@@ -29,23 +26,19 @@ conventions
 :maxdepth: 1
 
 backends/edstat2027
-backends/edstat2027-kernels
-backends/edstat2027-shear
 backends/qseis2027
-backends/qseis2027-derivation
 backends/qssp2027
-backends/qssp2027-derivation
 backends/finite-fault
 ```
 
 ```{toctree}
-:caption: Working with libraries
+:caption: Building and reading libraries
 :maxdepth: 1
 
 guides/models
-guides/parallel
 guides/storage
 guides/reading
+guides/parallel
 guides/taup
 ```
 
@@ -53,8 +46,8 @@ guides/taup
 :caption: Validation and references
 :maxdepth: 1
 
-guides/backend-comparison
 validation
+guides/backend-comparison
 guides/troubleshooting
 references
 ```

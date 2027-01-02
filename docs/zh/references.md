@@ -17,8 +17,6 @@
 Ritsema (1999) 的 *The TauP Toolkit*（Seismological Research Letters, 70, 154–160）
 及 [TauP 项目](https://www.seis.sc.edu/TauP/)。使用 ObsPy 时，
 按[所用模块的引用建议](https://docs.obspy.org/citations.html)记录版本和方法。
-[QSEIS2027 手册](qseis2027.md)说明了 `qswvint.f` 中的应变和应力核，以及 `qsgetinp.f` 的输入输出选项。
-[QSSP2027 手册](qssp2027.md)对应的主要源文件包括选择球谐截断度的 `qpgrnspec.f`、进行角向求和的 `qpwvint.f` 和写出波形的 `qpfftinv.f`。
 
 ## 让他人能够复算
 
@@ -29,5 +27,12 @@ Ritsema (1999) 的 *The TauP Toolkit*（Seismological Research Letters, 70, 154�
   [QSEIS2027 与 QSSP2027 的对比](backend-comparison.md)使用包内 AK135-FC 的波速与密度，另设常数 `Qp=600`、`Qs=300`。QSEIS2027 取前 24 个数值行并做地球展平，QSSP2027 使用整个球形地球。
 - 震源机制的坐标与分量顺序、地震矩、震源时间函数、源半径。静态计算还应说明面积、
   滑移量和材料参数。区域对比使用 32 s 的矩率脉冲，两种求解器的处理见[震源时间函数](conventions.md)。
-- 原始输入、`green_lib_info.json`、时间窗和采样、频率与慢度上限、
-  球谐度、滤波与重采样、旋转方式和显示单位。区域对比在 300、600、900 km 处截取发震后 0–510 s 的波形。
+
+- EDSTAT2027 FULL 库保留 `edstat2027.inp`、`edstat2027.json` 和六个 `.npy` 文件，复用独立程序时还需六张文本表。
+- 动态库保留原始输入、`green_lib_info.json`、时间窗和采样、频率与慢度上限、球谐度、滤波与重采样、旋转方式和显示单位。区域对比在 300、600、900 km 处截取发震后 0–510 s 的波形。
+
+## 公式与程序对照
+
+- {ref}`EDSTAT2027 <edstat-code>` 用 `edbuild.f` 建立径向表，`edsynth.f` 叠加震源。
+- {ref}`QSEIS2027 <qseis-code>` 在 `qswvint.f` 中计算应变和应力核，在 `qsgetinp.f` 中设置输入输出选项。
+- {ref}`QSSP2027 <qssp-code>` 用 `qpgrnspec.f` 选择球谐截断度，`qpwvint.f` 进行角向求和，`qpfftinv.f` 写出波形。

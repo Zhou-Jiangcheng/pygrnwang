@@ -5,6 +5,10 @@ from some coordinate systems and component orders used by the Fortran programs.
 Keep the model, source convention, source time function, units and time origin
 with every exported array.
 
+## Static libraries and units
+
+`run_edstat2027` and `seek_edstat2027` take distances in metres. A FULL library has one receiver depth. Each point returns displacement in m, dimensionless strain, stress in Pa and tilt in rad. The {ref}`static example <quick-edstat>` reads one row per station. The [finite-fault interface](backends/finite-fault.md) takes distances in km and returns ENU components.
+
 ## Dynamic libraries, distances and units
 
 | Quantity | Python convention |
@@ -18,7 +22,7 @@ with every exported array.
 | Model `Qp`, `Qs` | Dimensionless quality factors |
 | Scalar moment and moment tensor | N m |
 | Elastic moduli `lam`, `mu` | Pa |
-| Source radius | km for QSSP2027. QSEIS2027 uses the dimensionless `source_radius_ratio` |
+| Source radius | Both solvers take `source_radius` in km for `disk` and `gaussian`. QSEIS2027 also supports the dimensionless `source_radius_ratio` for adaptive smoothing. |
 | Slowness | s/km in the spherical model. TauP ray parameter is in s/radian |
 
 For moment-scaled dynamic synthetics, displacement is in m, velocity in m/s,
@@ -128,6 +132,7 @@ If the custom samples describe the moment itself, request the corresponding
 rate (for example `velo`) to obtain the stored response without integrating
 it again. Check the normalization of the supplied samples.
 
+(regional-pulse)=
 ### Matching the regional source
 
 The [regional comparison](guides/backend-comparison.md) uses a point source
@@ -174,7 +179,7 @@ $$
 
 Crop the integrated series only after source matching. The comparison
 keeps samples 0–255, spanning 0–510 s. This processing is specific to
-the regional scripts. The QSEIS2027 [first library](first-library.md)
+the regional scripts. The QSEIS2027 {ref}`quickstart example <quick-qseis>`
 uses a built-in type-2 pulse and a shorter time window.
 
 ### Sampling band and spatial source

@@ -41,13 +41,13 @@ html_theme_options = {
 # Preserve the reader's topic when switching manuals, including offline.
 PAGE_PAIRS = {
     name: name for name in (
-        "index", "installation", "first-library", "quickstart", "conventions",
+        "index", "installation", "quickstart", "conventions",
         "validation", "references", "search", "genindex",
     )
 }
 for chapter in (
     "qseis2027", "qseis2027-derivation", "qssp2027", "qssp2027-derivation",
-    "edstat2027", "edstat2027-kernels", "edstat2027-shear", "finite-fault",
+    "edstat2027", "edstat2027-derivation", "finite-fault",
 ):
     PAGE_PAIRS[f"backends/{chapter}"] = chapter
 for guide in (
@@ -56,7 +56,14 @@ for guide in (
 ):
     PAGE_PAIRS[f"guides/{guide}"] = guide
 
-html_context = {"alternate_pages": PAGE_PAIRS}
+# Keep bookmarks working without indexing the former chapters as separate pages.
+REDIRECTS = {
+    "first-library": "quickstart.html",
+    "backends/edstat2027-kernels": "edstat2027-derivation.html#edstat-kernels",
+    "backends/edstat2027-shear": "edstat2027-derivation.html#edstat-shear",
+}
+html_additional_pages = {page: "redirect.html" for page in REDIRECTS}
+html_context = {"alternate_pages": PAGE_PAIRS, "redirects": REDIRECTS}
 html_show_sourcelink = False
 html_last_updated_fmt = None
 linkcheck_anchors = False

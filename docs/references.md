@@ -59,9 +59,10 @@ components and version involved.
 
 ## Software and data
 
-Record the installed version and a commit for an unreleased checkout.
-When archiving results, include the generated input files, complete model,
-`green_lib_info.json` and a small executable driver.
+Record the package version and, for a source checkout, the commit. Archive the original model, generated inputs and a short script that reproduces the calculation.
+
+- For EDSTAT2027 FULL keep `edstat2027.inp`, `edstat2027.json` and the six `.npy` arrays. Keep the six text tables for standalone reuse.
+- For a dynamic library keep `green_lib_info.json`, source timing, sampling and frequency limits, degree or slowness bounds, filters, rotations and output units.
 
 The [QSEIS2027 and QSSP2027 comparison](guides/backend-comparison.md)
 uses the bundled AK135-FC velocities and densities with constant `Qp=600`
@@ -81,6 +82,6 @@ The Python routines define moment conversion, waveform synthesis, rotation
 and material normalization. For solver-specific conventions, consult the
 following sources.
 
-- [QSEIS2027](backends/qseis2027.md) uses `qswvint.f` for the strain and stress kernels and `qsgetinp.f` for input and output selections.
-- [QSSP2027](backends/qssp2027.md) chooses the harmonic cutoff in `qpgrnspec.f`, sums the angular series in `qpwvint.f` and writes waveforms in `qpfftinv.f`.
-- [EDSTAT2027](backends/edstat2027.md) uses `edbuild.f` for the radial tables and `edsynth.f` for source summation.
+- {ref}`EDSTAT2027 <edstat-code>` builds the radial tables in `edbuild.f` and sums sources in `edsynth.f`.
+- {ref}`QSEIS2027 <qseis-code>` implements the strain and stress kernels in `qswvint.f` and the input and output options in `qsgetinp.f`.
+- {ref}`QSSP2027 <qssp-code>` selects the degree cutoff in `qpgrnspec.f`, sums the angular series in `qpwvint.f` and writes traces in `qpfftinv.f`.

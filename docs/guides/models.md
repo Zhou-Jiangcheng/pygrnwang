@@ -3,9 +3,15 @@
 Use the same physical model for Green's functions, material normalization and
 travel times. A model filename in one step does not override all other steps.
 
-## Propagation input
+## Static model for EDSTAT2027
 
-Preprocessors accept `path_nd` containing six numeric columns:
+Pass an array to `run_edstat2027(model=...)` for FULL or SHEAR. Each row contains **depth in m, P and S speeds in m/s, density in kg/m³**. Supply 2–1000 rows starting at the surface, with nondecreasing depths and positive speeds and density. Repeat a depth at a material discontinuity. The last material extends downwards as a half-space.
+
+The {ref}`static example <quick-edstat>` uses two materials. Converting a dynamic model requires a solid profile, the first four numeric columns multiplied by 1000 and no attenuation columns. For OKADA supply only the two Lamé constants in Pa. Static calculations use no TauP model.
+
+## Dynamic models for QSEIS2027 and QSSP2027
+
+The dynamic preprocessors accept `path_nd` containing six numeric columns:
 
 ```text
 depth_km  vp_km_s  vs_km_s  density_g_cm3  Qp  Qs
@@ -17,7 +23,7 @@ on each side. Preserve depth order and named boundaries such as `mantle`,
 arbitrary prose, extra columns or headings: the conversion helpers distinguish
 numeric rows from one-word boundary labels.
 
-The [first library](../first-library.md) uses the AK135-FC velocities and
+The {ref}`quickstart <quick-model>` uses the AK135-FC velocities and
 densities distributed with the package. The example sets `Qp=600` and
 `Qs=300` throughout the model. Use the original depth-dependent Q values
 when you need to reproduce AK135-F attenuation.
@@ -47,7 +53,7 @@ relative paths can fail after the first job starts.
 ## Extent and row selection
 
 QSEIS2027 models a layered half-space with optional Earth flattening.
-Its first-library example uses the first 24 numeric
+Its quickstart example uses the first 24 numeric
 rows, ending at 809.5 km. QSSP2027 models a radially layered sphere and
 uses the full Earth model in the example.
 
@@ -95,7 +101,7 @@ checks only that both files exist. See [TauP](taup.md) and [resuming](parallel.m
 
 ## Before scaling up
 
-1. Build the [first library](../first-library.md) and record the grid and settings.
+1. Build a [small dynamic library](../quickstart.md) and record the grid and settings.
 2. Substitute your model in a new directory and inspect `grn.inp` or
    `qssp2027.inp` and `qssp2027_model.dat`.
 3. Calculate a few P/S times at the intended depths and distances; check

@@ -19,7 +19,18 @@
 
 QSEIS2027 和 QSSP2027 可在一次传播计算中求取多个接收深度的结果，直接写出 `float32` 二进制波形，并支持[多进程和 MPI 并行建库](https://zhou-jiangcheng.github.io/pygrnwz/zh/parallel.html)。
 
-## 从 GitHub 安装
+## 安装
+
+建议使用独立的 Python 3.9 或更高版本环境。[PyPI](https://pypi.org/project/pygrnwz/) 上与当前环境匹配的 wheel 包含三个编译好的求解器。
+
+```bash
+python -m pip install pygrnwz
+pygrnwz --list
+```
+
+安装后可直接按[快速入门](https://zhou-jiangcheng.github.io/pygrnwz/zh/quickstart.html)建立和读取小型静态库与动态库。
+
+### 从源码编译
 
 建议使用独立的 Python 3.9 或更高版本环境，并确保命令行可以运行 Git 和 GNU Fortran（`gfortran`）。[构建平台](https://github.com/Zhou-Jiangcheng/pygrnwz/actions/workflows/tests.yml)包括 Windows x64、Linux x86_64 和搭载 Apple 芯片的 macOS。
 
@@ -30,7 +41,7 @@ python -m pip install -e ".[plot]"
 pygrnwz --list
 ```
 
-以上命令安装绘图依赖并编译三个求解器。修改 Fortran 源码后需重新安装。走时计算优先使用 Java TauP，未安装 JDK 时使用 ObsPy。从 PyPI 安装已发布版本可运行 `python -m pip install pygrnwz`。若有匹配的 wheel，安装时无需本地编译。
+以上命令安装绘图依赖并编译三个求解器。修改 Fortran 源码后需重新安装。走时计算优先使用 Java TauP，未安装 JDK 时使用 ObsPy。
 
 ## 建库与读取
 
@@ -40,7 +51,7 @@ pygrnwz --list
 python examples/edstat2027.py
 ```
 
-动态计算可先试用[小型多接收深度库](https://zhou-jiangcheng.github.io/pygrnwz/zh/first-library.html)，或运行下方区域对比算例。后者将结果写入 `examples/output/`，球形模型的频谱需要数 GB 磁盘空间。
+下方区域对比算例将结果写入 `examples/output/`，球形模型的频谱需要数 GB 磁盘空间。
 
 ```bash
 python examples/qseis2027.py

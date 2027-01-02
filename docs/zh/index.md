@@ -2,24 +2,21 @@
 
 [项目源码](https://github.com/Zhou-Jiangcheng/pygrnwz) · [示例程序](https://github.com/Zhou-Jiangcheng/pygrnwz/tree/main/examples) · [反馈问题](https://github.com/Zhou-Jiangcheng/pygrnwz/issues)
 
-计算弹性半空间中的静态形变，可选 **EDSTAT2027**。计算动态波场，分层半空间用 **QSEIS2027**，自引力球形地球用 **QSSP2027**。三个后端均支持格林函数建库、读取和有限断层合成。
+pygrnwz 用格林函数计算静态形变和动态波场。初次使用请先[安装](installation.md)，再按[快速入门](quickstart.md)建立一个小型库，读取结果并检查分量和单位。
 
-按[安装指南](installation.md)完成本地安装后，可先算[静态形变](edstat2027.md)，或[建立第一个波形库](first-library.md)。要在相同震源和台站下比较两个动态后端，可运行[区域波形算例](quickstart.md)。
+| 计算目标 | 使用指南 | 数学推导 |
+| --- | --- | --- |
+| 分层半空间中的静态形变 | [EDSTAT2027](edstat2027.md) | [静力平衡、矩张量、单力与位错](edstat2027-derivation.md) |
+| 分层半空间中的地震波 | [QSEIS2027](qseis2027.md) | [波数积分与应力恢复](qseis2027-derivation.md) |
+| 球形地球中的地震波与重力变化 | [QSSP2027](qssp2027.md) | [自引力与球谐展开](qssp2027-derivation.md) |
 
-| 计算目标 | 阅读入口 |
-| --- | --- |
-| 由矩张量或单力计算位移、应变、应力和倾斜 | [静态形变](edstat2027.md) |
-| 一次合成多个接收深度的应力时程 | [QSEIS2027](qseis2027.md) |
-| 考虑地球曲率、自引力和球谐截断 | [QSSP2027](qssp2027.md) |
-| 用统一的 Python 接口叠加各子断层的贡献 | [有限断层](finite-fault.md) |
-| 核对单位、符号、时间轴和张量分量顺序 | [科学约定](conventions.md) |
+已有格林函数库时，可直接查看[读取与插值](reading.md)或[有限断层合成](finite-fault.md)。选择动态后端时，可参考[同一震源和台站下的波形对比](backend-comparison.md)。
 
 ```{toctree}
 :caption: 入门
 :maxdepth: 1
 
 installation
-first-library
 quickstart
 conventions
 ```
@@ -29,12 +26,8 @@ conventions
 :maxdepth: 1
 
 edstat2027
-edstat2027-kernels
-edstat2027-shear
 qseis2027
-qseis2027-derivation
 qssp2027
-qssp2027-derivation
 finite-fault
 ```
 
@@ -43,9 +36,9 @@ finite-fault
 :maxdepth: 1
 
 models
-parallel
 storage
 reading
+parallel
 taup
 ```
 
@@ -53,8 +46,8 @@ taup
 :caption: 验证与参考文献
 :maxdepth: 1
 
-backend-comparison
 validation
+backend-comparison
 troubleshooting
 references
 ```

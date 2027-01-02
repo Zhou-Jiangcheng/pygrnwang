@@ -1,5 +1,7 @@
 # Travel times with TauP
 
+QSEIS2027 and QSSP2027 use P and S arrivals for waveform alignment. EDSTAT2027 has no time axis and needs no arrival tables.
+
 Travel-time queries use a Java subprocess when both `java` and `javac` are
 on `PATH` and a bundled `TauP.jar` can be found. Otherwise the public
 first-arrival functions use ObsPy. **JPype is not required.** Importing
@@ -69,7 +71,7 @@ ObsPy. If the `.nd` file is newer than the compiled model, opening the
 `.nd` through ObsPy triggers a rebuild. Both paths share one cache entry.
 After replacing a model, regenerate any saved travel-time tables too.
 
-Use the model from the [QSSP2027 first library](../first-library.md) to
+Use the model from the {ref}`QSSP2027 quickstart <quick-qssp>` to
 calculate the P and S arrivals at 300 km for a receiver at 3 km depth.
 
 ```python
@@ -101,7 +103,7 @@ It does not validate their length, distances or model identity. Reuse only
 when all inputs match and verify the stored grid. The supplied tutorials
 perform the relevant table preparation as part of a complete calculation.
 
-The [first library](../first-library.md) puts these two files in
+The [quickstart](../quickstart.md) puts these two files in
 `qseis-demo/10.00/3.00/` for QSEIS2027 and in
 `qssp-demo/GreenFunc/10.00/3.00/` for QSSP2027. Each file contains
 three times. The respective distance grids are 15, 30, 45 km and

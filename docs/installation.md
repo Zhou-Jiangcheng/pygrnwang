@@ -1,6 +1,24 @@
-# Install from source
+# Installation
 
-Use Python 3.9 or newer and GNU Fortran (`gfortran`). Installing from source compiles all three solvers. Use a separate environment for pygrnwz because other packages can install commands with the same names.
+Use a separate Python environment for pygrnwz. The package installs three solver commands that other packages may also provide.
+
+(install-pypi)=
+## Install from PyPI
+
+```console
+python -m pip install pygrnwz
+pygrnwz --version
+pygrnwz --list
+```
+
+A compatible [wheel](https://pypi.org/project/pygrnwz/#files) includes EDSTAT2027, QSEIS2027 and QSSP2027. If pip selects a source archive, it will need the compiler described below. The [quickstart](quickstart.md) uses the installed package. The optional regional and standalone examples also use files in the [source repository](https://github.com/Zhou-Jiangcheng/pygrnwz).
+
+Install `"pygrnwz[plot]"` for plotting or `"pygrnwz[mpi]"` for MPI support with a compatible MPI runtime. Use the same `python -m pip install` command as above.
+
+(install-source)=
+## Build from source
+
+Source builds require Python 3.9 or newer and GNU Fortran (`gfortran`).
 
 | System | Compiler setup |
 | --- | --- |
@@ -40,7 +58,7 @@ print(pygrnwz.__file__)
 print(pygrnwz.__version__)
 ```
 
-[TauP](guides/taup.md) can use the bundled Java archive with a JDK or use ObsPy. For a first calculation, run the [static example](backends/edstat2027.md) or build a [small dynamic library](first-library.md).
+[TauP](guides/taup.md) uses the bundled Java archive with a JDK or runs through ObsPy for dynamic travel times. Static calculations require no travel-time tables.
 
 ## Reuse a 2027 library from pygrnwang
 
